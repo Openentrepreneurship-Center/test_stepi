@@ -94,7 +94,7 @@ function LoginInner() {
       </div>
 
       <header className="relative z-10 px-6 sm:px-10 lg:px-14 pt-6 sm:pt-8">
-        <StepiLogo size={40} />
+        <StepiLogo size={56} />
       </header>
 
       <div className="relative z-10 mx-auto flex w-full flex-1 max-w-[1280px] flex-col justify-center gap-10 px-6 pb-12 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:px-14">
