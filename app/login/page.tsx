@@ -93,19 +93,20 @@ function LoginInner() {
         <div className="stepi-breathe absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${loginBg.src})` }} />
       </div>
 
-      <header className="relative z-10 px-6 sm:px-10 lg:px-14 pt-6 sm:pt-8">
+      <header className="relative z-10 px-6 sm:px-10 lg:px-16 pt-6 sm:pt-8">
         <StepiLogo size={56} />
       </header>
 
-      <div className="relative z-10 mx-auto flex w-full flex-1 max-w-[1280px] flex-col justify-center gap-10 px-6 pb-12 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:px-14">
-        <div className="hidden lg:block lg:-mt-24">
-          <h1 className="text-[44px] font-bold leading-tight tracking-[-0.02em] text-[var(--p-800)]">
+      <div className="relative z-10 flex w-full flex-1 flex-col justify-center gap-10 px-6 pb-12 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:px-16">
+        <div className="hidden lg:block lg:w-1/2 lg:-mt-24">
+          <h1 className="whitespace-nowrap text-[48px] xl:text-[56px] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--p-800)]">
             AI 채용지원 시스템
           </h1>
-          <p className="mt-3 text-[16px] text-[var(--p-600)]">AI 기반 직무적합성 분석 및 역량 진단 시스템</p>
+          <span className="mt-6 block h-1 w-14 rounded-full bg-[var(--s-500)]" />
+          <p className="mt-5 text-[17px] text-[var(--p-600)]">AI 기반 직무적합성 분석 및 역량 진단 시스템</p>
         </div>
 
-        <section className="w-full max-w-[420px] self-center rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
+        <section className="w-full max-w-[420px] self-center lg:mx-auto rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
           <h1 className="mb-1 text-[13px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
           <h2 className="text-[22px] font-bold text-[var(--ink)]">로그인</h2>
           <p className="mt-2 mb-7 text-[14px] leading-[1.7] text-[var(--ink-muted)]">
