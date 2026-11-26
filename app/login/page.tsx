@@ -81,10 +81,11 @@ function LoginInner() {
 
   return (
     <main className="stepi-login relative flex min-h-screen flex-col overflow-hidden bg-[var(--p-50)]">
-      {/* 배경: Unsplash 무료 사진(7FqOISWr5V0)을 로고색 #373282 단계로 다시 칠한 그림, 천천히 확대·축소 */}
+      {/* 배경: Unsplash 무료 사진(7FqOISWr5V0)을 로고색 #373282 단계로 다시 칠한 그림, 천천히 확대·축소. 입력칸 초점은 주황 밑줄 대신 남색 테두리 */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <style>{`
           html:has(.stepi-login) { scrollbar-gutter: auto }
+          .stepi-login .input:focus { box-shadow: 0 0 0 1px var(--p-700) }
           @keyframes stepi-breathe { from { transform: scale(1) } to { transform: scale(1.05) translateX(-1%) } }
           .stepi-breathe { animation: stepi-breathe 18s ease-in-out infinite alternate }
           @media (prefers-reduced-motion: reduce) { .stepi-breathe { animation: none } }
