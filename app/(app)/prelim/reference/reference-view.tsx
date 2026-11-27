@@ -119,8 +119,6 @@ const TABS: { kind: PrelimRefKind; label: string; unit: string; desc: string; ad
 type Drawer = { kind: PrelimRefKind; id: number | "new"; values: Record<string, string>; dirty: boolean };
 
 const JOBS = ["연구직", "전문연구직", "행정직"];
-// 직군마다 배지 모양을 달리함
-const JOB_TONE: Record<string, string> = { 연구직: "j-res", 전문연구직: "j-pro", 행정직: "j-adm" };
 const STAFF_GRADES = ["책임연구원", "선임연구원", "연구원"];
 const STAGES = ["서류", "필기", "면접"];
 const ORG_KINDS = ["NRC", "NST"];
@@ -979,7 +977,7 @@ function ReviewerGroups({
               <>
                 {name}
                 {jobList.map((j) => (
-                  <em key={j} className={`job ${JOB_TONE[j] ?? ""}`}>
+                  <em key={j} className="job">
                     {j}
                   </em>
                 ))}
