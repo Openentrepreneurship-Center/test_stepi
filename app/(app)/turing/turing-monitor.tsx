@@ -101,7 +101,7 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
         eyebrow="AI 품질 점검"
         icon={Activity}
         title={<>turing<span className="text-[#40E0D0]">.</span></>}
-        description={"AI 분석 결과와 사전스크리닝 검토의 품질 지표를 고른 기간으로 묶어 보여 줍니다.\n시험용 분석과 검토(이름이 QA_ 로 시작하거나 시연이 들어간 것)는 빼고 셉니다."}
+        description="AI 분석 결과와 사전스크리닝 검토의 품질 지표를 고른 기간으로 묶어 보여 줍니다."
         aside={
           <div className="flex flex-wrap items-center gap-3 text-[14px] text-[var(--ink-muted)]">
             <div data-period-picker className="inline-flex rounded-lg border border-[var(--line-strong)] overflow-hidden" role="group" aria-label="기간">
@@ -117,7 +117,10 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
                 </button>
               ))}
             </div>
-            {m.at && <span className="tabular-nums">{m.at.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} 기준</span>}
+            {/* 기간을 바꿔 다시 불러오는 동안에도 자리를 남겨 버튼이 밀리지 않게 함 */}
+            <span className={`tabular-nums ${data && m.at ? "" : "invisible"}`}>
+              {m.at ? m.at.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : "오후 00:00"} 기준
+            </span>
             <button onClick={() => void load()} className="btn-ghost inline-flex items-center gap-2">
               <RefreshCcw size={14} /> 새로고침
             </button>
