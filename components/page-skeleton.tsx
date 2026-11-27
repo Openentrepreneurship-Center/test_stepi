@@ -77,9 +77,7 @@ export default function PageSkeleton({ eyebrow, title, variant = "list", back, w
           )}
           <Bar className="h-4 w-[min(560px,90%)] mt-4 animate-pulse" />
         </div>
-        <div className="relative h-[3px] w-full bg-[var(--line)]">
-          <span className="absolute left-0 top-0 h-[3px] w-20 bg-[var(--secondary)]" />
-        </div>
+        <div className="h-[3px] w-full bg-[var(--secondary)]" />
 
         <div className="animate-pulse">
 

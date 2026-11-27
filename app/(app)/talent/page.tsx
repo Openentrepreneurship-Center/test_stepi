@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ListChecks, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ListChecks, Plus, X } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { ExperimentalBadge } from "@/components/mock-mark";
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -23,6 +23,7 @@ export default function TalentCriteriaPage() {
   const [data, setData] = useState<TalentCriteria | null>(null);
   const [failed, setFailed] = useState(false);
   const [axisNo, setAxisNo] = useState(1);
+  const [navOpen, setNavOpen] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,12 +111,22 @@ export default function TalentCriteriaPage() {
       ) : (
         <div className="mt-8 flex gap-6 items-start">
           <nav aria-label="인재상 유형" className="w-[210px] shrink-0 border border-[var(--line)] bg-[var(--paper)]">
-            {data.axes.map((a) => (
+            <button
+              type="button"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen(!navOpen)}
+              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-[13.5px] font-medium text-[var(--ink-muted)] border-b border-[var(--line)] hover:bg-[var(--bg-2)] transition"
+            >
+              {navOpen ? "접기" : `전체 보기 (${data.axes.length})`}
+              {navOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+            </button>
+            {/* 접으면 고른 유형 한 줄만 남김 */}
+            {(navOpen ? data.axes : data.axes.filter((a) => a.no === axisNo)).map((a) => (
               <button
                 key={a.no}
                 type="button"
                 aria-current={a.no === axisNo}
-                onClick={() => setAxisNo(a.no)}
+                onClick={() => (navOpen ? setAxisNo(a.no) : setNavOpen(true))}
                 className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-[14.5px] border-b border-[var(--line)] last:border-b-0 transition ${
                   a.no === axisNo ? "bg-[var(--ink)] text-white font-semibold" : "text-[var(--ink)] hover:bg-[var(--bg-2)]"
                 }`}

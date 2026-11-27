@@ -374,11 +374,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .ref-group > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 24px; border-bottom: 1px solid var(--line); }
 .prelim .ref-group h3 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 17.5px; font-weight: 700; }
 .prelim .ref-group h3 em { font-style: normal; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; font-size: 12.5px; font-weight: 500; }
-.prelim .ref-group h3 em.job { background: #ecebf7; color: var(--navy); }
-.prelim .ref-group h3 em.job.j-res { background: var(--navy); color: #fff; }
-.prelim .ref-group h3 em.job.j-pro { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
-.prelim .ref-group h3 em.job.j-adm { background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.prelim .ref-group h3 em.emp { background: #fdf3e4; color: #8a5300; }
+.prelim .ref-group h3 em.job, .prelim .ref-group h3 em.emp { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
 .prelim .ref-group h3 span { font-size: 13.5px; font-weight: 400; color: var(--muted); }
 .prelim .ref-row.rv { grid-template-columns: 190px minmax(0, 1fr) 64px; align-items: center; }
 .prelim .ref-row.rv:first-of-type { border-top: 0; }

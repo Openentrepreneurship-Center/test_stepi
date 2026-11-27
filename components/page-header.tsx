@@ -53,10 +53,8 @@ export default function PageHeader({ eyebrow, icon: Icon, title, description, wi
         {aside && <div className="shrink-0 flex flex-col items-end gap-3">{aside}</div>}
       </div>
 
-      {/* 시그니처 베이스라인: 골드 세그먼트 + 풀폭 라인 */}
-      <div className="relative h-[3px] w-full bg-[var(--line)]">
-        <span className="absolute left-0 top-0 h-[3px] w-20 bg-[var(--secondary)]" />
-      </div>
+      {/* 시그니처 베이스라인: 풀폭 골드 라인 */}
+      <div className="h-[3px] w-full bg-[var(--secondary)]" />
     </header>
   );
 }
