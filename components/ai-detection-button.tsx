@@ -35,12 +35,11 @@ export default function AiDetectionButton({ jobId, applicantId, running = false 
       startTransition(() => router.refresh());
     }
   }
-  return <div className="mb-6 space-y-3 print:hidden">
+  return <div className="flex flex-wrap items-center gap-3 print:hidden">
     <button type="button" onClick={run} disabled={busy || refreshing || running} className="rounded-md border border-[var(--line-strong)] px-4 py-2.5 text-base font-semibold disabled:opacity-50">
       {busy || running ? "AI 검토 중" : refreshing ? "결과 갱신 중" : "AI 검토 실행"}
     </button>
-    {running && <button type="button" onClick={() => startTransition(() => router.refresh())} disabled={refreshing} className="ml-3 underline">진행 상태 확인</button>}
-    <p className="text-base leading-relaxed text-[var(--ink-muted)]">분석이 완료된 자기소개서를 대상으로 실행합니다.</p>
-    {message && <p role="status" className="rounded-md border border-[var(--line-strong)] p-3 text-base leading-relaxed">{message}</p>}
+    {running && <button type="button" onClick={() => startTransition(() => router.refresh())} disabled={refreshing} className="underline">진행 상태 확인</button>}
+    {message && <p role="status" className="max-w-xs rounded-md border border-[var(--line-strong)] p-3 text-base leading-relaxed">{message}</p>}
   </div>;
 }
