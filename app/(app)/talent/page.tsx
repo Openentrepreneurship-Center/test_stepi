@@ -5,9 +5,11 @@ import { ListChecks, Plus, X } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { ExperimentalBadge } from "@/components/mock-mark";
 import { useFocusTrap } from "@/lib/use-focus-trap";
-import { api, ApiError, type TalentCriteria, type TalentCriterion, type TalentCriterionInput } from "@/lib/api";
+import { api, ApiError, type TalentAxis, type TalentCriteria, type TalentCriterion, type TalentCriterionInput } from "@/lib/api";
 
 type Form = TalentCriterionInput & { item_id: string | null; updated_at: string; saved_name: string };
+type AxisForm = { no: number | null; axis: string; updated_at: string; saved_name: string };
+const AXIS_MAX = 20;
 
 const FIELDS: { key: keyof TalentCriterionInput; label: string; max: number; required: boolean; rows: number }[] = [
   { key: "name", label: "문항 이름", max: 50, required: true, rows: 1 },
@@ -18,12 +20,13 @@ const FIELDS: { key: keyof TalentCriterionInput; label: string; max: number; req
 
 const failText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.reason : fallback);
 
-/** 인재상 34유형의 문항(기준 문장) 추가·수정·삭제(TALENT-001) */
+/** 인재상 유형(TALENT-003)과 문항(기준 문장, TALENT-001) 추가·수정·삭제 */
 export default function TalentCriteriaPage() {
   const [data, setData] = useState<TalentCriteria | null>(null);
   const [failed, setFailed] = useState(false);
   const [axisNo, setAxisNo] = useState(1);
   const [form, setForm] = useState<Form | null>(null);
+  const [axisForm, setAxisForm] = useState<AxisForm | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,13 +45,14 @@ export default function TalentCriteriaPage() {
   }, [load]);
 
   useEffect(() => {
-    if (!form || saving) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setForm(null);
+    if ((!form && !axisForm) || saving) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && (setForm(null), setAxisForm(null));
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [form, saving]);
+  }, [form, axisForm, saving]);
 
-  const axis = data?.axes.find((a) => a.no === axisNo);
+  // 고른 유형을 지우면 첫 유형으로
+  const axis = data?.axes.find((a) => a.no === axisNo) ?? data?.axes[0];
 
   function open(item: TalentCriterion | null) {
     setError(null);
@@ -65,6 +69,7 @@ export default function TalentCriteriaPage() {
     try {
       await job();
       setForm(null);
+      setAxisForm(null);
       await load();
     } catch (e) {
       setError(failText(e, "저장하지 못하였습니다. 잠시 후 다시 시도해 주십시오."));
@@ -83,8 +88,31 @@ export default function TalentCriteriaPage() {
     void run(() =>
       form.item_id
         ? api.putTalentCriterion(form.item_id, { ...body, updated_at: form.updated_at })
-        : api.addTalentCriterion(axisNo, body),
+        : api.addTalentCriterion(axis!.no, body),
     );
+  }
+
+  function openAxis(a: TalentAxis | null) {
+    setError(null);
+    setAxisForm(a ? { no: a.no, axis: a.axis, updated_at: a.updated_at, saved_name: a.axis } : { no: null, axis: "", updated_at: "", saved_name: "" });
+  }
+
+  function saveAxis() {
+    if (!axisForm) return;
+    const { no, updated_at } = axisForm;
+    const name = axisForm.axis.trim();
+    if (!name) return setError("유형 이름을(를) 입력해 주십시오.");
+    void run(async () => {
+      if (no === null) setAxisNo((await api.addTalentAxis(name)).no);
+      else await api.putTalentAxis(no, name, updated_at);
+    });
+  }
+
+  function removeAxis() {
+    if (axisForm?.no == null) return;
+    if (!window.confirm(`${axisForm.saved_name}을(를) 삭제하시겠습니까? 삭제한 후에는 복구할 수 없습니다.`)) return;
+    const { no, updated_at } = axisForm;
+    void run(() => api.deleteTalentAxis(no, updated_at));
   }
 
   function remove() {
@@ -99,7 +127,7 @@ export default function TalentCriteriaPage() {
         eyebrow="지원자 분석"
         icon={ListChecks}
         title="인재상 기준"
-        description="인재상 34유형의 문항과 판정 기준입니다. 수정한 내용은 지원자 상세의 인재상에 바로 반영됩니다. 판정 기준을 고치거나 새로 추가한 문항은 판정 기준이 마련될 때까지 N 으로 표시됩니다."
+        description="인재상 유형별 문항과 판정 기준입니다. 수정한 내용은 지원자 상세의 인재상에 바로 반영됩니다. 판정 기준을 고치거나 새로 추가한 문항은 판정 기준이 마련될 때까지 N 으로 표시됩니다."
         wideDescription
       />
 
@@ -114,18 +142,25 @@ export default function TalentCriteriaPage() {
               <button
                 key={a.no}
                 type="button"
-                aria-current={a.no === axisNo}
+                aria-current={a.no === axis?.no}
                 onClick={() => setAxisNo(a.no)}
                 className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-[14.5px] border-b border-[var(--line)] last:border-b-0 transition ${
-                  a.no === axisNo ? "bg-[var(--ink)] text-white font-semibold" : "text-[var(--ink)] hover:bg-[var(--bg-2)]"
+                  a.no === axis?.no ? "bg-[var(--ink)] text-white font-semibold" : "text-[var(--ink)] hover:bg-[var(--bg-2)]"
                 }`}
               >
                 <span>
                   {a.no}. {a.axis}
                 </span>
-                <span className={`text-[13px] tabular-nums ${a.no === axisNo ? "text-white" : "text-[var(--ink-muted)]"}`}>{a.items.length}</span>
+                <span className={`text-[13px] tabular-nums ${a.no === axis?.no ? "text-white" : "text-[var(--ink-muted)]"}`}>{a.items.length}</span>
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => openAxis(null)}
+              className="w-full flex items-center gap-1.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[var(--ink)] border-t border-[var(--line)] hover:bg-[var(--bg-2)] transition"
+            >
+              <Plus size={16} aria-hidden="true" /> 유형 추가
+            </button>
           </nav>
 
           <section className="panel flex-1 min-w-0">
@@ -136,10 +171,17 @@ export default function TalentCriteriaPage() {
                   {axis?.no}. {axis?.axis}
                 </h2>
                 <ExperimentalBadge />
+                {axis && (
+                  <button type="button" className="px-2 py-1 text-[14px] text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline" onClick={() => openAxis(axis)}>
+                    수정
+                  </button>
+                )}
               </div>
-              <button type="button" className="btn-primary inline-flex items-center gap-1.5" onClick={() => open(null)}>
-                <Plus size={16} aria-hidden="true" /> 문항 추가
-              </button>
+              {axis && (
+                <button type="button" className="btn-primary inline-flex items-center gap-1.5" onClick={() => open(null)}>
+                  <Plus size={16} aria-hidden="true" /> 문항 추가
+                </button>
+              )}
             </div>
 
             {!axis?.items.length ? (
@@ -246,6 +288,56 @@ export default function TalentCriteriaPage() {
                   </button>
                 )}
                 <button type="button" className="btn-ghost" onClick={() => setForm(null)} disabled={saving}>
+                  취소
+                </button>
+                <button type="submit" className="btn-primary" disabled={saving}>
+                  {saving ? "저장 중" : "저장"}
+                </button>
+              </div>
+            </div>
+          </DialogForm>
+        </div>
+      )}
+
+      {axisForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(27,26,64,0.32)] p-4">
+          <DialogForm label={axisForm.no === null ? "유형 추가" : "유형 수정"} onSubmit={saveAxis}>
+            <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-[var(--line)]">
+              <h2 className="text-[17px] font-bold text-[var(--ink)]">{axisForm.no === null ? "유형 추가" : `${axisForm.saved_name} 수정`}</h2>
+              <button
+                type="button"
+                onClick={() => setAxisForm(null)}
+                aria-label="닫기"
+                className="shrink-0 p-1.5 text-[var(--ink-muted)] hover:bg-[var(--bg-2)] hover:text-[var(--ink)] transition"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="px-6 py-5">
+              <label className="block">
+                <span className="block mb-1.5 text-[14px] font-semibold text-[var(--ink)]">
+                  유형 이름
+                  <em className="ml-1 not-italic text-[12.5px] font-normal text-[var(--ink-muted)]">필수</em>
+                </span>
+                <input className="input" maxLength={AXIS_MAX} value={axisForm.axis} onChange={(e) => setAxisForm({ ...axisForm, axis: e.target.value })} />
+              </label>
+              {axisForm.no === null && <p className="mt-2 text-[13.5px] text-[var(--ink-muted)]">새 유형은 문항 없이 만들어집니다. 만든 뒤 문항을 추가해 주십시오.</p>}
+            </div>
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-[var(--line)]">
+              <div className="min-w-0">
+                {error && (
+                  <p role="alert" className="text-[14px] text-[var(--bad)]">
+                    {error}
+                  </p>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {axisForm.no !== null && (
+                  <button type="button" className="px-3 py-2 text-[14px] text-[var(--bad)] hover:underline" onClick={removeAxis} disabled={saving}>
+                    삭제
+                  </button>
+                )}
+                <button type="button" className="btn-ghost" onClick={() => setAxisForm(null)} disabled={saving}>
                   취소
                 </button>
                 <button type="submit" className="btn-primary" disabled={saving}>

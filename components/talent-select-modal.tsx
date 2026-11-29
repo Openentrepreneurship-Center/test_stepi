@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, RotateCcw, Plus, Trash2 } from "lucide-react";
-import { TALENT_TYPES } from "@/lib/talent-types";
 import { useFocusTrap } from "@/lib/use-focus-trap";
-import { failText } from "@/lib/api";
+import { api, failText, type TalentAxis } from "@/lib/api";
 import {
   saveTalentSets,
   newTalentSetId,
@@ -21,8 +20,8 @@ import {
 /**
  * 인재상 선택 팝업: 5개짜리 세트를 여러 벌 만듦
  *
- * 위쪽 줄에서 세트를 고르고, 아래 34개 격자는 고른 세트 하나를 편집함.
- * 세트마다 격자를 따로 그리면 같은 34개가 화면에 여러 번 나와 어디를 보는지
+ * 위쪽 줄에서 세트를 고르고, 아래 유형 격자는 고른 세트 하나를 편집함.
+ * 유형 목록은 열 때 인재상 기준(/talent-criteria)에서 받음. 세트마다 격자를 따로 그리면 같은 유형이 화면에 여러 번 나와 어디를 보는지
  * 알 수 없음. 편집 대상은 언제나 하나로 좁힘
  *
  * 저장을 누르기 전까지는 화면에 반영하지 않음 (draft 상태를 따로 들고 있음).
@@ -52,6 +51,19 @@ export default function TalentSelectModal({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [types, setTypes] = useState<TalentAxis[] | null>(null);
+  const [typesError, setTypesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    api.getTalentCriteria().then(
+      (d) => live && setTypes(d.axes),
+      (e) => live && setTypesError(failText(e, "인재상 유형을 불러오지 못하였습니다.")),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const active = draft.find((s) => s.id === activeId) ?? draft[0];
   const atLimit = (active?.nos.length ?? 0) >= MAX_TALENT_SELECTION;
@@ -263,8 +275,13 @@ export default function TalentSelectModal({
                 )
               )}
 
+              {!types ? (
+                <p role="status" className="text-[13.5px] text-[var(--ink-muted)]">
+                  {typesError ?? "불러오는 중입니다"}
+                </p>
+              ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {TALENT_TYPES.map((t) => {
+                {types.map((t) => {
                   const on = active.nos.includes(t.no);
                   // 상한에 걸리면 새로 고르는 것만 막음. 이미 고른 항목은 해제할 수 있어야 함
                   const blocked = !on && atLimit;
@@ -285,11 +302,12 @@ export default function TalentSelectModal({
                       <span className="w-5 shrink-0 text-right text-[11.5px] tabular-nums text-[var(--ink-soft)]">
                         {t.no}
                       </span>
-                      <span className="truncate">{t.name}</span>
+                      <span className="truncate">{t.axis}</span>
                     </button>
                   );
                 })}
               </div>
+              )}
             </>
           )}
         </div>

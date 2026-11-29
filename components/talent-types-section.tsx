@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { TALENT_TYPES } from "@/lib/talent-types";
 import { useTalentSets, type TalentSet } from "@/lib/talent-selection";
 import {
   getEvaluation,
@@ -240,7 +239,7 @@ export default function TalentTypesSection({
       <Block
         title="전체 인재상"
         split
-        count={`${TALENT_TYPES.length}개`}
+        count={`${evaluation.axes.length}개`}
         badge={<><ExperimentalBadge /><span className="text-xs">엑셀 v0.2 초기 판정</span></>}
         desc={
           <>
@@ -257,7 +256,7 @@ export default function TalentTypesSection({
               aria-expanded={expanded}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3.5 py-2 text-[15px] font-semibold text-[var(--ink)] transition hover:border-[var(--ink)] hover:bg-[var(--ink)] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--secondary)]"
             >
-              {expanded ? "접기" : `전체 보기 (${TALENT_TYPES.length})`}
+              {expanded ? "접기" : `전체 보기 (${evaluation.axes.length})`}
               {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
           )

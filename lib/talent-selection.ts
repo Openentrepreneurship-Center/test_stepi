@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, useCallback } from "react";
-import { TALENT_TYPES, SELECTED_TALENT_NOS } from "./talent-types";
+import { SELECTED_TALENT_NOS } from "./talent-types";
 import { api, type TalentSetPayload } from "./api";
 
 /**
@@ -42,7 +42,6 @@ export type TalentSet = {
 
 /** 같은 탭 안의 다른 컴포넌트에 알리는 신호 */
 const CHANGE_EVENT = "stepi-talent-selection-changed";
-const VALID_NOS = new Set(TALENT_TYPES.map((t) => t.no));
 
 /**
  * 한 세트에서 고를 수 있는 최대 개수.
@@ -89,12 +88,12 @@ export function newTalentSetId(): string {
   return `set-${Date.now().toString(36)}-${idSeq}`;
 }
 
-/** 번호 목록 정리: 중복, 모르는 번호, 상한 초과를 한곳에서 거름 */
+/** 번호 목록 정리: 중복, 번호가 아닌 값, 상한 초과를 거름. 지운 유형 번호는 서버가 거름 */
 function cleanNos(input: unknown): number[] {
   if (!Array.isArray(input)) return [];
   return [
     ...new Set(
-      input.filter((n): n is number => typeof n === "number" && VALID_NOS.has(n)),
+      input.filter((n): n is number => Number.isInteger(n) && n > 0),
     ),
   ].slice(0, MAX_TALENT_SELECTION);
 }
