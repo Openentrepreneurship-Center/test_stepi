@@ -87,7 +87,7 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
         </p>
         <p className="mt-2 text-[15px] text-[var(--ink-muted)]">
           {aiDetectionStatus(detection)}
-          {result && <> · 기준 {result.threshold_score.toFixed(1)}점 <strong className="text-[var(--ink)]">{result.threshold_exceeded ? "초과" : "이하"}</strong> · {aiAnalysisTime(result.analyzed_at)}</>}
+          {result && <> · 기준 {result.threshold_score.toFixed(1)}점 <strong className="text-[var(--ink)]">{result.threshold_applied === false ? "비교 안 함(80자 미만 답변 있음)" : result.threshold_exceeded ? "초과" : "이하"}</strong> · {aiAnalysisTime(result.analyzed_at)}</>}
         </p>
         {detection?.stale && <p role="status" className="mt-2 font-semibold">이전 자기소개서의 결과입니다. 다시 검토해 주십시오.</p>}
         {result && detection?.status !== "succeeded" && <p className="mt-2">마지막으로 성공한 검토 결과입니다.</p>}
@@ -112,7 +112,7 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
           {!!result?.warnings.length && <ul className="list-disc space-y-1 pl-5">{result.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
           {result && <div className="space-y-1 text-[15px] text-[var(--ink-muted)]">
             <div>모델 버전 {result.model_version} · 점수 보정 버전 {result.calibration_version} · 입력 처리 버전 {result.normalization_version}</div>
-            <div>기준 점수 {result.threshold_score.toPrecision(6)} / 100. 반올림 전 점수로 비교합니다.</div>
+            <div>기준 점수 {result.threshold_score.toPrecision(6)} / 100.{result.threshold_applied !== false && " 반올림 전 점수로 비교합니다."}</div>
           </div>}
           {detection?.last_attempt?.error_code && <p>최근 실행 오류: {detection.last_attempt.error_code}</p>}
         </div>
