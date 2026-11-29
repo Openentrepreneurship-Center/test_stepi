@@ -194,7 +194,7 @@ export interface AiDetection {
   status: "not_analyzed" | "running" | "succeeded" | "insufficient_input" | "failed";
   last_success: null | {
     score: number; score_kind: "experimental_suspicion";
-    threshold_score: number; threshold_exceeded: boolean; warnings: string[];
+    threshold_score: number; threshold_exceeded: boolean; threshold_applied?: boolean; warnings: string[];
     model_version: string; calibration_version: string; normalization_version: string;
     input_hash: string; analyzed_at: string;
     explanation?: AiDetectionExplanation;
