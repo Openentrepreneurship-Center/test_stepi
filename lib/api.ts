@@ -436,7 +436,9 @@ export type TalentCriterion = {
   pending_reason: string | null;
   updated_at: string;
 };
-export type TalentCriteria = { version: string; axes: { no: number; axis: string; items: TalentCriterion[] }[] };
+/** 인재상 유형 하나(TALENT-003). 번호는 다시 쓰지 않음 */
+export type TalentAxis = { no: number; axis: string; updated_at: string };
+export type TalentCriteria = { version: string; axes: (TalentAxis & { items: TalentCriterion[] })[] };
 export type TalentCriterionInput = Pick<TalentCriterion, "name" | "question" | "rule" | "x_example">;
 
 /** 백엔드가 주고받는 인재상 세트. lib/talent-selection.ts 의 TalentSet 과 같은 모양 */
@@ -546,6 +548,12 @@ export const api = {
     http<void>(`/talent-criteria/items/${encodeURIComponent(itemId)}?updated_at=${encodeURIComponent(updatedAt)}`, {
       method: "DELETE",
     }),
+  // 인재상 유형(TALENT-003)
+  addTalentAxis: (axis: string) => http<TalentAxis>("/talent-criteria/axes", { method: "POST", body: JSON.stringify({ axis }) }),
+  putTalentAxis: (no: number, axis: string, updatedAt: string) =>
+    http<TalentAxis>(`/talent-criteria/axes/${no}`, { method: "PUT", body: JSON.stringify({ axis, updated_at: updatedAt }) }),
+  deleteTalentAxis: (no: number, updatedAt: string) =>
+    http<void>(`/talent-criteria/axes/${no}?updated_at=${encodeURIComponent(updatedAt)}`, { method: "DELETE" }),
   // 분석별 선정 인재상 세트 (lib/talent-selection.ts 가 씀).
   // id 를 인코딩하지 않으면 "../" 가 든 값이 전송 전에 정규화돼 다른 엔드포인트를 때림
   getTalentSelection: (id: string) =>
