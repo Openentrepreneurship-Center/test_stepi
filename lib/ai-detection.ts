@@ -23,7 +23,7 @@ export interface AiDetectionCharExplanation extends Totals {
   }>;
 }
 
-/** 문체 비율 모델(AIDET-002). value 는 이 지원자 값, reference 는 학습 자료 평균 */
+/** 문체 비율 모델(AIDET-002). value 는 이 지원자 값, reference 는 학습 자료(사람·AI 섞음) 평균, 화면은 높고 낮음만 씀 */
 export interface AiDetectionStyleExplanation extends Totals {
   version: "style-contribution-v1";
   method: "style_ratio_logistic";

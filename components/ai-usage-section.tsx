@@ -25,19 +25,41 @@ function DirectionTag({ raises }: { raises: boolean }) {
   </span>;
 }
 
+/** 영향이 큰 항목을 한두 문장으로. 예: "연결어미 뒤 쉼표 비율이 높고 괄호 비율이 낮아 점수가 올라갔습니다." */
+function styleSummary(items: AiDetectionStyleExplanation["items"]): string {
+  const subj = (n: string) => n + ((n.charCodeAt(n.length - 1) - 0xac00) % 28 ? "이" : "가");
+  const parts = (raises: boolean, n: number) => {
+    const seen = new Set<string>();
+    return items.filter((i) => (i.direction === "raises") === raises && i.value !== null).flatMap((i) => {
+      const name = i.label.split(" · ")[0].replace(/\(.*\)$/, "");
+      if (seen.has(name) || seen.size >= n) return [];
+      seen.add(name);
+      return [{ name, high: i.value! > i.reference }];
+    });
+  };
+  // 같은 항목의 평균·최저값이 반대 방향일 수 있어 올린 쪽에 쓴 이름은 낮춘 쪽에서 뺌
+  const up = parts(true, 2), down = parts(false, 3).filter((d) => !up.some((u) => u.name === d.name)).slice(0, 1);
+  return [
+    up.length ? up.map((p, k) => `${subj(p.name)} ${p.high ? (k < up.length - 1 ? "높고" : "높아") : (k < up.length - 1 ? "낮고" : "낮아")}`).join(" ") + " 점수가 올라갔습니다." : "",
+    down.length ? `${subj(down[0].name)} ${down[0].high ? "높은" : "낮은"} 점은 점수를 낮췄습니다.` : "",
+  ].filter(Boolean).join(" ");
+}
+
 function StyleItems({ explanation }: { explanation: AiDetectionStyleExplanation }) {
   if (!explanation.items.length) return <p>표시할 수 있는 항목이 없습니다.</p>;
   const columns = [true, false].map((raises) => ({ raises, items: explanation.items.filter((i) => (i.direction === "raises") === raises) }));
+  const top = Math.max(...explanation.items.map((i) => Math.abs(i.contribution)));
+  const summary = styleSummary(explanation.items);
   return <>
+    {summary && <p className="font-semibold">{summary}</p>}
     <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
       {columns.map(({ raises, items }) => <div key={String(raises)}>
         <DirectionTag raises={raises} />
         {items.length ? <ul className="mt-1 divide-y divide-[var(--line)] border-y border-[var(--line)]">
           {items.map((item) => {
             const [name, scope] = item.label.split(" · ");
-            const sub = [scope, `학습 자료 평균 ${styleValue(item.feature, item.reference)}`].filter(Boolean).join(" · ");
-            // 가운데 눈금 = 학습 자료 평균, 막대 끝 = 평균의 두 배
-            const fill = item.value === null || item.reference <= 0 ? null : Math.min(item.value / item.reference / 2, 1) * 100;
+            // 막대 길이 = 표시한 항목 중 가장 큰 영향 대비 이 항목의 영향
+            const fill = top > 0 ? Math.abs(item.contribution) / top * 100 : null;
             return <li key={item.feature} className="break-inside-avoid py-3">
               <div className="flex items-baseline justify-between gap-4">
                 <span className="font-semibold">{name}</span>
@@ -45,15 +67,14 @@ function StyleItems({ explanation }: { explanation: AiDetectionStyleExplanation 
               </div>
               {fill !== null && <div className="relative mt-1.5 h-2 rounded-full bg-[var(--line)]" aria-hidden>
                 <div className={`h-full rounded-full ${raises ? "bg-[var(--bad)]" : "bg-[var(--good)]"}`} style={{ width: `${fill}%` }} />
-                <div className="absolute -top-1 left-1/2 h-4 w-0.5 bg-[var(--ink)]" />
               </div>}
-              <p className="mt-1 text-[15px] tabular-nums text-[var(--ink-muted)]">{sub}</p>
+              <p className="mt-1 text-[15px] text-[var(--ink-muted)]">{[scope, item.value === null ? "" : `${item.value > item.reference ? "높아서" : "낮아서"} ${raises ? "AI 글" : "사람 글"}에 가까움`].filter(Boolean).join(" · ")}</p>
             </li>;
           })}
         </ul> : <p className="mt-1">없음</p>}
       </div>)}
     </div>
-    <p className="text-[15px] text-[var(--ink-muted)]">막대 가운데 눈금이 학습 자료 평균입니다. 영향이 큰 항목만 표시하며, 나머지 항목도 점수에 포함됩니다.</p>
+    <p className="text-[15px] text-[var(--ink-muted)]">막대 길이는 점수에 준 영향의 크기입니다. 영향이 큰 항목만 표시합니다.</p>
   </>;
 }
 
@@ -77,10 +98,12 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
   const headline = aiUsageHeadline(detection);
   // 문자 패턴 모델(10/22)로 저장된 옛 결과는 옛 설명 그대로 보여 줌
   const isChar = !!result?.model_version.startsWith("common-char");
+  // 검토 서버가 늘 붙이는 고정 경고 두 줄은 빼고 입력별 경고만 보여 줌
+  const warnings = result?.warnings.filter((w) => !w.includes("연구용 POC") && !w.startsWith("이 점수는 AI 작성 확률")) ?? [];
   return (
     <div className="space-y-6 text-base leading-7">
       <section aria-label="AI 검토 결과 요약">
-        <p className="font-medium text-[var(--ink-muted)]">실험 의심 점수</p>
+        <p className="font-medium text-[var(--ink-muted)]">AI 의심 점수</p>
         <p className="mt-1 tabular-nums">
           <span className="text-[44px] font-bold leading-none text-[var(--ink)]">{result ? headline.value : "-"}</span>
           {result && <span className="ml-1 font-medium text-[var(--ink-muted)]">/ 100</span>}
@@ -104,18 +127,22 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
 
       <details className="break-words border-t border-[var(--line-strong)] pt-4">
         <summary className="cursor-pointer font-semibold">분석 방법 및 세부정보</summary>
-        <div className="mt-3 space-y-3">
-          <p>{isChar
-            ? "자기소개서를 2~4글자 패턴으로 나누어 사람 작성 자료와 AI 작성 예시로 학습한 모델에 넣고, 패턴별 영향을 합산해 0~100점으로 바꿉니다."
-            : "네 답변의 문장 길이와 변동, 문장부호·숫자·영문·줄바꿈 비율, 어휘 다양도, 연결어미 뒤 쉼표, 띄어쓰기 습관을 재고, 사람 작성 자료와 AI 작성 예시로 학습한 모델에 넣어 0~100점으로 바꿉니다."}
-            {" "}높을수록 학습한 AI 예시 쪽에 가깝다는 뜻이며, AI 사용 비율이나 작성 확률이 아닙니다.</p>
-          {!!result?.warnings.length && <ul className="list-disc space-y-1 pl-5">{result.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
-          {result && <div className="space-y-1 text-[15px] text-[var(--ink-muted)]">
-            <div>모델 버전 {result.model_version} · 점수 보정 버전 {result.calibration_version} · 입력 처리 버전 {result.normalization_version}</div>
-            <div>기준 점수 {result.threshold_score.toPrecision(6)} / 100.{result.threshold_applied !== false && " 반올림 전 점수로 비교합니다."}</div>
-          </div>}
-          {detection?.last_attempt?.error_code && <p>최근 실행 오류: {detection.last_attempt.error_code}</p>}
-        </div>
+        <dl className="mt-3 grid grid-cols-[6rem_1fr] gap-x-4 gap-y-2 text-[15px]">
+          <dt className="text-[var(--ink-muted)]">재는 것</dt>
+          <dd>{isChar ? "자기소개서의 2~4글자 표현 패턴" : <>
+            <p>문장 길이: 평균, 표준편차, 변동(표준편차/평균)</p>
+            <p>문장부호: 쉼표, 마침표, 괄호, 따옴표, 연결어미 뒤 쉼표 비율</p>
+            <p>글자 구성: 숫자, 영문 글자, 줄바꿈 비율</p>
+            <p>어휘·띄어쓰기: 어휘 다양도(50어절 창), 띄어 써도 되는 자리의 띄어쓰기 비율</p>
+            <p className="text-[var(--ink-muted)]">13가지를 네 답변마다 재서 평균과 가장 낮은 값을 씁니다.</p>
+          </>}</dd>
+          <dt className="text-[var(--ink-muted)]">비교 대상</dt>
+          <dd>사람이 쓴 자기소개서와 AI 작성 예시</dd>
+          <dt className="text-[var(--ink-muted)]">점수</dt>
+          <dd>0~100, 높을수록 AI 작성 예시에 가까움</dd>
+          {!!warnings.length && <><dt className="text-[var(--ink-muted)]">참고</dt><dd>{warnings.map((warning, index) => <p key={index}>{warning}</p>)}</dd></>}
+          {detection?.last_attempt?.error_code && <><dt className="text-[var(--ink-muted)]">최근 실행 오류</dt><dd>{detection.last_attempt.error_code}</dd></>}
+        </dl>
       </details>
     </div>
   );
