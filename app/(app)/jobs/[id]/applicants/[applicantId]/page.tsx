@@ -12,7 +12,6 @@ import DeptFitV2Section from "@/components/dept-fit-v2-section";
 import DetailTabs from "@/components/detail-tabs";
 import TalentTypesSection from "@/components/talent-types-section";
 import AiUsageSection from "@/components/ai-usage-section";
-import { ExperimentalBadge } from "@/components/mock-mark";
 import { aiUsageHeadline } from "@/lib/ai-usage";
 import InterviewQuestionsToggle from "@/components/interview-questions-toggle";
 import { cleanReason } from "@/lib/clean-reason";
@@ -347,7 +346,6 @@ export default async function ApplicantDetailPage({
                     바로 아래에서 그 문항 내용을 확인하는 동선이 이어짐 */}
                 <Card
                   title="AI 사용 의심도 근거"
-                  badge={<ExperimentalBadge />}
                   desc="자기소개서의 문체 비율(문장 길이, 문장부호, 띄어쓰기 등)을 비교한 실험 점수입니다. AI 사용 비율이나 작성 확률이 아닙니다."
                   action={<AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} />}
                 >
