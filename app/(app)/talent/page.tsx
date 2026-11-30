@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronUp, ListChecks, Plus, X } from "lucide-react";
+import { ListChecks, Plus, X } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { ExperimentalBadge } from "@/components/mock-mark";
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -25,7 +25,6 @@ export default function TalentCriteriaPage() {
   const [data, setData] = useState<TalentCriteria | null>(null);
   const [failed, setFailed] = useState(false);
   const [axisNo, setAxisNo] = useState(1);
-  const [navOpen, setNavOpen] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
   const [axisForm, setAxisForm] = useState<AxisForm | null>(null);
   const [saving, setSaving] = useState(false);
@@ -54,6 +53,11 @@ export default function TalentCriteriaPage() {
 
   // 고른 유형을 지우면 첫 유형으로
   const axis = data?.axes.find((a) => a.no === axisNo) ?? data?.axes[0];
+  // 새로 더한 유형처럼 목록 밖에 있는 것을 고르면 보이게 맞춤
+  const picked = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (axis?.no === axisNo) picked.current?.scrollIntoView({ block: "nearest" });
+  }, [axis?.no, axisNo]);
 
   function open(item: TalentCriterion | null) {
     setError(null);
@@ -138,41 +142,31 @@ export default function TalentCriteriaPage() {
         <div role="status" className="mt-8 text-[15px] text-[var(--ink-muted)]">불러오는 중입니다</div>
       ) : (
         <div className="mt-8 flex gap-6 items-start">
-          <nav aria-label="인재상 유형" className="w-[210px] shrink-0 border border-[var(--line)] bg-[var(--paper)]">
-            <button
-              type="button"
-              aria-expanded={navOpen}
-              onClick={() => setNavOpen(!navOpen)}
-              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-[13.5px] font-medium text-[var(--ink-muted)] border-b border-[var(--line)] hover:bg-[var(--bg-2)] transition"
-            >
-              {navOpen ? "접기" : `전체 보기 (${data.axes.length})`}
-              {navOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-            </button>
-            {/* 접으면 고른 유형 한 줄만 남김 */}
-            {(navOpen ? data.axes : data.axes.filter((a) => a.no === axis?.no)).map((a) => (
-              <button
-                key={a.no}
-                type="button"
-                aria-current={a.no === axis?.no}
-                onClick={() => (navOpen ? setAxisNo(a.no) : setNavOpen(true))}
-                className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-[14.5px] border-b border-[var(--line)] last:border-b-0 transition ${
-                  a.no === axis?.no ? "bg-[var(--ink)] text-white font-semibold" : "text-[var(--ink)] hover:bg-[var(--bg-2)]"
-                }`}
-              >
-                <span>
-                  {a.no}. {a.axis}
-                </span>
-                <span className={`text-[13px] tabular-nums ${a.no === axis?.no ? "text-white" : "text-[var(--ink-muted)]"}`}>{a.items.length}</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => openAxis(null)}
-              className="w-full flex items-center gap-1.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[var(--ink)] border-t border-[var(--line)] hover:bg-[var(--bg-2)] transition"
-            >
+          {/* 목록만 따로 스크롤, 화면을 내려도 따라옴. 유형 추가는 목록 위 버튼 */}
+          <div className="w-[210px] shrink-0 md:sticky md:top-6 flex flex-col gap-3 max-h-[calc(100vh-48px)]">
+            <button type="button" className="btn-ghost shrink-0 flex items-center justify-center gap-1.5" onClick={() => openAxis(null)}>
               <Plus size={16} aria-hidden="true" /> 유형 추가
             </button>
-          </nav>
+            <nav aria-label="인재상 유형" className="min-h-0 overflow-y-auto rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)]">
+              {data.axes.map((a) => (
+                <button
+                  key={a.no}
+                  ref={a.no === axis?.no ? picked : undefined}
+                  type="button"
+                  aria-current={a.no === axis?.no}
+                  onClick={() => setAxisNo(a.no)}
+                  className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-[14.5px] focus-visible:outline-offset-[-2px] border-b border-[var(--line)] last:border-b-0 transition ${
+                    a.no === axis?.no ? "bg-[var(--ink)] text-white font-semibold" : "text-[var(--ink)] hover:bg-[var(--bg-2)]"
+                  }`}
+                >
+                  <span>
+                    {a.no}. {a.axis}
+                  </span>
+                  <span className={`text-[13px] tabular-nums ${a.no === axis?.no ? "text-white" : "text-[var(--ink-muted)]"}`}>{a.items.length}</span>
+                </button>
+              ))}
+            </nav>
+          </div>
 
           <section className="panel flex-1 min-w-0">
             <div className="flex items-center justify-between gap-4 pb-3.5 mb-2 border-b border-[var(--line)]">
