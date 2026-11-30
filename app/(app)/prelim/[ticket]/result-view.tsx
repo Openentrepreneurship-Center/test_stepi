@@ -362,9 +362,6 @@ export default function ResultView({ ticket }: { ticket: string }) {
           <>
             저장명 <b className="font-semibold text-[var(--ink)]">{data.label || "-"}</b>
           </>,
-          <Link href="/prelim/new" className="btn-primary">
-            + 신규 검토 생성
-          </Link>,
         )}
         <div className="prelim result mt-8 grid gap-4">
           {failedRun ? (
@@ -459,23 +456,15 @@ export default function ResultView({ ticket }: { ticket: string }) {
   const actions = (
     <div className="res-actions flex items-center gap-2">
       {!scanning && (
-        <div className="relative">
-          <button
-            className="btn-ghost"
-            type="button"
-            onClick={downloadAll}
-            disabled={downloading}
-          >
-            전체 엑셀 다운로드
-          </button>
-          <span className="absolute right-0 top-full mt-1 whitespace-nowrap text-[12px] text-[var(--ink-muted)]">
-            여러 파일 다운로드를 허용해 주십시오.
-          </span>
-        </div>
+        <button
+          className="btn-ghost"
+          type="button"
+          onClick={downloadAll}
+          disabled={downloading}
+        >
+          전체 엑셀 다운로드
+        </button>
       )}
-      <Link href="/prelim/new" className="btn-primary">
-        + 신규 검토 생성
-      </Link>
     </div>
   );
 

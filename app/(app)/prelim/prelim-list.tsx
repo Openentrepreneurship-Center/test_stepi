@@ -148,7 +148,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             </div>
           ) : (
             <div className="panel py-16 text-center">
-              <p className="text-[22px] font-bold mb-3">아직 검토 이력이 없습니다.</p>
+              <p className="text-[22px] font-bold mb-3">검토 이력이 없습니다.</p>
               <p className="text-[14px] text-[var(--ink-muted)]">자기소개서 엑셀 파일을 업로드하여 검토를 시작할 수 있습니다.</p>
               <Link href="/prelim/new" className="btn-primary inline-block mt-6">
                 자기소개서 업로드
