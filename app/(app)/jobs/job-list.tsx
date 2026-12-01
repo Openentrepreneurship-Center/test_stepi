@@ -1,0 +1,145 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import JobStatusBadge from "@/components/job-status-badge";
+import JobRowDeleteButton from "@/components/job-row-delete-button";
+import ListFilter from "@/components/list-filter";
+import { failedLabel, type JobStatus, type JobSummary } from "@/lib/api";
+
+// 좁은 화면(xl 미만)에서는 생성일, 시작 시간 칸을 숨겨 분석명과 종료 시간이 잘리지 않게 함
+const ROW_GRID =
+  "grid grid-cols-[minmax(0,1fr)_88px_96px_96px] xl:grid-cols-[minmax(0,1fr)_88px_96px_96px_96px_96px] items-center gap-4";
+const WIDE_ONLY = "hidden xl:block";
+const CELL = "text-right text-[13.5px] text-[var(--ink-muted)] tabular-nums";
+const FILTERS: [JobStatus | "all", string][] = [
+  ["all", "전체"],
+  ["running", "분석 중"],
+  ["pending", "대기"],
+  ["done", "완료"],
+  ["failed", "실패"],
+  ["cancelled", "중단"],
+];
+
+// 백엔드가 KST 벽시계 시각을 시간대 없이 내려주므로 파싱과 출력을 같은 기준으로 맞춤
+function formatTime(value?: string | null) {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "-";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// 요청 양식대로 시:분:초만 쓰되, 밤을 넘기는 분석은 날짜를 앞에 붙임
+function formatEta(value: string, startedAt?: string | null) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "-";
+  const p = (n: number) => String(n).padStart(2, "0");
+  const time = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  const s = startedAt ? new Date(startedAt) : null;
+  const sameDay = s && s.toDateString() === d.toDateString();
+  return sameDay ? time : `${p(d.getMonth() + 1)}.${p(d.getDate())} ${time}`;
+}
+
+const nameOf = (j: JobSummary) => (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
+
+export default function JobList({ jobs }: { jobs: JobSummary[] }) {
+  const [filter, setFilter] = useState<JobStatus | "all">("all");
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const hit = jobs.filter((j) => !needle || nameOf(j).toLowerCase().includes(needle));
+  const rows = hit.filter((j) => filter === "all" || j.status === filter);
+
+  return (
+    <section className="mt-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]">
+          <span className="mark" />
+          분석 작업
+          <span className="text-[15px] font-semibold text-[var(--ink-muted)] tabular-nums">{rows.length}</span>
+        </h2>
+        <ListFilter
+          filters={FILTERS.map(([id, label]) => ({ id, label, n: hit.filter((j) => id === "all" || j.status === id).length }))}
+          value={filter}
+          onPick={setFilter}
+          q={q}
+          onQ={setQ}
+          placeholder="분석명 검색"
+        />
+      </div>
+
+      <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
+        <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
+          <div className="text-left">분석명</div>
+          <div>상태</div>
+          <div>분석 인원</div>
+          <div className={WIDE_ONLY}>생성일</div>
+          <div className={WIDE_ONLY}>시작 시간</div>
+          <div>종료 시간</div>
+        </div>
+        {rows.length === 0 && (
+          <div className="py-10 px-4 text-center text-[14.5px] text-[var(--ink-muted)]">조건에 맞는 분석 작업이 없습니다.</div>
+        )}
+        {rows.map((j) => {
+          const label = nameOf(j);
+          const waiting = j.status === "running" || j.status === "pending";
+          return (
+            <Link
+              key={j.job_id}
+              href={`/jobs/${j.job_id}`}
+              className={`${ROW_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
+            >
+              <div className="min-w-0">
+                <div title={label} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] line-clamp-2 [overflow-wrap:anywhere]">
+                  {label}
+                </div>
+              </div>
+              <div className="flex justify-center">
+                <JobStatusBadge status={j.status} sub={j.status === "running" ? `${j.progress.done}/${j.progress.total}` : undefined} />
+              </div>
+              <div className="text-right">
+                {waiting ? (
+                  <span className={CELL}>대상 {j.progress.total}명</span>
+                ) : (
+                  <span className="text-[16.5px] font-medium text-[var(--ink)] tabular-nums">
+                    {j.progress.done}
+                    <span className="text-[var(--ink-muted)] font-normal"> / {j.progress.total}명</span>
+                  </span>
+                )}
+                {failedLabel(j.progress, false) && (
+                  <div className="text-[12.5px] text-[var(--bad)] mt-0.5">{failedLabel(j.progress, false)}</div>
+                )}
+              </div>
+              <div className={`${WIDE_ONLY} ${CELL}`}>
+                {new Date(j.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" })}
+              </div>
+              <div className={`${WIDE_ONLY} ${CELL}`}>{formatTime(j.started_at)}</div>
+              <div className={`relative ${CELL}`}>
+                {/* 줄에 올리면 종료 시간 자리에 삭제 버튼이 나옴 */}
+                <div className="group-hover:invisible group-has-[button:focus-visible]:invisible">
+                  {j.status === "pending" ? (
+                    "-"
+                  ) : j.status !== "running" ? (
+                    formatTime(j.finished_at)
+                  ) : j.estimated_overdue ? (
+                    "종료 예정"
+                  ) : j.estimated_finished_at ? (
+                    <>
+                      <div className="text-[12px]">(예상 종료 시간)</div>
+                      <div>{formatEta(j.estimated_finished_at, j.started_at)}</div>
+                    </>
+                  ) : (
+                    "계산 중"
+                  )}
+                </div>
+                <div className="absolute right-0 top-1/2 -translate-y-1/2">
+                  <JobRowDeleteButton jobId={j.job_id} label={label} />
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

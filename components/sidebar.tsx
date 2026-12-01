@@ -95,7 +95,7 @@ export default function Sidebar() {
       children: [
         {
           href: "/prelim",
-          label: "분석 현황",
+          label: "검토 현황",
           icon: ShieldAlert,
           match: (p) =>
             p.startsWith("/prelim") &&
