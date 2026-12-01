@@ -469,6 +469,17 @@ export interface TalentSelectionResponse {
   sets: TalentSetPayload[];
 }
 
+// 분석 결과 질문(CHAT-001). section 은 profile, job_fit:<축>, summary, dept_fit, interview, talent
+export interface AskCitation {
+  applicant_id: string;
+  section: string;
+  text: string;
+  in_result: boolean;
+}
+export type AskResult =
+  | { status: "pending" }
+  | { status: "done"; answer: string; citations: AskCitation[]; answerable: boolean };
+
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await apiFetch(path, {
     ...init,
@@ -624,6 +635,15 @@ export const api = {
     http<{ job_id: string; status: string; created_at: string }>(
       `/analysis-jobs/${id}/resume`,
       { method: "POST" },
+    ),
+  ask: (id: string, applicantId: string, question: string, history: { question: string; answer: string }[]) =>
+    http<{ task_id: string }>(`/analysis-jobs/${encodeURIComponent(id)}/applicants/${encodeURIComponent(applicantId)}/ask`, {
+      method: "POST",
+      body: JSON.stringify({ question, history }),
+    }),
+  askResult: (id: string, applicantId: string, taskId: string) =>
+    http<AskResult>(
+      `/analysis-jobs/${encodeURIComponent(id)}/applicants/${encodeURIComponent(applicantId)}/ask/${encodeURIComponent(taskId)}`,
     ),
   listFeedback: (id: string, applicantId: string) =>
     http<{ items: FeedbackEntry[] }>(`/analysis-jobs/${id}/applicants/${encodeURIComponent(applicantId)}/feedback`),

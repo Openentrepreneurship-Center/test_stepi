@@ -16,6 +16,7 @@ import { aiUsageHeadline } from "@/lib/ai-usage";
 import InterviewQuestionsToggle from "@/components/interview-questions-toggle";
 import { cleanReason } from "@/lib/clean-reason";
 import ApplicantPdfButton from "@/components/applicant-pdf-button";
+import AskPanel from "@/components/ask-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -503,6 +504,7 @@ export default async function ApplicantDetailPage({
             </div>
           }
         />
+        {jobStatus?.status === "done" && <AskPanel jobId={id} applicantId={decodedAppId} />}
       </div>
     </div>
   );
