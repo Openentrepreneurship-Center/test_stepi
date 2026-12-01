@@ -476,8 +476,6 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .imp-part { display: grid; gap: 8px; }
 .prelim .imp-part h4 { margin: 0; font-size: 15px; font-weight: 600; }
 .prelim .imp-part h4 span { font-variant-numeric: tabular-nums; color: var(--muted); }
-.prelim .imp-names { margin: 0; padding-left: 20px; list-style: disc; display: grid; gap: 4px; }
-.prelim .imp-names .imp-same-name { display: block; }
 .prelim .imp-grid { table-layout: fixed; }
 .prelim .imp-grid th, .prelim .imp-grid td { vertical-align: top; overflow-wrap: anywhere; line-height: 1.5; }
 .prelim .imp-grid tbody th { font-weight: 600; text-align: left; }
@@ -486,23 +484,31 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .imp-skip th:nth-child(1) { width: 96px; }
 .prelim .imp-skip th:nth-child(2) { width: 28%; }
 .prelim .imp-same { padding: 14px 16px; background: var(--surface); font-weight: 600; }
+.prelim .imp-count { table-layout: fixed; }
+.prelim .imp-count th:first-child { width: 46%; }
 .prelim .imp-count td { text-align: center; font-variant-numeric: tabular-nums; }
-.prelim .imp-count td.nm { text-align: left; }
-.prelim .imp-count td.del { color: var(--red-text); font-weight: 600; }
-.prelim .imp-count td.conf { color: #8a5300; font-weight: 600; }
-.prelim .imp-sheet { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.prelim .imp-count td.nm { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.prelim .imp-count td.none { text-align: left; color: var(--muted); }
+.prelim :is(.imp-count td, .imp-part h4 span, .imp-total b).skip { color: var(--red-text); font-weight: 600; }
+.prelim .imp-sheet { display: grid; gap: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .prelim .imp-sheet h3 { margin: 0; font-size: 16px; font-weight: 700; }
 .prelim .imp-sheet .hint { margin: 0; }
-.prelim .imp-line { margin: 0; font-size: 14.5px; line-height: 1.6; }
-.prelim .imp-line > b { margin-right: 6px; }
-.prelim .imp-line.del > b { color: var(--red-text); }
-.prelim .imp-same-name { font-style: normal; font-size: 14px; color: #8a5300; }
-.prelim .imp-conf { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #f0c98a; background: #fffaf2; }
-.prelim .imp-conf p { margin: 0; font-size: 14.5px; }
-.prelim .imp-conf .dtable { background: #fff; }
+.prelim .imp-scroll { overflow-x: auto; }
+.prelim .imp-add { min-width: 560px; }
+.prelim .imp-add-staff, .prelim .imp-add-orgs { min-width: 0; }
+.prelim .imp-add th:nth-child(1) { width: 76px; }
+.prelim .imp-add-reviewers th:nth-child(2) { width: 30%; }
+.prelim .imp-add .tag { height: 20px; padding: 0 6px; margin-left: 6px; font-size: 12px; vertical-align: 1px; }
+.prelim .imp-diff tbody th .imp-row { display: block; font-weight: 400; font-size: 13.5px; color: var(--muted); }
+.prelim .imp-diff td.new { font-weight: 600; }
+.prelim .imp-more { padding: 4px 0 0; border-top: 0; }
 .prelim .imp-foot { flex: none; padding: 14px 24px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.prelim .imp-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.prelim .imp-foot-row .ref-form-btns { margin-left: auto; }
+.prelim .imp-total { margin: 0; font-size: 14.5px; }
+.prelim .imp-total b { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .prelim :is(.imp-head, .imp-body, .imp-foot) { padding-left: 16px; padding-right: 16px; } }
 .prelim .ref-row.rv.nolead { grid-template-columns: minmax(0, 1fr) 64px; }
-.prelim .imp-warn { margin: 0; padding: 10px 14px; border: 1px solid #f0c98a; background: #fffaf2; color: #8a5300; font-size: 14.5px; }
 
 /* 점검 유형 거르기, 검사 대기 화면 */
 .prelim .essay-types button { cursor: pointer; }
