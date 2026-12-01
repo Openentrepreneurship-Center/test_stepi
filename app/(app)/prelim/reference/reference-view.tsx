@@ -1211,11 +1211,7 @@ function ImportDialog({
               {preview.sheets.map((s) => (
                 <tr key={s.kind}>
                   <td className="nm">{s.label}</td>
-                  {!s.found ? (
-                    <td colSpan={3} className="none">
-                      바꾸지 않음
-                    </td>
-                  ) : s.add || s.update || s.skipped.length ? (
+                  {s.found && (s.add || s.update || s.skipped.length) ? (
                     <>
                       <td>{s.add}</td>
                       <td>{s.update}</td>
@@ -1223,7 +1219,7 @@ function ImportDialog({
                     </>
                   ) : (
                     <td colSpan={3} className="none">
-                      변경 없음
+                      {s.found ? "변경 없음" : "바꾸지 않음"}
                     </td>
                   )}
                 </tr>

@@ -784,7 +784,7 @@ export interface PrelimRefImportSheet {
   total: number;
   add: number;
   update: number;
-  /** values 는 엑셀 시트 열 이름(recruitment·stage 등)별 값. api 재시작 전 백엔드는 안 보냄 */
+  /** values 는 엑셀 시트 열 이름(recruitment·stage 등)별 값. 12/1 d2f44db 전 백엔드(기관 등)는 안 보냄 */
   added: { row: number; name: string; same_name: boolean; values?: Record<string, string> }[];
   updated: { id: number; row: number; name: string; changes: { label: string; db: string; excel: string }[] }[];
   skipped: { row: number; name: string; reason: string }[];
