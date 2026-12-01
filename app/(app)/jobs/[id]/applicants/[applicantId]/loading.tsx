@@ -9,7 +9,7 @@ import { Bar, Skeleton } from "@/components/page-skeleton";
 const STATS = ["직무적합 평균", "AI 사용 의심도", "상위 부서", "학술지 게재"];
 const TABS = ["자기소개서 분석", "학술지 게재", "인재상 유형"];
 
-// 지원자 상세와 같은 배치. 지원자 번호·지표 값·카드 내용만 막대로 둠
+// 지원자 상세와 같은 배치. 맨 위(돌아가기·지표 이름·탭)만 글자로 두고 지원자 번호·값·카드는 제목까지 막대로
 // loading 은 params 를 받지 못해 주소에서 분석 번호를 읽음
 export default function Loading() {
   const { id } = useParams<{ id: string }>();
@@ -56,23 +56,23 @@ export default function Loading() {
             ))}
           </div>
           <div className="mt-6 flex flex-col gap-5">
-            <Card title="종합 요약">
+            <Card>
               <Bar className="h-6 w-[min(720px,95%)]" />
               <Bar className="mt-3 h-6 w-[min(560px,80%)]" />
               {[0, 1, 2].map((i) => (
                 <Bar key={i} className="mt-5 h-4 w-[min(640px,90%)]" />
               ))}
             </Card>
-            <Card title="학력 · 이력">
+            <Card>
               <Bar className="h-10 w-full" />
               <Bar className="mt-5 h-4 w-[min(480px,70%)]" />
               <Bar className="mt-3 h-4 w-[min(400px,60%)]" />
             </Card>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <Card title="핵심인재 유사도">
+              <Card>
                 <Bar className="h-[300px] w-full" />
               </Card>
-              <Card title="직무 적합도">
+              <Card>
                 <Bar className="h-[300px] w-full" />
               </Card>
             </div>
@@ -83,12 +83,11 @@ export default function Loading() {
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Card({ children }: { children: ReactNode }) {
   return (
     <section className="panel">
       <div className="flex items-center gap-2.5 pb-3.5 mb-4 border-b border-[var(--line)]">
-        <span className="mark" />
-        <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">{title}</h2>
+        <Bar className="h-6 w-28" />
       </div>
       {children}
     </section>

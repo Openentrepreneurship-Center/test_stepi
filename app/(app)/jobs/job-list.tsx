@@ -43,20 +43,6 @@ function formatEta(value: string, startedAt?: string | null) {
 
 const nameOf = (j: JobSummary) => (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
 
-/** 표 머리글. 불러오는 동안의 뼈대(loading.tsx)도 같은 것을 씀 */
-export function JobListHead() {
-  return (
-    <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
-      <div className="text-left">분석명</div>
-      <div>상태</div>
-      <div>분석 인원</div>
-      <div className={WIDE_ONLY}>생성일</div>
-      <div className={WIDE_ONLY}>시작 시간</div>
-      <div>종료 시간</div>
-    </div>
-  );
-}
-
 export default function JobList({ jobs }: { jobs: JobSummary[] }) {
   const [filter, setFilter] = useState<JobStatus | "all">("all");
   const [q, setQ] = useState("");
@@ -83,7 +69,14 @@ export default function JobList({ jobs }: { jobs: JobSummary[] }) {
       </div>
 
       <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-        <JobListHead />
+        <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
+          <div className="text-left">분석명</div>
+          <div>상태</div>
+          <div>분석 인원</div>
+          <div className={WIDE_ONLY}>생성일</div>
+          <div className={WIDE_ONLY}>시작 시간</div>
+          <div>종료 시간</div>
+        </div>
         {rows.length === 0 && (
           <div className="py-10 px-4 text-center text-[14.5px] text-[var(--ink-muted)]">조건에 맞는 분석 작업이 없습니다.</div>
         )}

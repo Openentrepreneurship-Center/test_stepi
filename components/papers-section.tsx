@@ -98,7 +98,10 @@ export default function PapersSection({
 
   return (
     <div className="space-y-8">
-      {/* 업로드 영역 */}
+      {/* 업로드 영역. 처음 불러오는 동안은 같은 크기 막대 */}
+      {files === null && loading ? (
+        <Bar className="h-[70px] w-full" />
+      ) : (
       <label
         className="flex items-center justify-center gap-2 border border-dashed border-[var(--line-strong)] py-6 cursor-pointer hover:bg-[var(--bg-2)] transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ink)]"
       >
@@ -118,6 +121,7 @@ export default function PapersSection({
           }}
         />
       </label>
+      )}
 
       {error && (
         <div className="text-[12px] text-red-600 border border-red-200 px-3 py-2">
@@ -136,7 +140,6 @@ export default function PapersSection({
 
       {files === null ? (
         loading && (
-          // 업로드 칸은 바로 보이고, 논문 목록 자리만 막대로 둠
           <Skeleton label="학술지 게재 이력을 불러오는 중입니다" className="space-y-10">
             {[0, 1].map((i) => (
               <div key={i}>

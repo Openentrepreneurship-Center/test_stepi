@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// 자료를 받는 동안 보여 주는 뼈대. 제목·머리글 같은 고정 글자는 그대로 두고 자료 자리만 막대로 채움
+// 자료를 받는 동안 보여 주는 뼈대. 화면 맨 위 머리(제목·설명·버튼)와 페이지 탭만 글자로 두고, 그 아래는 구역 제목·표 머리글까지 막대로 채움
 // 깜빡임은 막대에만 둠. 감싼 쪽에 animate-pulse 를 주면 고정 글자까지 깜빡임
 
 export function Bar({ className = "" }: { className?: string }) {
@@ -28,13 +28,13 @@ export function Skeleton({
   );
 }
 
-/** 목록 화면과 같은 테두리 표. head 에 실제 머리글을 넘기면 글자로 보여 주고, 없으면 회색 띠 */
-export function SkeletonTable({ rows = 6, head }: { rows?: number; head?: ReactNode }) {
+/** 목록 화면과 같은 테두리 표. 머리글 자리도 회색 띠로 둠 */
+export function SkeletonTable({ rows = 6 }: { rows?: number }) {
   return (
     <div role="status" aria-live="polite" className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
       <span className="sr-only">불러오는 중입니다</span>
       <div aria-hidden="true">
-        {head ?? <div className="h-[45px] bg-[var(--bg-2)] border-b border-[var(--line-strong)]" />}
+        <div className="h-[45px] bg-[var(--bg-2)] border-b border-[var(--line-strong)]" />
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="flex items-center gap-5 px-4 py-5 border-b border-[var(--line)] last:border-b-0">
             <Bar className="h-4 flex-1 max-w-[380px]" />

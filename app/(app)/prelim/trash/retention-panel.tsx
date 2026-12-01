@@ -158,12 +158,12 @@ export default function RetentionPanel() {
           대상을 불러오지 못하였습니다. 잠시 후 ‘미리보기 새로고침’을 눌러 주십시오.
         </div>
       ) : !preview ? (
-        // 칸 이름은 바로 보이고 값 자리만 막대로 둠
+        // 탭 아래는 칸 이름까지 막대로 둠
         <Skeleton label="대상을 불러오는 중입니다" className="grid grid-cols-2 lg:grid-cols-5 gap-px bg-[var(--line)] border border-[var(--line)]">
-          {["기준일", "경계일", "삭제 대상", "유지하는 내부위원 회차", "확인 필요"].map((k) => (
+          {[0, 1, 2, 3, 4].map((k) => (
             <div key={k} className="bg-white px-4 py-3">
-              <div className="text-[13.5px] text-[var(--muted)]">{k}</div>
-              <Bar className="mt-1.5 h-6 w-20" />
+              <Bar className="mt-0.5 h-4 w-24" />
+              <Bar className="mt-2 h-6 w-20" />
               <Bar className="mt-2 h-3.5 w-3/4" />
             </div>
           ))}
@@ -190,6 +190,12 @@ export default function RetentionPanel() {
         </dl>
       )}
 
+      {!preview && !previewFailed ? (
+        <div className="flex gap-3">
+          <Bar className="h-9 w-40" />
+          <Bar className="h-9 w-28" />
+        </div>
+      ) : (
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="btn sm quiet" onClick={refresh} disabled={loading || running}>
           <RefreshCw size={16} aria-hidden="true" className={loading ? "animate-spin" : undefined} />
@@ -210,6 +216,7 @@ export default function RetentionPanel() {
           </span>
         )}
       </div>
+      )}
 
       {asking && preview && <ConfirmDelete count={count} onCancel={() => setAsking(false)} onConfirm={() => void run()} />}
 
@@ -221,17 +228,16 @@ export default function RetentionPanel() {
 
       {!previewFailed && (
         <section className="grid gap-3">
-          <h2>삭제 대상 회차</h2>
+          {preview ? <h2>삭제 대상 회차</h2> : <Bar className="h-6 w-32" />}
           {preview?.items.length === 0 ? (
             <div className="empty">경계일보다 앞선 외부위원 회차가 없어 정리할 대상이 없습니다.</div>
           ) : (
-            <table className="dtable" aria-busy={!preview}>
+            <table className="dtable" aria-busy={!preview} aria-hidden={!preview || undefined}>
               <thead>
                 <tr>
-                  <th>채용명</th>
-                  <th>전형</th>
-                  <th>일자</th>
-                  <th>성명</th>
+                  {["채용명", "전형", "일자", "성명"].map((h) => (
+                    <th key={h}>{preview ? h : <Bar className="h-4 w-12" />}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -250,9 +256,13 @@ export default function RetentionPanel() {
       )}
 
       <section className="grid gap-3">
-        <h2>
-          실행 이력 <span className="hint">최근 20건, 실행 시각·기준일·삭제 건수만 기록합니다.</span>
-        </h2>
+        {history || historyFailed ? (
+          <h2>
+            실행 이력 <span className="hint">최근 20건, 실행 시각·기준일·삭제 건수만 기록합니다.</span>
+          </h2>
+        ) : (
+          <Bar className="h-6 w-32" />
+        )}
         {historyFailed ? (
           <div className="empty" role="alert">
             실행 이력을 불러오지 못하였습니다. 잠시 후 ‘미리보기 새로고침’을 눌러 주십시오.
@@ -260,13 +270,12 @@ export default function RetentionPanel() {
         ) : history?.length === 0 ? (
           <div className="empty">실행 이력이 없습니다.</div>
         ) : (
-          <table className="dtable" aria-busy={!history}>
+          <table className="dtable" aria-busy={!history} aria-hidden={!history || undefined}>
             <thead>
               <tr>
-                <th>실행 시각</th>
-                <th>기준일</th>
-                <th>경계일</th>
-                <th>삭제 건수</th>
+                {["실행 시각", "기준일", "경계일", "삭제 건수"].map((h) => (
+                  <th key={h}>{history ? h : <Bar className="h-4 w-12" />}</th>
+                ))}
               </tr>
             </thead>
             <tbody>

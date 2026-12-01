@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 import JobStatusBadge from "@/components/job-status-badge";
 import TrashRowActions from "@/components/trash-row-actions";
-import { TrashHeader, TrashTableHead } from "./trash-head";
+import { TrashHeader } from "./trash-head";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,12 @@ export default async function TrashPage() {
           </div>
         ) : (
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-            <TrashTableHead />
+            <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
+              <div className="col-span-5">분석명</div>
+              <div className="col-span-2">상태</div>
+              <div className="col-span-2 text-right">진행률</div>
+              <div className="col-span-3 text-right">삭제일 / 관리</div>
+            </div>
             {jobs.map((j) => {
               const label = (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
               return (

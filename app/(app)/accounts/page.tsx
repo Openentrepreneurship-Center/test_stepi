@@ -11,17 +11,6 @@ type Account = { username: string; status: string; must_change: boolean; passwor
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 
-// 표 머리글. 불러오는 동안의 뼈대도 같은 것을 씀
-const HEAD = (
-  <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
-    <div className="col-span-2">아이디</div>
-    <div className="col-span-2">상태</div>
-    <div className="col-span-2">비밀번호 바꾼 날</div>
-    <div className="col-span-2">만든 사람</div>
-    <div className="col-span-4 text-right">관리</div>
-  </div>
-);
-
 /** 관리자 개인 계정 목록과 만들기·비밀번호 초기화·사용 중지·다시 쓰기(ACCT-001). 바꾼 것은 권한 설정 기록에 남음 */
 export default function AccountsPage() {
   const [list, setList] = useState<Account[] | null>(null);
@@ -125,10 +114,16 @@ export default function AccountsPage() {
 
       <section className="mt-6">
         {list === null ? (
-          !err && <SkeletonTable rows={3} head={HEAD} />
+          !err && <SkeletonTable rows={3} />
         ) : (
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-            {HEAD}
+            <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
+              <div className="col-span-2">아이디</div>
+              <div className="col-span-2">상태</div>
+              <div className="col-span-2">비밀번호 바꾼 날</div>
+              <div className="col-span-2">만든 사람</div>
+              <div className="col-span-4 text-right">관리</div>
+            </div>
             {list.map((a) => (
               <div key={a.username} className="px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
                 <div className="grid grid-cols-12 items-center gap-4">
