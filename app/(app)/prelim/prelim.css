@@ -494,11 +494,10 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .imp-sheet h3 { margin: 0; font-size: 16px; font-weight: 700; }
 .prelim .imp-sheet .hint { margin: 0; }
 .prelim .imp-scroll { overflow-x: auto; }
-.prelim .imp-add { min-width: 560px; }
-.prelim .imp-add-staff, .prelim .imp-add-orgs { min-width: 0; }
+.prelim .imp-add-reviewers { min-width: 560px; }
 .prelim .imp-add th:nth-child(1) { width: 76px; }
 .prelim .imp-add-reviewers th:nth-child(2) { width: 30%; }
-.prelim .imp-add .tag { height: 20px; padding: 0 6px; margin-left: 6px; font-size: 12px; vertical-align: 1px; }
+.prelim .imp-add .tag { display: table; height: 20px; padding: 0 6px; margin-top: 4px; font-size: 12px; }
 .prelim .imp-diff tbody th .imp-row { display: block; font-weight: 400; font-size: 13.5px; color: var(--muted); }
 .prelim .imp-diff td.new { font-weight: 600; }
 .prelim .imp-more { padding: 4px 0 0; border-top: 0; }
