@@ -42,9 +42,8 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
             <div className="text-right">처리 시간</div>
             <div>요청 시각</div>
             {JOB_CARD_IDS.map((id) => (
-              <div key={id} className="text-right" title={names.get(id)}>
-                {id}
-                <div className="text-[11.5px] font-normal truncate">{names.get(id)}</div>
+              <div key={id} className="text-right text-[12px] leading-snug">
+                {names.get(id) ?? <Bar className="ml-auto h-3.5 w-10" />}
               </div>
             ))}
           </div>

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, RefreshCcw } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { Bar, Skeleton } from "@/components/page-skeleton";
 import { failReason, api, type TuringMetricsResponse, type TuringPeriod, type TuringRiskResponse } from "@/lib/api";
 import Overview from "./overview";
 import JobHistory from "./job-history";
@@ -95,7 +94,6 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
     { label: "turing. 지표를", slot: m },
     { label: "검수 권장 목록을", slot: r },
   ].filter((f) => f.slot.error);
-  const w = data?.window;
 
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
@@ -129,21 +127,6 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
           </div>
         }
       />
-
-      <div data-window className="text-[14px] text-[var(--ink-muted)] tabular-nums">
-        {w ? (
-          <>
-            {PERIODS.find((p) => p.key === w.period)?.label} · 분석 {w.jobs}건 · 판정 {w.verdicts}건
-            {(w.excluded_jobs > 0 || w.excluded_tickets > 0) && ` · 시험용 분석 ${w.excluded_jobs}건·검토 ${w.excluded_tickets}건 제외`}
-          </>
-        ) : (
-          state ?? (
-            <Skeleton label="기간 정보를 불러오는 중입니다">
-              <Bar className="h-5 w-[min(360px,70%)]" />
-            </Skeleton>
-          )
-        )}
-      </div>
 
       <div className="mt-6 flex border-b border-[var(--line)]" role="tablist" aria-label="turing. 화면">
         {TABS.map((t) => (
