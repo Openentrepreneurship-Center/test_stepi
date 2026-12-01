@@ -2,17 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TuringCard, TuringMetricsResponse, TuringRiskItem } from "@/lib/api";
 import { Bar, Skeleton } from "@/components/page-skeleton";
 
-// 영역 묶음과 배치(한 줄에 놓을 영역). 영역 이름은 백엔드 area 값과 같음
-const ROWS: { area: string; span: string; cols: string }[][] = [
-  [{ area: "운영", span: "lg:col-span-12", cols: "lg:grid-cols-4" }],
-  [{ area: "근거성·안전", span: "lg:col-span-9", cols: "lg:grid-cols-3" }, { area: "공정성", span: "lg:col-span-3", cols: "lg:grid-cols-1" }],
-  [{ area: "사전스크리닝", span: "lg:col-span-6", cols: "lg:grid-cols-3" }, { area: "정기 성능평가", span: "lg:col-span-6", cols: "lg:grid-cols-3" }],
-];
+const CARD_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4";
+const AREA_HEAD = "flex items-center gap-2.5 mb-3 text-[16px] font-bold tracking-[-0.01em]";
 const RISK_HEAD = (
   <div className="hidden lg:grid grid-cols-12 gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
     <div className="col-span-3">지원자</div>
@@ -71,76 +67,104 @@ export default function Overview({ data, state, risks, risksError }: {
 }) {
   const [metric, setMetric] = useState("G01");
   const cards = data?.cards ?? [];
-  const byArea = (area: string) => cards.filter((c) => c.area === area);
-  const selected = cards.find((c) => c.id === metric);
+  const measured = cards.filter((c) => c.value != null);
+  const pending = cards.filter((c) => c.value == null);
+  // 영역 순서는 백엔드 카드 순서를 따름
+  const areas = [...new Set(measured.map((c) => c.area))];
+  const risksLoading = risks === null && !risksError;
+  // 고른 지표가 이 기간에 미측정이면(준비 중 태그) 값이 있는 첫 분석 건 지표로 그림
+  const selected = measured.find((c) => c.id === metric) ?? measured.find((c) => JOB_CARD_IDS.includes(c.id));
 
   return (
     <>
       {state ? (
         <div className="py-16 text-center text-[15px] text-[var(--ink-muted)]">{state}</div>
       ) : !data ? (
-        // 영역 이름은 바로 보이고 지표 카드 자리만 막대로 둠
         <Skeleton label="turing. 지표를 불러오는 중입니다" className="mt-8 space-y-6">
-          {ROWS.map((row, i) => (
-            <div key={i} className="grid grid-cols-12 gap-5">
-              {row.map(({ area, span, cols }) => (
-                <div key={area} className={`col-span-12 ${span}`}>
-                  <h3 className="flex items-center gap-2.5 mb-3 text-[16px] font-bold tracking-[-0.01em]"><span className="mark" />{area}</h3>
-                  <div className={`grid grid-cols-1 sm:grid-cols-2 ${cols} gap-4`}>
-                    {/* 카드 수는 칸 수(lg:grid-cols-N 의 N)로 어림함 */}
-                    {Array.from({ length: Number(cols.slice(-1)) }).map((_, j) => (
-                      <div key={j} className="panel !p-4">
-                        <Bar className="h-4 w-3/4" />
-                        <Bar className="mt-3 h-[44px] w-24" />
-                        <div className="mt-3 pt-3 border-t border-[var(--line)]">
-                          <Bar className="h-3.5 w-1/2" />
-                        </div>
-                      </div>
-                    ))}
+          {[0, 1, 2].map((i) => (
+            <div key={i}>
+              <Bar className="mb-3 h-5 w-28" />
+              <div className={CARD_GRID}>
+                {[0, 1, 2, 3].map((j) => (
+                  <div key={j} className="panel !p-4">
+                    <Bar className="h-4 w-3/4" />
+                    <Bar className="mt-3 h-[44px] w-28" />
+                    <div className="mt-3 pt-3 border-t border-[var(--line)]">
+                      <Bar className="h-3.5 w-1/2" />
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           ))}
+          <div>
+            <Bar className="mb-3 h-5 w-20" />
+            <div className="flex flex-wrap gap-2">
+              {[0, 1, 2, 3].map((j) => <Bar key={j} className="h-7 w-28 !rounded-full" />)}
+            </div>
+          </div>
         </Skeleton>
       ) : (
         <section data-cards className="mt-8 space-y-6">
-          {ROWS.map((row, i) => (
-            <div key={i} className="grid grid-cols-12 gap-5">
-              {row.map(({ area, span, cols }) => (
-                <div key={area} data-area={area} className={`col-span-12 ${span}`}>
-                  <h3 className="flex items-center gap-2.5 mb-3 text-[16px] font-bold tracking-[-0.01em]"><span className="mark" />{area}</h3>
-                  <div className={`grid grid-cols-1 sm:grid-cols-2 ${cols} gap-4`}>
-                    {byArea(area).map((card) => (
-                      <MetricCard
-                        key={card.id}
-                        card={card}
-                        active={card.id === metric}
-                        onPick={JOB_CARD_IDS.includes(card.id) ? () => setMetric(card.id) : undefined}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
+          {areas.map((area) => (
+            <div key={area} data-area={area}>
+              <h3 className={AREA_HEAD}><span className="mark" />{area}</h3>
+              <div className={CARD_GRID}>
+                {measured.filter((c) => c.area === area).map((card) => (
+                  <MetricCard
+                    key={card.id}
+                    card={card}
+                    active={card.id === selected?.id}
+                    onPick={JOB_CARD_IDS.includes(card.id) ? () => setMetric(card.id) : undefined}
+                  />
+                ))}
+              </div>
             </div>
           ))}
+          {pending.length > 0 && (
+            <div data-pending>
+              <h3 className={AREA_HEAD}><span className="mark" />준비 중</h3>
+              <div className="flex flex-wrap gap-2">
+                {pending.map((c) => (
+                  <span
+                    key={c.id}
+                    data-pending-card={c.id}
+                    title={[c.unmeasured_reason, detailLine(c)].filter(Boolean).join(" · ")}
+                    className="inline-block px-3 py-1 rounded-full border border-[var(--line-strong)] text-[13px] text-[var(--ink-muted)]"
+                  >
+                    {c.name}
+                    <span className="sr-only"> {c.unmeasured_reason}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
 
       {data && selected && <Trend data={data} card={selected} />}
 
       <section className="mt-12">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]"><span className="mark" />검수 권장 분석</h2>
-          <span className="inline-flex items-center gap-2 text-[13px] text-[var(--ink-muted)]"><AlertTriangle size={14} /> 제출 자료와 일치하지 않을 가능성이 있는 항목</span>
-        </div>
+        {risksLoading ? (
+          <div className="flex items-center justify-between mb-5" aria-hidden="true">
+            <Bar className="h-6 w-36" />
+            <Bar className="h-4 w-64" />
+          </div>
+        ) : (
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]"><span className="mark" />검수 권장 분석</h2>
+            <span className="inline-flex items-center gap-2 text-[13px] text-[var(--ink-muted)]"><AlertTriangle size={14} /> 제출 자료와 일치하지 않을 가능성이 있는 항목</span>
+          </div>
+        )}
         <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
           {risks === null ? (
             risksError ? (
               <div className="py-10 px-4 text-[14px] text-[var(--ink-muted)]">검수 권장 목록을 불러오지 못하였습니다.</div>
             ) : (
               <Skeleton label="검수 권장 목록을 불러오는 중입니다">
-                {RISK_HEAD}
+                <div className="hidden lg:grid grid-cols-12 gap-4 px-4 py-3.5 bg-[var(--bg-2)] border-b border-[var(--line-strong)]">
+                  {["col-span-3", "col-span-2", "col-span-3", "col-span-4"].map((c, i) => <Bar key={i} className={`${c} h-3.5 w-16`} />)}
+                </div>
                 {[0, 1, 2, 3].map((i) => (
                   <div key={i} className="grid grid-cols-12 gap-4 px-4 py-4 border-b border-[var(--line)] last:border-b-0">
                     <Bar className="col-span-12 lg:col-span-3 h-4 w-3/4" />
@@ -208,46 +232,26 @@ export default function Overview({ data, state, risks, risksError }: {
 
 function MetricCard({ card, active, onPick }: { card: TuringCard; active: boolean; onPick?: () => void }) {
   const den = denominator(card, card.denominator);
-  const detail = detailLine(card);
+  // 원인·제외 건수 같은 덧붙임은 카드에 마우스를 올리면 보임(읽기 프로그램에는 글자로)
+  const title = detailLine(card) ?? undefined;
   const body = (
     <>
       <div className="text-[14.5px] font-semibold text-[var(--ink-2)] leading-snug">{card.name}</div>
+      {/* 앞 기간과의 변화 표시는 당장 빼 둠(CHG-004). API 의 delta 는 그대로 */}
       <div className="mt-3 min-h-[44px] flex items-end">
-        {card.value == null ? (
-          <span className="text-[20px] font-semibold text-[var(--ink-muted)]">미측정</span>
-        ) : (
-          <span className="numeral text-[40px] leading-none text-[var(--ink)]">{fmtValue(card)}</span>
-        )}
+        <span className="numeral text-[40px] leading-none text-[var(--ink)]">{fmtValue(card)}</span>
       </div>
-      <div className="mt-3 pt-3 border-t border-[var(--line)] space-y-1 text-[13px] text-[var(--ink-muted)] tabular-nums">
-        {card.value == null && card.unmeasured_reason && <div>{card.unmeasured_reason}</div>}
-        {card.value != null && den && <div>{den}</div>}
-        {card.delta != null && <Delta card={card} />}
-        {detail && <div>{detail}</div>}
-      </div>
+      <div className="mt-3 pt-3 border-t border-[var(--line)] text-[13px] text-[var(--ink-muted)] tabular-nums">{den ?? "\u00a0"}</div>
+      {title && <span className="sr-only">{title}</span>}
     </>
   );
   const cls = `panel !p-4 text-left h-full ${active ? "!border-[var(--ink)] ring-1 ring-[var(--ink)]" : ""}`;
   return onPick ? (
-    <button type="button" data-card={card.id} aria-pressed={active} onClick={onPick} className={`${cls} hover:bg-[var(--bg-2)] transition w-full`}>
+    <button type="button" data-card={card.id} title={title} aria-pressed={active} onClick={onPick} className={`${cls} hover:bg-[var(--bg-2)] transition w-full`}>
       {body}
     </button>
   ) : (
-    <div data-card={card.id} className={cls}>{body}</div>
-  );
-}
-
-function Delta({ card }: { card: TuringCard }) {
-  const d = card.delta ?? 0;
-  const dir = d > 0 ? "up" : d < 0 ? "down" : "flat";
-  const Icon = dir === "up" ? ArrowUpRight : dir === "down" ? ArrowDownRight : Minus;
-  const prev = denominator(card, card.prev_denominator);
-  return (
-    <div data-delta={dir} className="inline-flex items-center gap-1">
-      <Icon size={14} aria-label={dir === "up" ? "오름" : dir === "down" ? "내림" : "같음"} />
-      <span>{fmtValue({ value: Math.abs(d), unit: card.unit })}{card.unit === "%" && "p"}</span>
-      {prev && <span>· 앞 기간 {prev}</span>}
-    </div>
+    <div data-card={card.id} title={title} className={cls}>{body}</div>
   );
 }
 
