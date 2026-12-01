@@ -142,12 +142,12 @@ export default function TalentCriteriaPage() {
         <div role="status" className="mt-8 text-[15px] text-[var(--ink-muted)]">불러오는 중입니다</div>
       ) : (
         <div className="mt-8 flex gap-6 items-start">
-          {/* 목록만 따로 스크롤, 화면을 내려도 따라옴. 유형 추가는 목록 위 버튼 */}
+          {/* 목록만 따로 스크롤(스크롤바는 올렸을 때만), 화면을 내려도 따라옴. 유형 추가는 목록 위 버튼 */}
           <div className="w-[210px] shrink-0 md:sticky md:top-6 flex flex-col gap-3 max-h-[calc(100vh-48px)]">
             <button type="button" className="btn-ghost shrink-0 flex items-center justify-center gap-1.5" onClick={() => openAxis(null)}>
               <Plus size={16} aria-hidden="true" /> 유형 추가
             </button>
-            <nav aria-label="인재상 유형" className="min-h-0 overflow-y-auto rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)]">
+            <nav aria-label="인재상 유형" className="min-h-0 overflow-y-auto px-0.5 py-1.5 rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)] [scrollbar-width:thin] [scrollbar-gutter:stable_both-edges] [scrollbar-color:transparent_transparent] hover:[scrollbar-color:var(--line-strong)_transparent] has-[:focus-visible]:[scrollbar-color:var(--line-strong)_transparent]">
               {data.axes.map((a) => (
                 <button
                   key={a.no}
@@ -155,7 +155,7 @@ export default function TalentCriteriaPage() {
                   type="button"
                   aria-current={a.no === axis?.no}
                   onClick={() => setAxisNo(a.no)}
-                  className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-[14.5px] focus-visible:outline-offset-[-2px] border-b border-[var(--line)] last:border-b-0 transition ${
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] text-left text-[14.5px] focus-visible:outline-offset-[-2px] transition ${
                     a.no === axis?.no ? "bg-[var(--ink)] text-white font-semibold" : "text-[var(--ink)] hover:bg-[var(--bg-2)]"
                   }`}
                 >
