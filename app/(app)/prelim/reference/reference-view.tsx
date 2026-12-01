@@ -9,6 +9,7 @@ import {
   prelim,
   type PrelimRefImportApplied,
   type PrelimRefImportPreview,
+  type PrelimRefImportSheet,
   type PrelimRefKind,
   type PrelimRefRow,
 } from "@/lib/api";
@@ -1044,8 +1045,80 @@ function ReviewerGroups({
 }
 
 const shown = (v: string) => v || "빈 칸";
+// 추가 표 칸. 섭외 심사위원은 같은 사람이 공고·전형마다 한 줄이라 이름만으로는 어느 줄인지 알 수 없음
+const ADD_COLS: Record<PrelimRefKind, [string, (v: Record<string, string>) => string][]> = {
+  reviewers: [
+    ["공고", (v) => v.recruitment],
+    ["직군·고용형태", (v) => [v.job_group, v.employment].filter(Boolean).join(" · ")],
+    ["전형", (v) => v.stage],
+    ["내부/외부", (v) => v.origin],
+  ],
+  staff: [
+    ["직급", (v) => v.grade],
+    ["부서", (v) => v.dept],
+  ],
+  orgs: [["계열", (v) => v.kind]],
+};
+const NAME_COL: Record<PrelimRefKind, string> = { reviewers: "이름", staff: "성명", orgs: "기관명" };
 
-/** 엑셀 올리기 확인창: 시트별 건수, 삭제될 이름, 충돌 줄 고르기, 반영 안 할 줄 */
+function ImportAdded({ s }: { s: PrelimRefImportSheet }) {
+  const [open, setOpen] = useState(false);
+  const cols = ADD_COLS[s.kind];
+  const rows = open ? s.added : s.added.slice(0, FOLD);
+  return (
+    <div className="imp-part">
+      <h4>
+        추가 <span>{s.add}</span>
+      </h4>
+      <div className="imp-scroll">
+        <table className={`dtable imp-grid imp-add imp-add-${s.kind}`}>
+          <thead>
+            <tr>
+              <th>엑셀 행</th>
+              <th>{NAME_COL[s.kind]}</th>
+              {cols.map(([h]) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((a) => (
+              <tr key={a.row}>
+                <td>{a.row}행</td>
+                <td>
+                  {a.name}
+                  {a.same_name && <span className="tag opt">같은 이름이 이미 있습니다</span>}
+                </td>
+                {cols.map(([h, f]) => (
+                  <td key={h}>{f(a.values ?? {})}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {s.added.length > FOLD && (
+        <div className="ref-more imp-more">
+          <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open}>
+            {open ? (
+              <>
+                접기 <ChevronUp size={14} aria-hidden="true" style={{ display: "inline", verticalAlign: "-2px" }} />
+              </>
+            ) : (
+              <>
+                전체 {s.added.length}
+                {s.kind === "orgs" ? "곳" : "명"} 보기{" "}
+                <ChevronRight size={14} aria-hidden="true" style={{ display: "inline", verticalAlign: "-2px" }} />
+              </>
+            )}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 엑셀 올리기 확인창: 시트별 건수, 반영 안 할 줄, 추가·수정 줄 */
 function ImportDialog({
   preview,
   onClose,
@@ -1057,13 +1130,14 @@ function ImportDialog({
   onApplied: (res: PrelimRefImportApplied) => void;
   returnFocus: RefObject<HTMLButtonElement | null>;
 }) {
-  const [choices, setChoices] = useState<Record<string, "db" | "excel">>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const conflicts = preview.sheets.flatMap((s) => s.conflicts);
-  const unresolved = conflicts.filter((c) => !choices[c.key]).length;
+  const total = (f: (s: PrelimRefImportSheet) => number) => preview.sheets.reduce((n, s) => n + f(s), 0);
+  const nAdd = total((s) => s.add);
+  const nUpdate = total((s) => s.update);
+  const nSkip = total((s) => s.skipped.length);
 
   useFocusTrap(boxRef);
 
@@ -1093,36 +1167,18 @@ function ImportDialog({
 
   async function apply() {
     if (busy) return;
-    // 한 시트에서 많이 지우면 한 번 더 물음(서버도 같은 기준으로 막음)
-    const bulk = preview.sheets
-      .filter((s) => s.bulk_delete)
-      .map((s) => ({
-        s,
-        n: s.delete + s.conflicts.filter((c) => c.type === "delete" && choices[c.key] === "excel").length,
-      }))
-      .filter((x) => x.n > 0);
-    if (
-      bulk.length &&
-      !window.confirm(
-        `${bulk.map((x) => `${x.s.label} ${x.n}행`).join(", ")}을 삭제합니다. 삭제한 후에는 복구할 수 없습니다. 반영하시겠습니까?`,
-      )
-    )
-      return;
     // 반영 버튼이 잠기면 초점이 배경으로 빠지므로 팝업에 붙잡아 둠
     boxRef.current?.focus();
     setBusy(true);
     setError(null);
     try {
-      onApplied(
-        await prelim.reference.importApply({ token: preview.token, choices, confirm_bulk_delete: bulk.length > 0 }),
-      );
+      onApplied(await prelim.reference.importApply({ token: preview.token }));
     } catch (e) {
       setError(failText(e, "반영에 실패하였습니다."));
       setBusy(false);
     }
   }
 
-  const when = preview.downloaded_at ? preview.downloaded_at.slice(0, 16).replace("T", " ") : null;
   return (
     // 배경을 눌러도 닫지 않음. 닫기·취소·Escape 로만 닫음
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(27,26,64,0.32)] p-4">
@@ -1131,10 +1187,6 @@ function ImportDialog({
           <div>
             <h2 id="imp-title">엑셀 업로드 미리보기</h2>
             <p className="imp-file">{preview.file_name}</p>
-            <div className="hint">
-              {preview.form ? `양식 종류 ${preview.form}` : "양식 정보 없음"}
-              {when ? ` · 다운로드 시각 ${when}` : ""}
-            </div>
           </div>
           <button ref={closeRef} type="button" className="ref-close" onClick={onClose} aria-label="닫기" disabled={busy}>
             <X size={20} />
@@ -1142,35 +1194,40 @@ function ImportDialog({
         </header>
         <div className="imp-body">
           {preview.no_change && <div className="imp-same">변경 사항이 없습니다.</div>}
-          {preview.already_applied && !preview.no_change && (
-            <p className="imp-warn">
-              이 파일은 이미 반영하였습니다. 관리번호가 비어 있는 행은 다시 추가됩니다. 추가로 수정하려면 엑셀을 다시 다운로드해 주십시오.
-            </p>
-          )}
-          <div className="tblwrap">
-            <table className="dtable imp-count">
-              <thead>
-                <tr>
-                  <th>시트</th>
-                  <th>추가</th>
-                  <th>수정</th>
-                  <th>미반영</th>
+          <table className="dtable imp-count">
+            <thead>
+              <tr>
+                <th>시트</th>
+                <th>추가</th>
+                <th>수정</th>
+                <th>미반영</th>
+              </tr>
+            </thead>
+            <tbody>
+              {preview.sheets.map((s) => (
+                <tr key={s.kind}>
+                  <td className="nm">{s.label}</td>
+                  {!s.found ? (
+                    <td colSpan={3} className="none">
+                      바꾸지 않음
+                    </td>
+                  ) : s.add || s.update || s.skipped.length ? (
+                    <>
+                      <td>{s.add}</td>
+                      <td>{s.update}</td>
+                      <td className={s.skipped.length ? "skip" : undefined}>{s.skipped.length}</td>
+                    </>
+                  ) : (
+                    <td colSpan={3} className="none">
+                      변경 없음
+                    </td>
+                  )}
                 </tr>
-              </thead>
-              <tbody>
-                {preview.sheets.map((s) => (
-                  <tr key={s.kind}>
-                    <td className="nm">{s.label}</td>
-                    <td>{s.add}</td>
-                    <td>{s.update}</td>
-                    <td>{s.skipped.length}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
           {preview.sheets.map((s) =>
-            s.notes.length || s.add || s.update || s.delete || s.conflict || s.skipped.length ? (
+            s.notes.length || s.add || s.update || s.skipped.length ? (
               <section key={s.kind} className="imp-sheet">
                 <h3>{s.label}</h3>
                 {s.notes.map((n) => (
@@ -1178,127 +1235,69 @@ function ImportDialog({
                     {n}
                   </p>
                 ))}
-                {s.delete > 0 && (
-                  <p className="imp-line del">
-                    <b>삭제</b> {s.deleted_names.join(", ")}
-                  </p>
-                )}
-                {s.add > 0 && (
+                {s.skipped.length > 0 && (
                   <div className="imp-part">
                     <h4>
-                      추가 <span>{s.add}</span>
+                      미반영 <span className="skip">{s.skipped.length}</span>
                     </h4>
-                    <ul className="imp-names">
-                      {s.added.map((a) => (
-                        <li key={a.row}>
-                          {a.name}
-                          {a.same_name && <span className="imp-same-name">같은 이름이 이미 있습니다</span>}
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="hint">아래 행은 반영하지 않습니다. 엑셀에서 고쳐 다시 올려 주십시오.</p>
+                    <div className="imp-scroll">
+                      <table className="dtable imp-grid imp-skip">
+                        <thead>
+                          <tr>
+                            <th>엑셀 행</th>
+                            <th>대상</th>
+                            <th>사유</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {s.skipped.map((k) => (
+                            <tr key={k.row}>
+                              <td>{k.row}행</td>
+                              <td>{k.name}</td>
+                              <td>{k.reason}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
+                {s.add > 0 && <ImportAdded s={s} />}
                 {s.update > 0 && (
                   <div className="imp-part">
                     <h4>
                       수정 <span>{s.update}</span>
                     </h4>
-                    <table className="dtable imp-grid imp-diff">
-                      <thead>
-                        <tr>
-                          <th>대상</th>
-                          <th>항목</th>
-                          <th>기존 값</th>
-                          <th>변경 값</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {s.updated.flatMap((u) =>
-                          u.changes.map((c, i) => (
-                            <tr key={`${u.id}-${i}`}>
-                              {i === 0 && (
-                                <th scope="rowgroup" rowSpan={u.changes.length}>
-                                  {u.name}
-                                </th>
-                              )}
-                              <td>{c.label}</td>
-                              <td>{shown(c.db)}</td>
-                              <td>{shown(c.excel)}</td>
-                            </tr>
-                          )),
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                {s.conflicts.map((c) => (
-                  <div key={c.key} className="imp-conf">
-                    <p>
-                      <b>충돌</b> {c.name}
-                      {c.row ? ` (엑셀 ${c.row}행)` : ""}:{" "}
-                      {c.type === "delete"
-                        ? "엑셀에서 삭제한 행이지만, 다운로드 이후 화면에서 수정되었습니다."
-                        : "다운로드 이후 화면에서도 수정된 행입니다."}
-                    </p>
-                    <table className="dtable">
-                      <thead>
-                        <tr>
-                          <th>항목</th>
-                          <th>사이트 값</th>
-                          <th>엑셀 값</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {c.cols.map((col) => (
-                          <tr key={col.label}>
-                            <td>{col.label}</td>
-                            <td>{shown(col.db)}</td>
-                            <td>{c.type === "delete" ? "엑셀에서 삭제" : shown(col.excel)}</td>
+                    <div className="imp-scroll">
+                      <table className="dtable imp-grid imp-diff">
+                        <thead>
+                          <tr>
+                            <th>대상</th>
+                            <th>항목</th>
+                            <th>기존 값</th>
+                            <th>변경 값</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    <div className="seg2" role="group" aria-label={`${c.name} 적용할 값`}>
-                      <button
-                        type="button"
-                        aria-pressed={choices[c.key] === "db"}
-                        onClick={() => setChoices((x) => ({ ...x, [c.key]: "db" }))}
-                      >
-                        사이트 값 적용
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={choices[c.key] === "excel"}
-                        onClick={() => setChoices((x) => ({ ...x, [c.key]: "excel" }))}
-                      >
-                        {c.type === "delete" ? "엑셀 기준 삭제" : "엑셀 값 적용"}
-                      </button>
+                        </thead>
+                        <tbody>
+                          {s.updated.flatMap((u) =>
+                            u.changes.map((c, i) => (
+                              <tr key={`${u.id}-${i}`}>
+                                {i === 0 && (
+                                  <th scope="rowgroup" rowSpan={u.changes.length}>
+                                    {u.name}
+                                    <span className="imp-row">{u.row}행</span>
+                                  </th>
+                                )}
+                                <td>{c.label}</td>
+                                <td>{shown(c.db)}</td>
+                                <td className="new">{shown(c.excel)}</td>
+                              </tr>
+                            )),
+                          )}
+                        </tbody>
+                      </table>
                     </div>
-                  </div>
-                ))}
-                {s.skipped.length > 0 && (
-                  <div className="imp-part">
-                    <h4>
-                      미반영 <span>{s.skipped.length}</span>
-                    </h4>
-                    <table className="dtable imp-grid imp-skip">
-                      <thead>
-                        <tr>
-                          <th>엑셀 행</th>
-                          <th>대상</th>
-                          <th>사유</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {s.skipped.map((k) => (
-                          <tr key={k.row}>
-                            <td>{k.row}행</td>
-                            <td>{k.name}</td>
-                            <td>{k.reason}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
                   </div>
                 )}
               </section>
@@ -1311,21 +1310,28 @@ function ImportDialog({
               {error}
             </p>
           )}
-          {unresolved > 0 && <p className="hint">충돌한 행 {unresolved}개의 적용할 값을 선택해 주십시오.</p>}
-          <div className="ref-form-btns">
-            <button type="button" className="btn sm quiet" onClick={onClose} disabled={busy}>
-              {preview.no_change ? "닫기" : "취소"}
-            </button>
+          <div className="imp-foot-row">
             {!preview.no_change && (
-              <button
-                type="button"
-                className="btn sm primary"
-                onClick={() => void apply()}
-                disabled={busy || unresolved > 0}
-              >
-                {busy ? "반영 중" : "반영"}
-              </button>
+              <p className="imp-total">
+                추가 <b>{nAdd}</b>건, 수정 <b>{nUpdate}</b>건을 반영합니다.
+                {nSkip > 0 && (
+                  <>
+                    {" "}
+                    미반영 <b className="skip">{nSkip}</b>건은 반영하지 않습니다.
+                  </>
+                )}
+              </p>
             )}
+            <div className="ref-form-btns">
+              <button type="button" className="btn sm quiet" onClick={onClose} disabled={busy}>
+                {preview.no_change ? "닫기" : "취소"}
+              </button>
+              {!preview.no_change && (
+                <button type="button" className="btn sm primary" onClick={() => void apply()} disabled={busy}>
+                  {busy ? "반영 중" : "반영"}
+                </button>
+              )}
+            </div>
           </div>
         </footer>
       </div>

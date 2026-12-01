@@ -776,7 +776,7 @@ export interface PrelimCounts {
 export type PrelimRefKind = "staff" | "orgs" | "reviewers";
 export type PrelimRefRow = { id: number } & Record<string, string | number | null>;
 export type PrelimRefSummary = Record<PrelimRefKind, { count: number; updated_at: string | null }>;
-/** 제척 기준 정보 엑셀 올리기 미리보기. 충돌 key 는 "kind:id" */
+/** 제척 기준 정보 엑셀 올리기 미리보기. 엑셀로는 추가·수정만 함 */
 export interface PrelimRefImportSheet {
   kind: PrelimRefKind;
   label: string;
@@ -784,32 +784,15 @@ export interface PrelimRefImportSheet {
   total: number;
   add: number;
   update: number;
-  delete: number;
-  conflict: number;
-  bulk_delete: boolean;
-  added: { row: number; name: string; same_name: boolean }[];
+  /** values 는 엑셀 시트 열 이름(recruitment·stage 등)별 값. api 재시작 전 백엔드는 안 보냄 */
+  added: { row: number; name: string; same_name: boolean; values?: Record<string, string> }[];
   updated: { id: number; row: number; name: string; changes: { label: string; db: string; excel: string }[] }[];
-  deleted_names: string[];
-  conflicts: {
-    key: string;
-    id: number;
-    row: number | null;
-    type: "update" | "delete";
-    name: string;
-    cols: { label: string; db: string; excel: string }[];
-  }[];
   skipped: { row: number; name: string; reason: string }[];
   notes: string[];
 }
 export interface PrelimRefImportPreview {
   token: string;
   file_name: string;
-  form: string | null;
-  download_id: string | null;
-  downloaded_at: string | null;
-  delete_enabled: boolean;
-  /** 이 내려받기 파일로 이미 한 번 추가를 반영함(관리번호 빈 줄이 다시 추가될 수 있음) */
-  already_applied: boolean;
   no_change: boolean;
   sheets: PrelimRefImportSheet[];
 }
@@ -817,7 +800,6 @@ export interface PrelimRefImportApplied {
   file_name: string;
   add: number;
   update: number;
-  delete: number;
 }
 export interface PrelimRunResponse {
   ticket: string;
@@ -1114,11 +1096,7 @@ export const prelim = {
       });
       return prelimJson<PrelimRefImportPreview>(res);
     },
-    async importApply(body: {
-      token: string;
-      choices: Record<string, "db" | "excel">;
-      confirm_bulk_delete: boolean;
-    }): Promise<PrelimRefImportApplied> {
+    async importApply(body: { token: string }): Promise<PrelimRefImportApplied> {
       const res = await apiFetch(`/prelim/reference/import/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
