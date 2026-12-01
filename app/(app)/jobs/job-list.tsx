@@ -7,7 +7,7 @@ import JobRowDeleteButton from "@/components/job-row-delete-button";
 import ListFilter from "@/components/list-filter";
 import { failedLabel, type JobStatus, type JobSummary } from "@/lib/api";
 
-// 좁은 화면(xl 미만)에서는 생성일, 시작 시간 칸을 숨겨 분석명과 종료 시간이 잘리지 않게 함
+// 줄 높이는 글자 수와 관계없이 같게 둠. 좁은 화면(xl 미만)에서는 생성일, 시작 시간 칸을 숨김
 const ROW_GRID =
   "grid grid-cols-[minmax(0,1fr)_88px_96px_96px] xl:grid-cols-[minmax(0,1fr)_88px_96px_96px_96px_96px] items-center gap-4";
 const WIDE_ONLY = "hidden xl:block";
@@ -87,10 +87,10 @@ export default function JobList({ jobs }: { jobs: JobSummary[] }) {
             <Link
               key={j.job_id}
               href={`/jobs/${j.job_id}`}
-              className={`${ROW_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
+              className={`${ROW_GRID} min-h-[72px] px-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
             >
               <div className="min-w-0">
-                <div title={label} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] line-clamp-2 [overflow-wrap:anywhere]">
+                <div title={label} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] truncate">
                   {label}
                 </div>
               </div>

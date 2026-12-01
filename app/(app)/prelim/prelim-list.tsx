@@ -10,9 +10,9 @@ import { SkeletonTable } from "@/components/page-skeleton";
 import { failText, prelim, type JobStatus, type PrelimSummary } from "@/lib/api";
 
 // 지원자 분석의 분석 현황·삭제 항목과 같은 틀을 씀
-// 좁은 화면(xl 미만)에서는 평가기준일과 건수 네 칸을 숨겨 공고명이 잘리지 않게 함
+// 칸 폭과 줄 높이는 분석 현황과 같음. 좁은 화면(xl 미만)에서는 평가기준일, 지원자 수 칸을 숨김
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_88px_56px_96px_96px] xl:grid-cols-[minmax(0,1fr)_88px_96px_56px_56px_56px_56px_56px_96px_96px] items-center gap-4";
+  "grid grid-cols-[minmax(0,1fr)_88px_96px_96px] xl:grid-cols-[minmax(0,1fr)_88px_96px_96px_96px_96px] items-center gap-4";
 const TRASH_GRID = "grid grid-cols-12 items-center gap-4";
 const WIDE_ONLY = "hidden xl:block";
 const CELL = "text-right text-[13.5px] text-[var(--ink-muted)] tabular-nums";
@@ -255,11 +255,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               <div className="text-left">검토 공고명</div>
               <div>상태</div>
               <div className={WIDE_ONLY}>평가기준일</div>
-              <div>지원자 수</div>
-              <div className={WIDE_ONLY}>자기소개서 위배</div>
-              <div className={WIDE_ONLY}>첨부 위배</div>
-              <div className={WIDE_ONLY}>제척(내부)</div>
-              <div className={WIDE_ONLY}>제척(외부)</div>
+              <div className={WIDE_ONLY}>지원자 수</div>
               <div>판정 진행</div>
               <div>실행 시간</div>
             </div>
@@ -268,15 +264,14 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             )}
             {rows.map((r) => {
               const vc = r.view_counts;
-              const n = (v?: number) => (vc ? `${v}건` : "-");
               return (
                 <Link
                   key={r.ticket}
                   href={`/prelim/${encodeURIComponent(r.ticket)}`}
-                  className={`${ROW_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
+                  className={`${ROW_GRID} min-h-[72px] px-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
                 >
                   <div className="min-w-0">
-                    <div title={name(r)} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] line-clamp-2 [overflow-wrap:anywhere]">
+                    <div title={name(r)} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] truncate">
                       {name(r)}
                     </div>
                     {r.notice && r.label && r.label !== r.notice && (
@@ -291,11 +286,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                     />
                   </div>
                   <div className={`${WIDE_ONLY} ${CELL}`}>{r.eval_date || "-"}</div>
-                  <div className={CELL}>{people(r)}</div>
-                  <div className={`${WIDE_ONLY} ${CELL}`}>{vc ? n(vc.essay) : r.counts.blind_total != null ? `${r.counts.blind_total}건` : "-"}</div>
-                  <div className={`${WIDE_ONLY} ${CELL}`}>{n(vc?.attach)}</div>
-                  <div className={`${WIDE_ONLY} ${CELL}`}>{n(vc?.inx)}</div>
-                  <div className={`${WIDE_ONLY} ${CELL}`}>{n(vc?.exx)}</div>
+                  <div className={`${WIDE_ONLY} ${CELL}`}>{people(r)}</div>
                   <div className="text-right">
                     {vc ? (
                       <span className="text-[16.5px] font-medium text-[var(--ink)] tabular-nums">
