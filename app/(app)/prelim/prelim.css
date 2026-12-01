@@ -149,6 +149,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .dtable thead th { background: var(--surface); font-weight: 600; color: var(--muted); white-space: nowrap; }
 .prelim .dtable thead th.grp { text-align: center; background: var(--navy); color: #fff; }
 .prelim .dtable thead th.grp.in { background: var(--orange); color: #fff; }
+.prelim .dtable tbody th.rhead { background: var(--surface); text-align: left; font-weight: 600; color: var(--ink); }
 .prelim .dtable tbody tr[data-jump]:hover, .prelim .dtable tbody tr[data-person]:hover { background: #fafafa; }
 .prelim .dtable td.mono { font-family: var(--mono); white-space: nowrap; }
 .prelim .dtable td.nm { white-space: nowrap; font-weight: 600; }

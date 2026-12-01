@@ -4,16 +4,9 @@ import type { PrelimCommittee } from "@/lib/api";
 import { Dash, Fold, OUT_STAGES, STAGES, XBtn, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
 
-const SRC_CLS: Record<string, string> = { 직전공고: "src-prev", "동일직군 최근공고": "src-same" };
-
-function ComTag({ c }: { c: PrelimCommittee }) {
+function AdvisorTag({ c }: { c: PrelimCommittee }) {
   return (
     <span className="srcpills">
-      {c.src.map((s) => (
-        <span className={`pill srcpill ${SRC_CLS[s] ?? ""}`} key={s}>
-          {s}
-        </span>
-      ))}
       {(c.reasons ?? [])
         .filter((r) => r.startsWith("지원자 지도교수"))
         .map((r) => (
@@ -23,6 +16,45 @@ function ComTag({ c }: { c: PrelimCommittee }) {
         ))}
     </span>
   );
+}
+
+const STAGE_ORDER: Record<string, number> = { 서류: 0, 필기: 1, 면접: 2 };
+
+/** 섭외 회차(날짜·공고·직군·고용형태·전형)마다 머리줄을 두고 그 회차 위원을 나열. 최근 날짜 먼저, 날짜가 없는 옛 명단은 뒤에 */
+function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) {
+  const groups = new Map<string, { label: string; date: string; rest: string; order: number; people: PrelimCommittee[] }>();
+  for (const c of list) {
+    // 날짜를 싣기 전 API 응답이면 공고·직군(src)만
+    const rounds = c.rounds ?? c.src.map((s) => ({ date: null, recruitment: s, job_group: null, employment: null, stage: null }));
+    for (const r of rounds) {
+      const label = [r.date, [r.recruitment, r.job_group, r.employment].filter(Boolean).join(" "), r.stage].filter(Boolean).join(" · ") || "섭외 심사위원";
+      const g = groups.get(label) ?? { label, date: r.date ?? "", rest: `${r.recruitment ?? ""} ${r.job_group ?? ""} ${r.employment ?? ""}`, order: STAGE_ORDER[r.stage ?? ""] ?? 3, people: [] };
+      if (!g.people.includes(c)) g.people.push(c);
+      groups.set(label, g);
+    }
+  }
+  const sorted = [...groups.values()].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.rest.localeCompare(a.rest) || a.order - b.order,
+  );
+  return sorted.map((g) => (
+    <tbody key={g.label}>
+      <tr>
+        <th className="rhead" colSpan={4} scope="rowgroup">
+          {g.label} <span className="hint">{g.people.length}명</span>
+        </th>
+      </tr>
+      {g.people.map((c) => (
+        <tr key={`${c.name}|${c.org}`}>
+          <td className={full ? "nm" : "nm yes2"}>{c.name}</td>
+          <td style={full ? undefined : { whiteSpace: "nowrap" }}>{c.org}</td>
+          <td>{c.title}</td>
+          <td>
+            <AdvisorTag c={c} />
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  ));
 }
 
 export default function ExternalTab({ ctx }: { ctx: Ctx }) {
@@ -122,26 +154,17 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
                     <th style={{ width: 150 }}>구분</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {restricted.length ? (
-                    restricted.map((c) => (
-                      <tr key={`${c.name}|${c.org}`}>
-                        <td className="nm yes2">{c.name}</td>
-                        <td style={{ whiteSpace: "nowrap" }}>{c.org}</td>
-                        <td>{c.title}</td>
-                        <td>
-                          <ComTag c={c} />
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
+                {restricted.length ? (
+                  <ComGroups list={restricted} />
+                ) : (
+                  <tbody>
                     <tr>
                       <td colSpan={4} className="no2">
                         제척 기준 정보에 등록된 섭외 심사위원이 없습니다
                       </td>
                     </tr>
-                  )}
-                </tbody>
+                  </tbody>
+                )}
               </table>
             </div>
           </div>
@@ -224,18 +247,7 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
                   <th>구분</th>
                 </tr>
               </thead>
-              <tbody>
-                {restricted.map((c) => (
-                  <tr key={`${c.name}|${c.org}`}>
-                    <td className="nm">{c.name}</td>
-                    <td>{c.org}</td>
-                    <td>{c.title}</td>
-                    <td>
-                      <ComTag c={c} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              <ComGroups list={restricted} full />
               <tfoot>
                 <tr>
                   <td colSpan={4}><div className="tf-in">직전공고·동일직군 최근공고에 섭외된 위원은 모두 제척 외부위원입니다.</div></td>
