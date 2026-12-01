@@ -301,7 +301,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
   const head = (description?: ReactNode, aside?: ReactNode) => (
     <>
       <PageHeader
-        back={{ href: "/prelim", label: "분석 현황" }}
+        back={{ href: "/prelim", label: "검토 현황" }}
         eyebrow="사전스크리닝 검토"
         icon={ShieldAlert}
         title="사전스크리닝 검토 결과"

@@ -2,47 +2,43 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ShieldAlert, Trash2, Undo2 } from "lucide-react";
+import { CircleAlert, ShieldAlert, Trash2, Undo2 } from "lucide-react";
+import JobStatusBadge from "@/components/job-status-badge";
+import ListFilter from "@/components/list-filter";
 import PageHeader from "@/components/page-header";
 import { SkeletonTable } from "@/components/page-skeleton";
-import { failText, prelim, type PrelimSummary } from "@/lib/api";
+import { failText, prelim, type JobStatus, type PrelimSummary } from "@/lib/api";
 
 // 지원자 분석의 분석 현황·삭제 항목과 같은 틀을 씀
-// 상태 열을 넣으면서 숫자 칸과 간격을 줄여 공고명 칸이 전보다 좁아지지 않게 함
+// 좁은 화면(xl 미만)에서는 평가기준일과 건수 네 칸을 숨겨 공고명이 잘리지 않게 함
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_100px_56px_72px_84px_40px] xl:grid-cols-[minmax(0,1fr)_72px_84px_56px_96px_56px_60px_60px_72px_84px_40px] items-center gap-3";
+  "grid grid-cols-[minmax(0,1fr)_88px_56px_96px_96px] xl:grid-cols-[minmax(0,1fr)_88px_96px_56px_56px_56px_56px_56px_96px_96px] items-center gap-4";
 const TRASH_GRID = "grid grid-cols-12 items-center gap-4";
 const WIDE_ONLY = "hidden xl:block";
 const CELL = "text-right text-[13.5px] text-[var(--ink-muted)] tabular-nums";
 const ACTIVE = ["uploading", "queued", "scanning"];
+type Filter = "all" | "running" | "pending" | "done" | "failed" | "judge";
+const FILTERS: [Filter, string][] = [
+  ["all", "전체"],
+  ["running", "검토 중"],
+  ["pending", "대기"],
+  ["done", "완료"],
+  ["failed", "실패"],
+];
 
-// 지원자 분석 상태 배지(components/job-status-badge.tsx)와 같은 모양·색
-const TONE = {
-  pending: "border-[var(--line-mid)] bg-white text-[var(--ink-muted)]",
-  running: "border-[var(--secondary)] bg-[var(--secondary)] text-[var(--p-900)]",
-  done: "border-[var(--primary)] bg-[var(--primary)] text-white",
-  failed: "border-[var(--bad)] bg-[var(--bad)] text-white",
-};
+// 엑셀 검토가 끝나기 전·실패는 첨부 상태보다 먼저 보임(PRELIM-002)
+function statusOf(r: PrelimSummary): Exclude<JobStatus, "cancelled"> {
+  if (r.run_status === "running") return "running";
+  if (r.run_status === "failed") return "failed";
+  if (r.attach_status === "uploading" || r.attach_status === "queued") return "pending";
+  if (r.attach_status === "scanning") return "running";
+  return r.attach_status === "failed" ? "failed" : "done";
+}
 
-function StatusBadge({ r }: { r: PrelimSummary }) {
-  // 엑셀 검토가 끝나기 전·실패는 첨부 상태보다 먼저 보임(PRELIM-002)
-  const [tone, label] =
-    r.run_status === "running"
-      ? [TONE.running, "검토 중"]
-      : r.run_status === "failed"
-        ? [TONE.failed, "실패"]
-        : r.attach_status === "uploading" || r.attach_status === "queued"
-      ? [TONE.pending, "대기"]
-      : r.attach_status === "scanning"
-        ? [TONE.running, r.attach_total ? `검토 중 ${r.attach_done ?? 0}/${r.attach_total}` : "검토 중"]
-        : r.attach_status === "failed"
-          ? [TONE.failed, "실패"]
-          : [TONE.done, "완료"];
-  return (
-    <span className={`inline-flex items-center rounded-[2px] border px-2.5 py-1 text-[12.5px] font-semibold whitespace-nowrap tabular-nums ${tone}`}>
-      {label}
-    </span>
-  );
+// 남은 판정 수. 판정 대상이 없는 옛 검토는 0
+function judgeLeft(r: PrelimSummary) {
+  const vc = r.view_counts;
+  return vc ? Math.max(0, (r.judged_total ?? vc.essay + vc.attach) - (r.judged ?? 0)) : 0;
 }
 
 function formatTime(value?: string | null) {
@@ -57,6 +53,8 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
   const [items, setItems] = useState<PrelimSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [q, setQ] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -97,6 +95,15 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
   // 첨부만 올린 검토는 지원자 목록이 없어 0명
   const people = (r: PrelimSummary) => (r.applicant_count ? `${r.applicant_count}명` : "-");
 
+  const all = items ?? [];
+  const needle = q.trim().toLowerCase();
+  const hit = all.filter((r) => !needle || `${name(r)} ${r.label ?? ""}`.toLowerCase().includes(needle));
+  const waiting = all.filter((r) => judgeLeft(r) > 0);
+  // 판정 대기만 보던 중 대기 건이 없어지면 전체로 돌아감
+  const shown = filter === "judge" && !waiting.length ? "all" : filter;
+  const rows = hit.filter((r) => shown === "all" || (shown === "judge" ? judgeLeft(r) > 0 : statusOf(r) === shown));
+  const failedN = all.filter((r) => statusOf(r) === "failed").length;
+
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
       {trashed ? (
@@ -110,9 +117,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
         <PageHeader
           eyebrow="사전스크리닝 검토"
           icon={ShieldAlert}
-          title="분석 현황"
-          description={"자기소개서·첨부 실적의 블라인드 위배 여부와 내부·외부 제척사항을 점검합니다.\n새 검토를 시작하거나 공고별 검토 결과를 확인할 수 있습니다."}
-          wideDescription
+          title="검토 현황"
           aside={
             <Link href="/prelim/new" className="btn-primary">
               + 신규 검토 생성
@@ -122,14 +127,50 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
       )}
       {tabs}
 
+      {!trashed && (waiting.length > 0 || failedN > 0) && (
+        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[3px] border border-[var(--s-200)] bg-[var(--s-50)] px-4 py-3 text-[14.5px]">
+          <CircleAlert size={16} className="text-[var(--s-700)]" aria-hidden />
+          {waiting.length > 0 && (
+            <span>
+              판정이 남은 항목 <b className="text-[var(--s-700)] tabular-nums">{waiting.reduce((a, r) => a + judgeLeft(r), 0)}건</b>{" "}
+              <span className="text-[var(--ink-muted)]">(공고 {waiting.length}개)</span>
+            </span>
+          )}
+          {waiting.length > 0 && failedN > 0 && <span className="text-[var(--ink-muted)]">·</span>}
+          {failedN > 0 && (
+            <span>
+              다시 업로드할 검토 <b className="text-[var(--bad)] tabular-nums">{failedN}건</b>
+            </span>
+          )}
+          {waiting.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={shown === "judge"}
+              onClick={() => setFilter(shown === "judge" ? "all" : "judge")}
+              className="ml-auto py-1.5 text-[14px] font-semibold text-[var(--ink)] underline underline-offset-[3px]"
+            >
+              {shown === "judge" ? "전체 보기" : "판정 대기만 보기"}
+            </button>
+          )}
+        </div>
+      )}
+
       <section className="mt-8">
         {!trashed && (
-          <div className="flex items-end justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]">
               <span className="mark" />
               검토 작업
-              {items && <span className="text-[15px] font-semibold text-[var(--ink-muted)] tabular-nums">{items.length}</span>}
+              {items && !failed && <span className="text-[15px] font-semibold text-[var(--ink-muted)] tabular-nums">{rows.length}</span>}
             </h2>
+            {!!items?.length && <ListFilter
+              filters={FILTERS.map(([id, label]) => ({ id, label, n: hit.filter((r) => id === "all" || statusOf(r) === id).length }))}
+              value={shown}
+              onPick={setFilter}
+              q={q}
+              onQ={setQ}
+              placeholder="공고명 검색"
+            />}
           </div>
         )}
 
@@ -210,20 +251,22 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
           </div>
         ) : (
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-            <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)]`}>
-              <div>검토 공고명</div>
-              <div className="text-center">상태</div>
-              <div className={`${WIDE_ONLY} text-right`}>평가기준일</div>
-              <div className="text-right">지원자 수</div>
-              <div className={`${WIDE_ONLY} text-right`}>자기소개서 위배</div>
-              <div className={`${WIDE_ONLY} text-right`}>첨부 위배</div>
-              <div className={`${WIDE_ONLY} text-right`}>제척(내부)</div>
-              <div className={`${WIDE_ONLY} text-right`}>제척(외부)</div>
-              <div className="text-right">판정 진행</div>
-              <div className="text-right">실행 시간</div>
-              <div></div>
+            <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
+              <div className="text-left">검토 공고명</div>
+              <div>상태</div>
+              <div className={WIDE_ONLY}>평가기준일</div>
+              <div>지원자 수</div>
+              <div className={WIDE_ONLY}>자기소개서 위배</div>
+              <div className={WIDE_ONLY}>첨부 위배</div>
+              <div className={WIDE_ONLY}>제척(내부)</div>
+              <div className={WIDE_ONLY}>제척(외부)</div>
+              <div>판정 진행</div>
+              <div>실행 시간</div>
             </div>
-            {items.map((r) => {
+            {rows.length === 0 && (
+              <div className="py-10 px-4 text-center text-[14.5px] text-[var(--ink-muted)]">조건에 맞는 검토 작업이 없습니다.</div>
+            )}
+            {rows.map((r) => {
               const vc = r.view_counts;
               const n = (v?: number) => (vc ? `${v}건` : "-");
               return (
@@ -233,15 +276,19 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                   className={`${ROW_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
                 >
                   <div className="min-w-0">
-                    <div className="text-[16.5px] font-medium text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] truncate">
+                    <div title={name(r)} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] line-clamp-2 [overflow-wrap:anywhere]">
                       {name(r)}
                     </div>
                     {r.notice && r.label && r.label !== r.notice && (
-                      <div className="mt-0.5 text-[13px] text-[var(--ink-soft)] truncate">{r.label}</div>
+                      <div title={r.label} className="mt-0.5 text-[13px] text-[var(--ink-soft)] truncate">{r.label}</div>
                     )}
                   </div>
                   <div className="flex justify-center">
-                    <StatusBadge r={r} />
+                    <JobStatusBadge
+                      status={statusOf(r)}
+                      label={statusOf(r) === "running" ? "검토 중" : undefined}
+                      sub={statusOf(r) === "running" && r.attach_status === "scanning" && r.attach_total ? `${r.attach_done ?? 0}/${r.attach_total}` : undefined}
+                    />
                   </div>
                   <div className={`${WIDE_ONLY} ${CELL}`}>{r.eval_date || "-"}</div>
                   <div className={CELL}>{people(r)}</div>
@@ -259,8 +306,9 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                       <span className={CELL}>-</span>
                     )}
                   </div>
-                  <div className={CELL}>{formatTime(r.computed_at)}</div>
-                  <div className="flex justify-end">
+                  <div className={`relative ${CELL}`}>
+                    {/* 줄에 올리면 실행 시간 자리에 삭제 버튼이 나옴 */}
+                    <span className="group-hover:invisible group-has-[button:focus-visible]:invisible">{formatTime(r.computed_at)}</span>
                     <button
                       type="button"
                       disabled={busy === r.ticket}
@@ -272,7 +320,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                         if (confirm(`"${name(r)}" 검토를 삭제 항목으로 이동합니다.\n삭제 항목에서 복구할 수 있습니다. 계속하시겠습니까?`))
                           void act(r.ticket, () => prelim.remove(r.ticket));
                       }}
-                      className="grid place-items-center h-9 w-9 rounded-[2px] border border-transparent text-[var(--ink-muted)] opacity-0 group-hover:opacity-100 hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-[2px] border border-transparent text-[var(--ink-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
                     >
                       <Trash2 size={17} strokeWidth={2} />
                     </button>
