@@ -386,7 +386,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
   if (!data || !derived || !verdicts) {
     return (
       <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
-        {head(<Bar className="h-5 w-[min(520px,80%)] animate-pulse" />)}
+        {head(<Bar className="h-5 w-[min(520px,80%)]" />)}
         <div className="prelim result mt-8" role="status" aria-live="polite">
           <span className="sr-only">검토 결과를 불러오는 중입니다</span>
           <div className="tabs" aria-hidden="true">
@@ -396,7 +396,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
               </button>
             ))}
           </div>
-          <div className="animate-pulse grid gap-4" aria-hidden="true">
+          <div className="grid gap-4" aria-hidden="true">
             <Bar className="h-5 w-40" />
             {[0, 1, 2, 3, 4].map((i) => (
               <div key={i} className="flex items-center gap-6 py-3 border-b border-[var(--line)]">

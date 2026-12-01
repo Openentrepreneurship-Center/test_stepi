@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, RefreshCcw } from "lucide-react";
 import PageHeader from "@/components/page-header";
+import { Bar, Skeleton } from "@/components/page-skeleton";
 import { failReason, api, type TuringMetricsResponse, type TuringPeriod, type TuringRiskResponse } from "@/lib/api";
 import Overview from "./overview";
 import JobHistory from "./job-history";
@@ -88,7 +89,8 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
 
   const data = m.data && m.data.window.period === period ? m.data : null;
   const risks = r.data && r.data.window.period === period ? r.data.items : null;
-  const state = data ? null : m.error ? "불러오지 못하였습니다" : "불러오는 중";
+  // 못 불러왔을 때만 글자로 알림. 불러오는 중(data 도 state 도 없음)은 각 화면이 막대로 그림
+  const state = data || !m.error ? null : "불러오지 못하였습니다";
   const failures = [
     { label: "turing. 지표를", slot: m },
     { label: "검수 권장 목록을", slot: r },
@@ -135,7 +137,11 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
             {(w.excluded_jobs > 0 || w.excluded_tickets > 0) && ` · 시험용 분석 ${w.excluded_jobs}건·검토 ${w.excluded_tickets}건 제외`}
           </>
         ) : (
-          state
+          state ?? (
+            <Skeleton label="기간 정보를 불러오는 중입니다">
+              <Bar className="h-5 w-[min(360px,70%)]" />
+            </Skeleton>
+          )
         )}
       </div>
 

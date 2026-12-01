@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import type { TuringMetricsResponse } from "@/lib/api";
+import { Bar, Skeleton } from "@/components/page-skeleton";
 import { fmtValue, JOB_CARD_IDS } from "./overview";
 
 const COLS = "grid-cols-[minmax(140px,2fr)_48px_64px_64px_92px_repeat(10,minmax(60px,1fr))]";
@@ -49,6 +50,17 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
           </div>
           {state ? (
             <div className="py-16 text-center text-[15px] text-[var(--ink-muted)]">{state}</div>
+          ) : !data ? (
+            <Skeleton label="평가 내역을 불러오는 중입니다">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className={`grid ${COLS} gap-2 items-center px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
+                  <Bar className="h-4 w-3/4" />
+                  {Array.from({ length: 14 }).map((_, j) => (
+                    <Bar key={j} className="h-4 w-10 justify-self-end" />
+                  ))}
+                </div>
+              ))}
+            </Skeleton>
           ) : rows.length === 0 ? (
             <div className="py-16 text-center text-[15px] text-[var(--ink-muted)]">{needle ? "찾는 분석이 없습니다." : "고른 기간에 분석이 없습니다."}</div>
           ) : rows.map((row) => {

@@ -11,7 +11,7 @@ import {
   type PrelimRetentionRun,
 } from "@/lib/api";
 import { useFocusTrap } from "@/lib/use-focus-trap";
-import { SkeletonTable } from "@/components/page-skeleton";
+import { Bar, Skeleton, SkeletonCells } from "@/components/page-skeleton";
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -158,9 +158,16 @@ export default function RetentionPanel() {
           대상을 불러오지 못하였습니다. 잠시 후 ‘미리보기 새로고침’을 눌러 주십시오.
         </div>
       ) : !preview ? (
-        <div className="empty" role="status">
-          대상을 불러오는 중입니다.
-        </div>
+        // 칸 이름은 바로 보이고 값 자리만 막대로 둠
+        <Skeleton label="대상을 불러오는 중입니다" className="grid grid-cols-2 lg:grid-cols-5 gap-px bg-[var(--line)] border border-[var(--line)]">
+          {["기준일", "경계일", "삭제 대상", "유지하는 내부위원 회차", "확인 필요"].map((k) => (
+            <div key={k} className="bg-white px-4 py-3">
+              <div className="text-[13.5px] text-[var(--muted)]">{k}</div>
+              <Bar className="mt-1.5 h-6 w-20" />
+              <Bar className="mt-2 h-3.5 w-3/4" />
+            </div>
+          ))}
+        </Skeleton>
       ) : (
         <dl className="grid grid-cols-2 lg:grid-cols-5 gap-px bg-[var(--line)] border border-[var(--line)]">
           {[
@@ -212,13 +219,13 @@ export default function RetentionPanel() {
         </p>
       )}
 
-      {preview && (
+      {!previewFailed && (
         <section className="grid gap-3">
           <h2>삭제 대상 회차</h2>
-          {preview.items.length === 0 ? (
+          {preview?.items.length === 0 ? (
             <div className="empty">경계일보다 앞선 외부위원 회차가 없어 정리할 대상이 없습니다.</div>
           ) : (
-            <table className="dtable">
+            <table className="dtable" aria-busy={!preview}>
               <thead>
                 <tr>
                   <th>채용명</th>
@@ -228,7 +235,7 @@ export default function RetentionPanel() {
                 </tr>
               </thead>
               <tbody>
-                {preview.items.map((r) => (
+                {!preview ? <SkeletonCells rows={3} cols={4} /> : preview.items.map((r) => (
                   <tr key={r.id}>
                     <td>{r.recruitment ?? ""}</td>
                     <td>{r.stage ?? ""}</td>
@@ -250,12 +257,10 @@ export default function RetentionPanel() {
           <div className="empty" role="alert">
             실행 이력을 불러오지 못하였습니다. 잠시 후 ‘미리보기 새로고침’을 눌러 주십시오.
           </div>
-        ) : !history ? (
-          <SkeletonTable rows={3} />
-        ) : history.length === 0 ? (
+        ) : history?.length === 0 ? (
           <div className="empty">실행 이력이 없습니다.</div>
         ) : (
-          <table className="dtable">
+          <table className="dtable" aria-busy={!history}>
             <thead>
               <tr>
                 <th>실행 시각</th>
@@ -265,7 +270,7 @@ export default function RetentionPanel() {
               </tr>
             </thead>
             <tbody>
-              {history.map((h) => (
+              {!history ? <SkeletonCells rows={3} cols={4} /> : history.map((h) => (
                 <tr key={h.id}>
                   <td className="mono">{stamp(h.run_at)}</td>
                   <td className="mono">{h.base_date}</td>

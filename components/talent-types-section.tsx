@@ -13,7 +13,7 @@ import {
 } from "@/lib/talent-evaluation";
 import RadarCard from "@/components/radar-card";
 import TalentEvidenceDrawer from "@/components/talent-evidence-drawer";
-import { Bar } from "@/components/page-skeleton";
+import { Bar, Skeleton } from "@/components/page-skeleton";
 import { ExperimentalBadge } from "@/components/mock-mark";
 
 /**
@@ -162,7 +162,35 @@ export default function TalentTypesSection({
   };
   const opened = openNo === null ? null : (axisByNo.get(openNo) ?? null);
 
-  if (!evaluation) return <div role="status">{result?.key === requestKey && result.error ? result.error : "인재상 판정 결과를 불러오는 중입니다."}</div>;
+  if (!evaluation) {
+    if (result?.key === requestKey && result.error) return <div role="alert">{result.error}</div>;
+    // 두 구역의 제목은 바로 보이고, 판정 결과 자리만 막대로 둠
+    return (
+      <Skeleton label="인재상 판정 결과를 불러오는 중입니다" className="flex flex-col gap-5">
+        <Bar className="h-4 w-[min(520px,80%)]" />
+        {["선정 인재상", "전체 인재상"].map((title, i) => (
+          <Block key={title} title={title} count="" badge={<ExperimentalBadge />} desc={<Bar className="mt-1 h-4 w-[min(480px,80%)]" />}>
+            {i === 0 ? (
+              <div className={`grid gap-5 ${gridCols(2, printMode)}`}>
+                {[0, 1].map((j) => (
+                  <div key={j} className="rounded-lg border border-[var(--line)] bg-[var(--paper)] px-4 pt-3.5 pb-4">
+                    <Bar className="h-4 w-24" />
+                    <Bar className="mt-4 h-[240px] w-full" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {[0, 1, 2, 3, 4].map((j) => (
+                  <Bar key={j} className="h-5 w-full" />
+                ))}
+              </div>
+            )}
+          </Block>
+        ))}
+      </Skeleton>
+    );
+  }
 
   return (
     // 자기소개서 탭과 같은 간격으로 카드를 쌓음
@@ -196,7 +224,7 @@ export default function TalentTypesSection({
         {status === "loading" ? (
           <div role="status" aria-live="polite">
             <span className="sr-only">선정 인재상을 불러오는 중입니다</span>
-            <div className={`animate-pulse grid gap-5 ${gridCols(2, printMode)}`} aria-hidden="true">
+            <div className={`grid gap-5 ${gridCols(2, printMode)}`} aria-hidden="true">
               {[0, 1].map((i) => (
                 <div key={i} className="rounded-lg border border-[var(--line)] bg-[var(--paper)] px-4 pt-3.5 pb-4">
                   <Bar className="h-4 w-24" />
