@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import StepiLogo from "./stepi-logo";
 import TalentSelectModal from "./talent-select-modal";
+import { Bar } from "./page-skeleton";
 import { useTalentSets, retryTalentSets, MAX_TALENT_SETS } from "@/lib/talent-selection";
 import { clearApiToken } from "@/lib/api";
 
@@ -345,7 +346,7 @@ export default function Sidebar() {
                   인재상 선택
                   <span className="ml-auto text-[12.5px] font-medium tabular-nums text-[var(--ink-muted)]">
                     {talentStatus === "loading"
-                      ? "불러오는 중"
+                      ? <><Bar className="h-3.5 w-12" /><span className="sr-only">불러오는 중</span></>
                       : talentStatus === "error"
                         ? "불러오기 실패"
                         : talentIsDefault

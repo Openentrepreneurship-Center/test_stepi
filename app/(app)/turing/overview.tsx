@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TuringCard, TuringMetricsResponse, TuringRiskItem } from "@/lib/api";
+import { Bar, Skeleton } from "@/components/page-skeleton";
 
 // 영역 묶음과 배치(한 줄에 놓을 영역). 영역 이름은 백엔드 area 값과 같음
 const ROWS: { area: string; span: string; cols: string }[][] = [
@@ -12,6 +13,14 @@ const ROWS: { area: string; span: string; cols: string }[][] = [
   [{ area: "근거성·안전", span: "lg:col-span-9", cols: "lg:grid-cols-3" }, { area: "공정성", span: "lg:col-span-3", cols: "lg:grid-cols-1" }],
   [{ area: "사전스크리닝", span: "lg:col-span-6", cols: "lg:grid-cols-3" }, { area: "정기 성능평가", span: "lg:col-span-6", cols: "lg:grid-cols-3" }],
 ];
+const RISK_HEAD = (
+  <div className="hidden lg:grid grid-cols-12 gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
+    <div className="col-span-3">지원자</div>
+    <div className="col-span-2">유형</div>
+    <div className="col-span-3">지적 사항</div>
+    <div className="col-span-4">상세</div>
+  </div>
+);
 // 분석 건 단위로 잴 수 있어 추이 그래프·평가 내역에 쓰는 지표(FR-008, FR-010)
 export const JOB_CARD_IDS = ["O01", "O03", "O04", "O12", "G01", "G02", "S01", "G03", "G08", "F03"];
 const QUOTE_PLACE = { summary: "요약", axis_reason: "5축 사유", dept_reason: "직군 적합도 사유" };
@@ -69,6 +78,31 @@ export default function Overview({ data, state, risks, risksError }: {
     <>
       {state ? (
         <div className="py-16 text-center text-[15px] text-[var(--ink-muted)]">{state}</div>
+      ) : !data ? (
+        // 영역 이름은 바로 보이고 지표 카드 자리만 막대로 둠
+        <Skeleton label="turing. 지표를 불러오는 중입니다" className="mt-8 space-y-6">
+          {ROWS.map((row, i) => (
+            <div key={i} className="grid grid-cols-12 gap-5">
+              {row.map(({ area, span, cols }) => (
+                <div key={area} className={`col-span-12 ${span}`}>
+                  <h3 className="flex items-center gap-2.5 mb-3 text-[16px] font-bold tracking-[-0.01em]"><span className="mark" />{area}</h3>
+                  <div className={`grid grid-cols-1 sm:grid-cols-2 ${cols} gap-4`}>
+                    {/* 카드 수는 칸 수(lg:grid-cols-N 의 N)로 어림함 */}
+                    {Array.from({ length: Number(cols.slice(-1)) }).map((_, j) => (
+                      <div key={j} className="panel !p-4">
+                        <Bar className="h-4 w-3/4" />
+                        <Bar className="mt-3 h-[44px] w-24" />
+                        <div className="mt-3 pt-3 border-t border-[var(--line)]">
+                          <Bar className="h-3.5 w-1/2" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </Skeleton>
       ) : (
         <section data-cards className="mt-8 space-y-6">
           {ROWS.map((row, i) => (
@@ -102,19 +136,26 @@ export default function Overview({ data, state, risks, risksError }: {
         </div>
         <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
           {risks === null ? (
-            <div className="py-10 px-4 text-[14px] text-[var(--ink-muted)]">
-              {risksError ? "검수 권장 목록을 불러오지 못하였습니다." : "불러오는 중"}
-            </div>
+            risksError ? (
+              <div className="py-10 px-4 text-[14px] text-[var(--ink-muted)]">검수 권장 목록을 불러오지 못하였습니다.</div>
+            ) : (
+              <Skeleton label="검수 권장 목록을 불러오는 중입니다">
+                {RISK_HEAD}
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="grid grid-cols-12 gap-4 px-4 py-4 border-b border-[var(--line)] last:border-b-0">
+                    <Bar className="col-span-12 lg:col-span-3 h-4 w-3/4" />
+                    <Bar className="col-span-4 lg:col-span-2 h-4 w-1/2" />
+                    <Bar className="col-span-8 lg:col-span-3 h-4 w-3/4" />
+                    <Bar className="col-span-12 lg:col-span-4 h-4 w-full" />
+                  </div>
+                ))}
+              </Skeleton>
+            )
           ) : risks.length === 0 ? (
             <div className="py-10 px-4 text-[14px] text-[var(--ink-muted)]">검수가 필요한 항목이 없습니다.</div>
           ) : (
             <>
-              <div className="hidden lg:grid grid-cols-12 gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
-                <div className="col-span-3">지원자</div>
-                <div className="col-span-2">유형</div>
-                <div className="col-span-3">지적 사항</div>
-                <div className="col-span-4">상세</div>
-              </div>
+              {RISK_HEAD}
               {risks.map((item, idx) => {
                 const isHallucinationFlag =
                   item.risk_type === "nli_contradiction"

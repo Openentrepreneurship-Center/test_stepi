@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { failText, api, type DeptFitResponse } from "@/lib/api";
 import DeptFitList from "@/components/dept-fit-list";
+import { Bar, Skeleton } from "@/components/page-skeleton";
 
 export default function DeptFitV2Section({
   jobId,
@@ -49,10 +50,21 @@ export default function DeptFitV2Section({
   };
 
   if (loading) {
+    // 직군 목록(DeptFitList)과 같은 줄 모양
     return (
-      <div className="text-[15px] text-[var(--ink-muted)] flex items-center gap-2">
-        <Loader2 size={14} className="animate-spin" /> 직군 적합도를 불러오는 중
-      </div>
+      <Skeleton label="직군 적합도를 불러오는 중입니다">
+        <Bar className="h-4 w-[min(360px,70%)] mb-4" />
+        <div className="border-t-2 border-[var(--line-strong)]">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="grid grid-cols-12 gap-x-4 items-center py-4 border-b border-[var(--line)]">
+              <Bar className="col-span-1 h-4 w-5" />
+              <Bar className="col-span-11 lg:col-span-4 h-5 w-40" />
+              <Bar className="col-span-9 lg:col-span-5 h-2 w-full" />
+              <Bar className="col-span-3 lg:col-span-2 h-6 w-10 justify-self-end" />
+            </div>
+          ))}
+        </div>
+      </Skeleton>
     );
   }
 

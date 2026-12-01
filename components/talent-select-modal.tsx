@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, RotateCcw, Plus, Trash2 } from "lucide-react";
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { Bar, Skeleton } from "@/components/page-skeleton";
 import { api, failText, type TalentAxis } from "@/lib/api";
 import {
   saveTalentSets,
@@ -275,10 +276,18 @@ export default function TalentSelectModal({
                 )
               )}
 
-              {!types ? (
-                <p role="status" className="text-[13.5px] text-[var(--ink-muted)]">
-                  {typesError ?? "불러오는 중입니다"}
+              {typesError && !types ? (
+                <p role="alert" className="text-[13.5px] text-[var(--ink-muted)]">
+                  {typesError}
                 </p>
+              ) : !types ? (
+                <Skeleton label="인재상 유형을 불러오는 중입니다" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <div key={i} className="border border-[var(--line)] px-3 py-2.5">
+                      <Bar className="h-4 w-3/4" />
+                    </div>
+                  ))}
+                </Skeleton>
               ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {types.map((t) => {

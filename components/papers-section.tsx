@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { failReason, failText, api, type PaperDetail, type PaperFile, type PaperStatus } from "@/lib/api";
 import PaperCard from "@/components/paper-card";
+import { Bar, Skeleton } from "@/components/page-skeleton";
 
 const PENDING: PaperStatus[] = ["uploaded", "extracted", "extract_partial"];
 
@@ -95,14 +96,6 @@ export default function PapersSection({
     }
   };
 
-  if (loading) {
-    return (
-      <div className="text-[13px] text-[var(--ink-muted)] flex items-center gap-2">
-        <Loader2 size={14} className="animate-spin" /> 논문 목록을 불러오는 중
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-8">
       {/* 업로드 영역 */}
@@ -117,7 +110,7 @@ export default function PapersSection({
           type="file"
           accept="application/pdf,.pdf"
           className="sr-only"
-          disabled={uploading}
+          disabled={uploading || loading}
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) onUpload(f);
@@ -141,7 +134,21 @@ export default function PapersSection({
         </div>
       )}
 
-      {files === null ? null : files.length === 0 ? (
+      {files === null ? (
+        loading && (
+          // 업로드 칸은 바로 보이고, 논문 목록 자리만 막대로 둠
+          <Skeleton label="학술지 게재 이력을 불러오는 중입니다" className="space-y-10">
+            {[0, 1].map((i) => (
+              <div key={i}>
+                <Bar className="h-6 w-[min(560px,90%)]" />
+                <Bar className="mt-3 h-4 w-[min(320px,60%)]" />
+                <Bar className="mt-5 h-4 w-full" />
+                <Bar className="mt-2 h-4 w-[min(640px,85%)]" />
+              </div>
+            ))}
+          </Skeleton>
+        )
+      ) : files.length === 0 ? (
         <p className="text-[13px] text-[var(--ink-muted)]">
           학술지 게재 이력이 없습니다. 지원정보 엑셀 또는 논문 PDF를 업로드하면 등록됩니다.
         </p>
