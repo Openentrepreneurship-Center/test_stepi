@@ -211,10 +211,7 @@ function MetricCard({ card, active, onPick }: { card: TuringCard; active: boolea
   const detail = detailLine(card);
   const body = (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <div className="text-[14.5px] font-semibold text-[var(--ink-2)] leading-snug">{card.name}</div>
-        <span className="shrink-0 rounded px-1.5 py-0.5 text-[12px] font-semibold tabular-nums bg-[var(--bg-2)] text-[var(--ink-muted)]">{card.id}</span>
-      </div>
+      <div className="text-[14.5px] font-semibold text-[var(--ink-2)] leading-snug">{card.name}</div>
       <div className="mt-3 min-h-[44px] flex items-end">
         {card.value == null ? (
           <span className="text-[20px] font-semibold text-[var(--ink-muted)]">미측정</span>
@@ -263,7 +260,7 @@ function Trend({ data, card }: { data: TuringMetricsResponse; card: TuringCard }
   return (
     <section data-trend data-metric={card.id} className="mt-12">
       <div className="flex items-center justify-between mb-5">
-        <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]"><span className="mark" />분석 건별 추이 · {card.name} ({card.id})</h2>
+        <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]"><span className="mark" />분석 건별 추이 · {card.name}</h2>
         <span className="text-[13px] text-[var(--ink-muted)]">분석 건 카드를 누르면 바뀝니다{missing > 0 && ` · 값이 없는 분석 ${missing}건은 선이 끊깁니다`}</span>
       </div>
       <div className="panel">
