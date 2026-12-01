@@ -147,7 +147,7 @@ export default function TalentCriteriaPage() {
             <button type="button" className="btn-ghost shrink-0 flex items-center justify-center gap-1.5" onClick={() => openAxis(null)}>
               <Plus size={16} aria-hidden="true" /> 유형 추가
             </button>
-            <nav aria-label="인재상 유형" className="min-h-0 overflow-y-auto px-0.5 py-1.5 rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)] [scrollbar-width:thin] [scrollbar-gutter:stable_both-edges] [scrollbar-color:transparent_transparent] hover:[scrollbar-color:var(--line-strong)_transparent] has-[:focus-visible]:[scrollbar-color:var(--line-strong)_transparent]">
+            <nav aria-label="인재상 유형" className="min-h-0 overflow-y-auto space-y-0.5 px-0.5 py-1.5 rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)] [scrollbar-width:thin] [scrollbar-gutter:stable_both-edges] [scrollbar-color:transparent_transparent] hover:[scrollbar-color:var(--line-strong)_transparent] has-[:focus-visible]:[scrollbar-color:var(--line-strong)_transparent]">
               {data.axes.map((a) => (
                 <button
                   key={a.no}
@@ -156,7 +156,7 @@ export default function TalentCriteriaPage() {
                   aria-current={a.no === axis?.no}
                   onClick={() => setAxisNo(a.no)}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] text-left text-[14.5px] focus-visible:outline-offset-[-2px] transition ${
-                    a.no === axis?.no ? "bg-[var(--ink)] text-white font-semibold" : "text-[var(--ink)] hover:bg-[var(--bg-2)]"
+                    a.no === axis?.no ? "bg-[var(--ink)] text-white font-semibold focus-visible:outline-white" : "text-[var(--ink)] hover:bg-[var(--bg-2)]"
                   }`}
                 >
                   <span>
