@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CalendarDays, ChevronRight, ChevronUp, CircleCheck, Database, Download, Plus, Upload, X } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { Bar, Skeleton } from "@/components/page-skeleton";
+import { Bar } from "@/components/page-skeleton";
 import {
   failText,
   prelim,
@@ -443,22 +443,18 @@ export default function ReferenceView() {
         {failed ? (
           <div className="empty">제척 기준 정보를 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.</div>
         ) : !list ? (
-          <Skeleton className="ref-groups">
-            {[4, 3].map((rows, i) => (
-              <section key={i} className="ref-group">
-                <header>
-                  <Bar className="h-5 w-40" />
-                </header>
-                {Array.from({ length: rows }).map((_, j) => (
-                  <div key={j} className="flex items-center gap-6 px-6 py-4 border-t border-[var(--line)] first-of-type:border-t-0">
-                    <Bar className="h-4 w-20" />
-                    <Bar className="h-4 w-14" />
-                    <Bar className="h-4 flex-1 max-w-[520px]" />
-                  </div>
-                ))}
-              </section>
-            ))}
-          </Skeleton>
+          <div role="status" aria-live="polite">
+            <span className="sr-only">불러오는 중입니다</span>
+            <div className="animate-pulse" aria-hidden="true">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-6 py-4 border-b border-[var(--line)]">
+                  <Bar className="h-4 w-20" />
+                  <Bar className="h-4 w-14" />
+                  <Bar className="h-4 flex-1 max-w-[520px]" />
+                </div>
+              ))}
+            </div>
+          </div>
         ) : tab === "staff" ? (
           <StaffGroups
             rows={list}
