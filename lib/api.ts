@@ -891,6 +891,8 @@ export interface PrelimStaffRow {
 export interface PrelimCommittee {
   src: string[]; name: string; org: string; title: string; phone?: string; mail?: string;
   reasons?: string[];
+  /** 섭외 회차. 날짜·전형은 그 값을 싣기 전에 저장한 명단이면 null */
+  rounds?: { date: string | null; recruitment: string | null; job_group: string | null; employment: string | null; stage: string | null }[];
 }
 export interface PrelimOrgRow { org: string; people: number; count: number; within: number }
 export interface PrelimPersonRow {
