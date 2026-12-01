@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { LayoutDashboard } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { SkeletonTable } from "@/components/page-skeleton";
-import { JobListHead } from "./job-list";
+import { Bar, SkeletonTable } from "@/components/page-skeleton";
 
 export default function Loading() {
   return (
@@ -18,11 +17,10 @@ export default function Loading() {
         }
       />
       <section className="mt-8">
-        <h2 className="flex items-center gap-2.5 mb-4 min-h-10 text-[19px] font-bold tracking-[-0.01em]">
-          <span className="mark" />
-          분석 작업
-        </h2>
-        <SkeletonTable rows={8} head={<JobListHead />} />
+        <div className="flex items-center mb-4 min-h-10">
+          <Bar className="h-6 w-32" />
+        </div>
+        <SkeletonTable rows={8} />
       </section>
     </div>
   );

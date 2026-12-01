@@ -24,14 +24,8 @@ export default function Loading() {
             <Bar className="h-4 w-[min(560px,90%)]" />
             <Bar className="mt-3 h-3.5 w-[min(420px,70%)]" />
             <div className="mt-4 border-t border-[var(--line)] pt-3">
-              <div className="grid grid-cols-12 gap-4 px-1 pb-2 text-[14px] font-semibold tracking-wide text-[var(--ink-muted)]">
-                <div className="col-span-3">지원자 번호</div>
-                <div className="col-span-3">지원분야</div>
-                <div className="col-span-4">마지막 실패 시각</div>
-                <div className="col-span-2 text-right">오류 횟수</div>
-              </div>
               {Array.from({ length: rows }).map((_, j) => (
-                <div key={j} className="grid grid-cols-12 gap-4 px-1 py-3 border-t border-[var(--line)]">
+                <div key={j} className="grid grid-cols-12 gap-4 px-1 py-3 border-t border-[var(--line)] first:border-t-0">
                   <Bar className="col-span-3 h-4" />
                   <Bar className="col-span-3 h-4" />
                   <Bar className="col-span-4 h-4" />

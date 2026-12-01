@@ -164,12 +164,11 @@ export default function TalentTypesSection({
 
   if (!evaluation) {
     if (result?.key === requestKey && result.error) return <div role="alert">{result.error}</div>;
-    // 두 구역의 제목은 바로 보이고, 판정 결과 자리만 막대로 둠
     return (
       <Skeleton label="인재상 판정 결과를 불러오는 중입니다" className="flex flex-col gap-5">
         <Bar className="h-4 w-[min(520px,80%)]" />
-        {["선정 인재상", "전체 인재상"].map((title, i) => (
-          <Block key={title} title={title} count="" badge={<ExperimentalBadge />} desc={<Bar className="mt-1 h-4 w-[min(480px,80%)]" />}>
+        {[0, 1].map((i) => (
+          <Block key={i} title={<Bar className="h-6 w-28" />} count="" desc={<Bar className="mt-1 h-4 w-[min(480px,80%)]" />}>
             {i === 0 ? (
               <div className={`grid gap-5 ${gridCols(2, printMode)}`}>
                 {[0, 1].map((j) => (
@@ -530,7 +529,7 @@ function Block({
   split,
   children,
 }: {
-  title: string;
+  title: React.ReactNode;
   count: string;
   /** 제목 옆 표식 */
   badge?: React.ReactNode;
@@ -546,12 +545,14 @@ function Block({
       <div className="print-head flex items-start justify-between gap-4 pb-3.5 mb-4 border-b border-[var(--line)]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="mark" />
+            {typeof title === "string" && <span className="mark" />}
             <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">
               {title}
-              <span className="ml-2 text-[14px] font-medium text-[var(--ink-muted)] tabular-nums">
-                {count}
-              </span>
+              {count && (
+                <span className="ml-2 text-[14px] font-medium text-[var(--ink-muted)] tabular-nums">
+                  {count}
+                </span>
+              )}
             </h2>
             {badge}
           </div>

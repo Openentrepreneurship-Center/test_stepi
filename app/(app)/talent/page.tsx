@@ -140,12 +140,10 @@ export default function TalentCriteriaPage() {
       {failed ? (
         <div className="mt-8 panel text-[15px] text-[var(--ink-muted)]">인재상 기준을 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.</div>
       ) : !data ? (
-        // 왼쪽 유형 목록과 오른쪽 문항 표의 틀은 그대로 두고 이름·문항 자리만 막대로 둠
+        // 화면 머리 아래는 버튼·표 머리글까지 막대로 둠
         <Skeleton label="인재상 기준을 불러오는 중입니다" className="mt-8 flex gap-6 items-start">
           <div className="w-[210px] shrink-0 flex flex-col gap-3">
-            <button type="button" className="btn-ghost shrink-0 flex items-center justify-center gap-1.5" disabled tabIndex={-1}>
-              <Plus size={16} aria-hidden="true" /> 유형 추가
-            </button>
+            <Bar className="h-10 w-full" />
             <div className="space-y-0.5 px-0.5 py-1.5 rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)]">
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="flex items-center justify-between gap-2 px-3 py-2.5">
@@ -157,20 +155,15 @@ export default function TalentCriteriaPage() {
           </div>
           <section className="panel flex-1 min-w-0">
             <div className="flex items-center justify-between gap-4 pb-3.5 mb-2 border-b border-[var(--line)]">
-              <div className="flex items-center gap-2.5">
-                <span className="mark" />
-                <Bar className="h-5 w-40" />
-              </div>
+              <Bar className="h-5 w-40" />
               <Bar className="h-10 w-28" />
             </div>
             <table className="w-full text-[14.5px] border-collapse">
               <thead>
                 <tr className="text-left text-[13px] text-[var(--ink-muted)] border-b border-[var(--line)]">
-                  <th className="py-2.5 pr-3 w-[44px] font-medium">번호</th>
-                  <th className="py-2.5 pr-3 w-[150px] font-medium">문항 이름</th>
-                  <th className="py-2.5 pr-3 font-medium">질문</th>
-                  <th className="py-2.5 pr-3 font-medium">판정 기준</th>
-                  <th className="py-2.5 w-[200px] font-medium">판정 방식</th>
+                  {["w-[44px]", "w-[150px]", "", "", "w-[200px]"].map((w, i) => (
+                    <th key={i} className={`py-2.5 pr-3 ${w}`}><Bar className="h-4 w-10" /></th>
+                  ))}
                 </tr>
               </thead>
               <tbody>

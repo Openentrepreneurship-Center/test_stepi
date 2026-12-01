@@ -6,7 +6,7 @@ import { CircleAlert, ShieldAlert, Trash2, Undo2 } from "lucide-react";
 import JobStatusBadge from "@/components/job-status-badge";
 import ListFilter from "@/components/list-filter";
 import PageHeader from "@/components/page-header";
-import { SkeletonTable } from "@/components/page-skeleton";
+import { Bar, SkeletonTable } from "@/components/page-skeleton";
 import { failText, prelim, type JobStatus, type PrelimSummary } from "@/lib/api";
 
 // 지원자 분석의 분석 현황·삭제 항목과 같은 틀을 씀
@@ -17,25 +17,6 @@ const TRASH_GRID = "grid grid-cols-12 items-center gap-4";
 const WIDE_ONLY = "hidden xl:block";
 const CELL = "text-right text-[13.5px] text-[var(--ink-muted)] tabular-nums";
 const ACTIVE = ["uploading", "queued", "scanning"];
-// 표 머리글. 불러오는 동안의 뼈대도 같은 것을 씀
-const MAIN_HEAD = (
-  <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
-    <div className="text-left">검토 공고명</div>
-    <div>상태</div>
-    <div className={WIDE_ONLY}>평가기준일</div>
-    <div className={WIDE_ONLY}>지원자 수</div>
-    <div>판정 진행</div>
-    <div>실행 시간</div>
-  </div>
-);
-const TRASH_HEAD = (
-  <div className={`${TRASH_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]`}>
-    <div className="col-span-5">검토</div>
-    <div className="col-span-2">평가기준일</div>
-    <div className="col-span-2 text-right">지원자 수</div>
-    <div className="col-span-3 text-right">삭제일 / 작업</div>
-  </div>
-);
 type Filter = "all" | "running" | "pending" | "done" | "failed" | "judge";
 const FILTERS: [Filter, string][] = [
   ["all", "전체"],
@@ -177,11 +158,15 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
       <section className="mt-8">
         {!trashed && (
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4 min-h-10">
-            <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]">
-              <span className="mark" />
-              검토 작업
-              {items && !failed && <span className="text-[15px] font-semibold text-[var(--ink-muted)] tabular-nums">{rows.length}</span>}
-            </h2>
+            {items === null && !failed ? (
+              <Bar className="h-6 w-32" />
+            ) : (
+              <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]">
+                <span className="mark" />
+                검토 작업
+                {items && !failed && <span className="text-[15px] font-semibold text-[var(--ink-muted)] tabular-nums">{rows.length}</span>}
+              </h2>
+            )}
             {!!items?.length && <ListFilter
               filters={FILTERS.map(([id, label]) => ({ id, label, n: hit.filter((r) => id === "all" || statusOf(r) === id).length }))}
               value={shown}
@@ -199,7 +184,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             <p className="text-[13.5px] text-[var(--ink-muted)]">잠시 후 다시 시도해 주십시오.</p>
           </div>
         ) : items === null ? (
-          <SkeletonTable head={trashed ? TRASH_HEAD : MAIN_HEAD} />
+          <SkeletonTable />
         ) : items.length === 0 ? (
           trashed ? (
             <div className="panel py-16 text-center">
@@ -217,7 +202,12 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
           )
         ) : trashed ? (
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-            {TRASH_HEAD}
+            <div className={`${TRASH_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]`}>
+              <div className="col-span-5">검토</div>
+              <div className="col-span-2">평가기준일</div>
+              <div className="col-span-2 text-right">지원자 수</div>
+              <div className="col-span-3 text-right">삭제일 / 작업</div>
+            </div>
             {items.map((r) => (
               <div key={r.ticket} className={`${TRASH_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
                 <div className="col-span-5 min-w-0">
@@ -265,7 +255,14 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
           </div>
         ) : (
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-            {MAIN_HEAD}
+            <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
+              <div className="text-left">검토 공고명</div>
+              <div>상태</div>
+              <div className={WIDE_ONLY}>평가기준일</div>
+              <div className={WIDE_ONLY}>지원자 수</div>
+              <div>판정 진행</div>
+              <div>실행 시간</div>
+            </div>
             {rows.length === 0 && (
               <div className="py-10 px-4 text-center text-[14.5px] text-[var(--ink-muted)]">조건에 맞는 검토 작업이 없습니다.</div>
             )}
