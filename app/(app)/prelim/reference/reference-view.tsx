@@ -5,6 +5,7 @@ import { CalendarDays, ChevronRight, ChevronUp, CircleCheck, Database, Download,
 import PageHeader from "@/components/page-header";
 import { Bar, Skeleton } from "@/components/page-skeleton";
 import {
+  ApiError,
   failText,
   prelim,
   type PrelimRefImportApplied,
@@ -117,7 +118,8 @@ const TABS: { kind: PrelimRefKind; label: string; unit: string; desc: string; ad
   },
 ];
 
-type Drawer = { kind: PrelimRefKind; id: number | "new"; values: Record<string, string>; dirty: boolean };
+// seen: 창을 열 때 읽은 수정 시각. 그사이 다른 담당자가 고쳤으면 서버가 저장을 막음(409)
+type Drawer = { kind: PrelimRefKind; id: number | "new"; values: Record<string, string>; dirty: boolean; seen?: string | number | null };
 
 const JOBS = ["연구직", "전문연구직", "행정직"];
 const STAFF_GRADES = ["책임연구원", "선임연구원", "연구원"];
@@ -245,7 +247,7 @@ export default function ReferenceView() {
     );
     setDrawerError(null);
     setInfo(null);
-    setDrawer({ kind, id: row ? row.id : "new", values, dirty: false });
+    setDrawer({ kind, id: row ? row.id : "new", values, dirty: false, seen: row?.updated_at ?? null });
   }
 
   async function saveDrawer() {
@@ -269,16 +271,20 @@ export default function ReferenceView() {
       const saved =
         drawer.id === "new"
           ? await prelim.reference.create(drawer.kind, body)
-          : await prelim.reference.update(drawer.kind, drawer.id, body);
+          : await prelim.reference.update(drawer.kind, drawer.id, { ...body, updated_at: drawer.seen == null ? null : String(drawer.seen) });
+      // 저장은 끝났으니 창을 먼저 닫음. 남겨 두면 옛 수정 시각으로 다시 저장해 409 가 남
+      setDrawer(null);
+      setSavedId(saved.id);
       // 서버 정렬 자리에 보이도록 목록을 다시 받음
       const items = (await prelim.reference.list(drawer.kind)).items;
       setRows((prev) => ({ ...prev, [drawer.kind]: items }));
-      setDrawer(null);
-      setSavedId(saved.id);
       if (drawer.kind === "reviewers" && hiddenWritten(items).has(saved.id))
         setInfo("행정직이 없는 채용의 필기 위원이므로 목록에는 표시되지 않으며, 제척 검토에는 사용됩니다.");
     } catch (e) {
       setDrawerError(failText(e, "저장에 실패하였습니다."));
+      // 다른 담당자가 먼저 고친 줄이면 목록을 다시 받음. 창을 다시 열면 바뀐 값이 보임
+      if (e instanceof ApiError && e.status === 409)
+        void prelim.reference.list(drawer.kind).then((r) => setRows((prev) => ({ ...prev, [drawer.kind]: r.items })), () => {});
     } finally {
       setSaving(false);
     }

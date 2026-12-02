@@ -558,10 +558,11 @@ export const api = {
   // id 를 인코딩하지 않으면 "../" 가 든 값이 전송 전에 정규화돼 다른 엔드포인트를 때림
   getTalentSelection: (id: string) =>
     http<TalentSelectionResponse>(`/analysis-jobs/${encodeURIComponent(id)}/talent-selection`),
-  putTalentSelection: (id: string, sets: TalentSetPayload[]) =>
+  // base: 고치기 시작한 세트 목록. 서버 값과 다르면(다른 담당자가 먼저 고침) 409
+  putTalentSelection: (id: string, sets: TalentSetPayload[], base?: TalentSetPayload[]) =>
     http<TalentSelectionResponse>(`/analysis-jobs/${encodeURIComponent(id)}/talent-selection`, {
       method: "PUT",
-      body: JSON.stringify({ sets }),
+      body: JSON.stringify({ sets, base }),
     }),
   // 핵심인재(#1) 레이더의 합격자 평균 기준선
   getCorePassedBaseline: () =>
@@ -1122,7 +1123,8 @@ export const prelim = {
   result: (ticket: string) => http<PrelimResult>(`/prelim/results/${encodeURIComponent(ticket)}`),
   verdict: {
     /** value 가 null 이면 판정 취소. 화면은 응답의 verdicts·derived 로만 갱신함 */
-    async put(ticket: string, body: { kind: "essay" | "attach" | "out" | "deg_ai" | "pref"; item_id: string; value: string | null; reason?: string | null }) {
+    /** prev: 화면이 보고 있던 판정 값. 서버 값과 다르면 409 */
+    async put(ticket: string, body: { kind: "essay" | "attach" | "out" | "deg_ai" | "pref"; item_id: string; value: string | null; reason?: string | null; prev?: string | null }) {
       const res = await apiFetch(`/prelim/results/${encodeURIComponent(ticket)}/verdicts`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },

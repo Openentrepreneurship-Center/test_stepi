@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, useCallback } from "react";
 import { SELECTED_TALENT_NOS } from "./talent-types";
-import { api, type TalentSetPayload } from "./api";
+import { ApiError, api, type TalentSetPayload } from "./api";
 
 /**
  * 선정 인재상 세트: 분석 하나마다 따로 저장함
@@ -231,13 +231,17 @@ export async function saveTalentSets(jobId: string, sets: TalentSet[]): Promise<
   notify();
 
   try {
-    const res = await api.putTalentSelection(jobId, clean);
+    // 서버에서 받은 값이 기본 세트면 서버에는 빈 목록이 있음
+    const base = prev?.status === "ready" ? (prev.isDefault ? [] : prev.sets) : undefined;
+    const res = await api.putTalentSelection(jobId, clean, base);
     // 서버가 정리한 결과를 정본으로 삼음 (id 중복 분리 등)
     const saved = normalize(res.sets);
     cache.set(jobId, { sets: saved, status: "ready", isDefault: saved === DEFAULT_TALENT_SETS });
     notify();
   } catch (e) {
-    if (prev) cache.set(jobId, prev);
+    // 다른 담당자가 먼저 고쳤으면(409) 서버 값을 다시 받음. 창의 고친 내용은 그대로 남음
+    if (e instanceof ApiError && e.status === 409) retryTalentSets(jobId);
+    else if (prev) cache.set(jobId, prev);
     else cache.delete(jobId);
     notify();
     throw e;
