@@ -32,7 +32,7 @@ export default function PaperCard({
   applicantId,
   onDelete,
 }: {
-  file: PaperFile;
+  file: PaperFile & { pdf_available?: boolean };
   detail: PaperDetail | null;
   jobId: string;
   applicantId: string;
@@ -40,7 +40,8 @@ export default function PaperCard({
 }) {
   const isAnalyzed = file.status === "analyzed" && detail;
   const isMetaOnly = file.file_id == null;
-  const pdfUrl = !isMetaOnly ? api.paperPdfUrl(jobId, applicantId, file.file_id!) : null;
+  // 원문 삭제 뒤에는 PDF 가 없어 링크를 숨김
+  const pdfUrl = !isMetaOnly && file.pdf_available !== false ? api.paperPdfUrl(jobId, applicantId, file.file_id!) : null;
 
   return (
     <article className="border border-[var(--line)] rounded-sm overflow-hidden">
