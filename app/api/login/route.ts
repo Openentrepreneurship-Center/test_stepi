@@ -93,9 +93,9 @@ async function startSession(secret: string, account?: string) {
   return res;
 }
 
-/** 백엔드 로그인 단계를 서버끼리 부름. 연결이 안 되면 null */
+/** 백엔드 로그인 단계를 서버끼리 부름. 연결이 안 되면 null. 로그인 단계 토큰(p: login)은 화면에 주지 않음 */
 async function backend(path: string, body: unknown, apiSecret: string): Promise<Response | null> {
-  const token = await signApiToken({ p: "api", exp: Math.floor(Date.now() / 1000) + 60 }, apiSecret);
+  const token = await signApiToken({ p: "login", exp: Math.floor(Date.now() / 1000) + 60 }, apiSecret);
   try {
     // 기관은 화면 서버가 백엔드를 내부 주소로 부름(hr-ai lib/api.ts 와 같음)
     return await fetch(`${process.env.API_INTERNAL_BASE_URL || API_BASE}${path}`, {
@@ -111,6 +111,13 @@ async function backend(path: string, body: unknown, apiSecret: string): Promise<
 
 const detail = async (r: Response, fallback: string) =>
   ((await r.json().catch(() => ({}))) as { detail?: unknown }).detail?.toString() ?? fallback;
+
+// 백엔드 한도(RATE-001)·인증 코드 잠금에 걸리면 연결 오류가 아니라 그 안내를 보임
+const limited = async (r: Response, fallback: string) =>
+  NextResponse.json(
+    { error: await detail(r, fallback) },
+    { status: 429, headers: { "Retry-After": r.headers.get("Retry-After") ?? "60" } },
+  );
 
 export async function POST(req: NextRequest) {
   const rule = loginRule();
@@ -214,12 +221,7 @@ async function accountPost(
     if (r?.ok) return proceed(r, secret);
     if (r?.status === 400) return NextResponse.json({ error: await detail(r, "요청 형식이 올바르지 않습니다.") }, { status: 400 });
     if (r?.status === 422) return NextResponse.json({ error: "요청 형식이 올바르지 않습니다." }, { status: 400 });
-    if (r?.status === 429) {
-      return NextResponse.json(
-        { error: await detail(r, "인증 코드 입력이 너무 많습니다. 잠시 후 다시 시도해 주십시오.") },
-        { status: 429, headers: { "Retry-After": r.headers.get("Retry-After") ?? "60" } },
-      );
-    }
+    if (r?.status === 429) return limited(r, "인증 코드 입력이 너무 많습니다. 잠시 후 다시 시도해 주십시오.");
     if (r && r.status !== 401) return unreachable();
     const why = r ? await detail(r, "") : "";
     // 틀린 코드는 같은 단계에서 다시 넣음. 표가 없거나 5분이 지났으면 처음부터
@@ -237,6 +239,7 @@ async function accountPost(
     return NextResponse.json({ error: BAD_LOGIN }, { status: 401 });
   }
   if (r.status === 401) return NextResponse.json({ error: SERVER_ERROR }, { status: 500 });
+  if (r.status === 429) return limited(r, "요청이 너무 많습니다. 잠시 후 다시 시도해 주십시오.");
   if (!r.ok) return unreachable();
   return proceed(r, secret);
 }
