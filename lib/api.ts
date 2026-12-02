@@ -926,6 +926,8 @@ export interface PrelimFinal {
 }
 export interface PrelimDerived {
   end: string | null; win: string | null;
+  /** 판독·대조 규칙이 바뀌기 전 판으로 만든 검토. api 재시작 전 응답에는 없음 */
+  old_rules?: boolean;
   summary_fixed: {
     people_matrix: PrelimPersonRow[];
     kpi: {
@@ -942,8 +944,8 @@ export interface PrelimDerived {
     org_bars: [string, number][];
     internal_staff: PrelimStaffRow[];
     committee_list: PrelimCommittee[];
-    /** 외부위원 목록 출처. reference = 제척 기준 정보의 섭외 심사위원, 없으면 null */
-    committee_source: "reference" | null;
+    /** 외부위원 목록 출처. reference = 검토 때 저장한 섭외 심사위원, current = 명단 저장 전 검토라 지금 명단, 없으면 null */
+    committee_source: "reference" | "current" | null;
     dropped_count: number;
   };
   inx: {
@@ -1053,7 +1055,7 @@ export const prelim = {
     return res.json();
   },
   list: (opts?: { trashed?: boolean; limit?: number }) =>
-    http<{ items: PrelimSummary[] }>(
+    http<{ items: PrelimSummary[]; total?: number }>(
       `/prelim/results?limit=${opts?.limit ?? 20}${opts?.trashed ? "&trashed=true" : ""}`,
     ),
   remove: (ticket: string, hard = false) =>

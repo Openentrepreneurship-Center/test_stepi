@@ -51,6 +51,7 @@ function formatTime(value?: string | null) {
 
 export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?: ReactNode }) {
   const [items, setItems] = useState<PrelimSummary[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -58,7 +59,9 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
 
   const load = useCallback(async () => {
     try {
-      setItems((await prelim.list({ trashed, limit: 200 })).items);
+      const r = await prelim.list({ trashed, limit: 200 });
+      setItems(r.items);
+      setTotal(r.total ?? null);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -324,6 +327,11 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               );
             })}
           </div>
+        )}
+        {items && !failed && total != null && total > items.length && (
+          <p className="mt-3 text-[13.5px] text-[var(--ink-muted)]" role="status">
+            최근 {items.length}건만 표시합니다(전체 {total}건).{!trashed && " 이전 검토는 검토 결과 주소로 열 수 있습니다."}
+          </p>
         )}
       </section>
     </div>

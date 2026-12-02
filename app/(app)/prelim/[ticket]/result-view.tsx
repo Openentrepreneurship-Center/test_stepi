@@ -451,6 +451,14 @@ export default function ResultView({ ticket }: { ticket: string }) {
       <b className="font-semibold text-[var(--ink)]">
         {files.length ? files.join(" · ") : "자기소개서"}
       </b>
+      {derived.old_rules && (
+        <>
+          <br />
+          <b className="font-semibold text-[var(--red-text)]">
+            이전 규칙으로 만든 검토 결과입니다. 그 뒤 바뀐 블라인드·제척 판정 규칙은 같은 파일로 새로 검토해야 반영됩니다.
+          </b>
+        </>
+      )}
     </>
   );
   const actions = (

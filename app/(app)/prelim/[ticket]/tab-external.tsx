@@ -210,7 +210,10 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
               <tr>
                 <td colSpan={4}>
                   <div className="tf-in">
-                    검토 실행 시점의 섭외 심사위원 목록과 비교한 결과입니다. 동명이인일 수 있으므로 소속을 확인해 주십시오.
+                    {derived.summary_fixed.committee_source === "current"
+                      ? "이 검토는 섭외 심사위원 목록을 저장하기 전에 만들어져 지금 제척 기준 정보의 섭외 심사위원 목록과 비교한 결과입니다."
+                      : "검토 실행 시점의 섭외 심사위원 목록과 비교한 결과입니다."}{" "}
+                    동명이인일 수 있으므로 소속을 확인해 주십시오.
                   </div>
                 </td>
               </tr>

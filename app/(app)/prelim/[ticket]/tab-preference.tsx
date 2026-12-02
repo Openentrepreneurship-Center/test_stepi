@@ -216,7 +216,8 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
               <tr>
                 <td colSpan={5}>
                   <div className="tf-in">
-                    해당 없음으로 보는 값 · 빈칸, &apos;-&apos;, &apos;해당없음&apos;, &apos;비대상&apos;, &apos;아니오&apos;. 그 밖의 값이 입력되어 있으면 대상자입니다.
+                    해당 없음으로 보는 값 · 빈칸, &apos;-&apos;, &apos;해당없음&apos;, &apos;비대상&apos;, &apos;아니오&apos;
+                    {!derived.old_rules && <>, &apos;해당사항없음&apos;, &apos;미해당&apos;, &apos;비해당&apos;, &apos;아니요&apos;, &apos;아님&apos;, &apos;없음&apos;, &apos;N&apos;, &apos;No&apos;, &apos;N/A&apos;, &apos;X&apos;, &apos;0&apos;</>}. 그 밖의 값이 입력되어 있으면 대상자입니다.
                   </div>
                 </td>
               </tr>
