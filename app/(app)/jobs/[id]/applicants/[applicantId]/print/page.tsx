@@ -31,6 +31,9 @@ export async function generateMetadata({
 // 화면 기본(320)대로 그리면 레이더 카드가 첫 장 남은 자리에 안 들어가 통째로 다음 장으로 밀림
 const PRINT_RADAR_HEIGHT = 230;
 
+// 404 는 다시 열어도 같은 상태라 실패로 치지 않음
+const fetchFailed = (r: unknown): boolean => r instanceof Error && !isNotFound(r);
+
 /**
  * 지원자 1명 인쇄(PDF) 화면.
  *
@@ -65,14 +68,14 @@ export default async function ApplicantPrintPage({
   const sourceFailed = sourceInputRes instanceof Error;
   const baselineFailed = coreBaselineRes instanceof Error;
   const deptFit = deptFitRes instanceof Error ? null : deptFitRes;
-  const resultFailed = resultRes instanceof Error && !isNotFound(resultRes);
+  const resultFailed = fetchFailed(resultRes);
 
   const applicant =
     resultRes instanceof Error ? undefined : resultRes.results?.find((r) => r.applicant_id === decodedAppId);
 
   if (!applicant) {
     return (
-      <div className="px-8 py-9 max-w-3xl mx-auto">
+      <div className="px-8 py-9 max-w-3xl mx-auto" data-print-error={resultFailed ? "result" : undefined}>
         <div className="panel text-center py-16">
           <h2 className="text-[22px] font-bold mb-2">
             {resultFailed ? "지원자 정보를 불러오지 못하였습니다." : "지원자를 찾을 수 없습니다."}
@@ -90,11 +93,12 @@ export default async function ApplicantPrintPage({
     .map((p) => p.file_id as number);
   const fetched = await Promise.all(
     analyzedFileIds.map((fileId) =>
-      api.getPaperDetail(id, decodedAppId, fileId).catch(() => null),
+      api.getPaperDetail(id, decodedAppId, fileId).catch(asError),
     ),
   );
   analyzedFileIds.forEach((fileId, i) => {
-    paperDetails[fileId] = fetched[i];
+    const detail = fetched[i];
+    paperDetails[fileId] = detail instanceof Error ? null : detail;
   });
 
   const coreBaseline = baselineFailed ? null : coreBaselineRes.core_passed_baseline;
@@ -136,7 +140,19 @@ export default async function ApplicantPrintPage({
     reason: d.reason ? fitText(cleanReason(d.reason), PRINT_LIMIT.deptFitReason) : d.reason,
   }));
 
+  // 일괄 PDF 가 덜 찬 화면을 정상으로 저장하지 않게, 조회가 실패한 칸을 보이지 않는 표지로 남김(pdf-renderer 가 읽음)
+  const printError = [
+    fetchFailed(papersRes) && "papers",
+    fetchFailed(sourceInputRes) && "source",
+    fetchFailed(coreBaselineRes) && "baseline",
+    fetchFailed(deptFitRes) && "dept-fit",
+    fetched.some(fetchFailed) && "paper-detail",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   const printedAt = new Date().toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -146,7 +162,10 @@ export default async function ApplicantPrintPage({
 
   return (
     // 본문 폭을 A4 인쇄 폭(186mm)과 같게 둬야 레이더가 종이 폭으로 그려짐
-    <div className="print-page px-6 lg:px-10 py-8 box-content max-w-[186mm] mx-auto">
+    <div
+      className="print-page px-6 lg:px-10 py-8 box-content max-w-[186mm] mx-auto"
+      data-print-error={printError || undefined}
+    >
       {auto === "1" && <PrintAuto />}
 
       {/* 화면에서만 보이는 안내 줄: 인쇄물에는 나오지 않음 */}
@@ -420,7 +439,8 @@ export default async function ApplicantPrintPage({
         )}
 
         {/* 인재상 유형: 화면에서는 별도 탭. 인쇄에서는 34개를 처음부터 펼침 */}
-        <div className="print-talent">
+        {/* 원자료가 없는 지원자는 인재상 조회가 늘 404 라 실패로 치지 않음 */}
+        <div className="print-talent" data-print-alert-error={sourceFailed || sourceApplicant ? "" : undefined}>
           <TalentTypesSection jobId={id} applicantId={decodedAppId} printMode />
         </div>
       </div>
