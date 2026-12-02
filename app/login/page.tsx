@@ -118,6 +118,7 @@ function LoginInner() {
         <style>{`
           html:has(.stepi-login) { scrollbar-gutter: auto }
           .stepi-login .input:focus { box-shadow: 0 0 0 1px var(--p-700) }
+          .stepi-login .input, .stepi-login .btn-primary { font-size: 17px }
         `}</style>
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${loginBg.src})` }} />
       </div>
@@ -145,9 +146,9 @@ function LoginInner() {
         </div>
 
         <section className="w-full max-w-[420px] break-keep self-center rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
-          <h1 className="mb-1 text-[13px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
-          <h2 className="text-[22px] font-bold text-[var(--ink)]">로그인</h2>
-          <p className="mt-2 mb-7 whitespace-pre-line text-[14px] leading-[1.7] text-[var(--ink-muted)]">
+          <h1 className="mb-1 text-[15px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
+          <h2 className="text-[26px] font-bold text-[var(--ink)]">로그인</h2>
+          <p className="mt-2 mb-7 whitespace-pre-line text-[16px] leading-[1.7] text-[var(--ink-muted)]">
             {changing
               ? `${reason === "expired"
                   ? "비밀번호를 변경한 지 90일이 지났습니다."
@@ -166,18 +167,18 @@ function LoginInner() {
               <div className="space-y-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 SVG 데이터 주소 */}
                 <img src={enroll.qr} alt="OTP 등록 QR" width={168} height={168} className="mx-auto block rounded-lg border border-[var(--line)] bg-white" />
-                <div className="text-[13px] text-[var(--ink-muted)]">
+                <div className="text-[15px] text-[var(--ink-muted)]">
                   QR 을 찍을 수 없으면 이 키를 앱에 직접 넣어 주십시오.
-                  <div className="mt-1 font-mono text-[14px] text-[var(--ink)] break-all select-all">
+                  <div className="mt-1 font-mono text-[16px] text-[var(--ink)] select-all">
                     {enroll.secret.match(/.{1,4}/g)?.join(" ")}
                   </div>
                 </div>
-                <p className="text-[13px] text-[var(--ink-muted)]">OTP 앱의 클라우드 백업은 끄고 쓰십시오.</p>
+                <p className="text-[15px] text-[var(--ink-muted)]">OTP 앱의 클라우드 백업은 끄고 쓰십시오.</p>
               </div>
             )}
             {accountLogin && !step && (
               <label className="block">
-                <span className="block text-[13px] text-[var(--ink-muted)] mb-2">아이디</span>
+                <span className="block text-[15px] text-[var(--ink-muted)] mb-2">아이디</span>
                 <input
                   className="input"
                   placeholder="아이디 입력"
@@ -191,7 +192,7 @@ function LoginInner() {
               </label>
             )}
             <label className="block">
-              <span className="block text-[13px] text-[var(--ink-muted)] mb-2">
+              <span className="block text-[15px] text-[var(--ink-muted)] mb-2">
                 {changing ? "새 비밀번호" : coding ? "인증 코드" : "비밀번호"}
               </span>
               <input
@@ -211,7 +212,7 @@ function LoginInner() {
             </label>
             {changing && (
               <label className="block">
-                <span className="block text-[13px] text-[var(--ink-muted)] mb-2">새 비밀번호 확인</span>
+                <span className="block text-[15px] text-[var(--ink-muted)] mb-2">새 비밀번호 확인</span>
                 <input
                   type="password"
                   className="input"
@@ -225,13 +226,13 @@ function LoginInner() {
             )}
 
             {/* 안내가 떠도 창 크기가 바뀌지 않게 세 줄 자리를 늘 비워 둠 */}
-            <div className="min-h-[72px]">
+            <div className="min-h-[82px]">
               {timed && deadline !== null && (
-                <p className="text-[13px] text-[var(--ink-muted)] tabular-nums">
+                <p className="text-[15px] text-[var(--ink-muted)] tabular-nums">
                   남은 시간 {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
                 </p>
               )}
-              {err && <p role="alert" className="whitespace-pre-line text-[14px] leading-[1.7] text-[var(--bad)]">{err}</p>}
+              {err && <p role="alert" className="whitespace-pre-line text-[16px] leading-[1.7] text-[var(--bad)]">{err}</p>}
             </div>
 
             <button
@@ -243,7 +244,7 @@ function LoginInner() {
             </button>
           </form>
 
-          <p className="mt-7 border-t border-[var(--line)] pt-5 text-[12.5px] leading-[1.7] text-[var(--ink-muted)]">
+          <p className="mt-7 border-t border-[var(--line)] pt-5 text-[14px] leading-[1.7] text-[var(--ink-muted)]">
             본 시스템은 채용 의사결정의 보조 지표로 사용되며,
             <br />
             최종 판단은 면접관이 합니다.
