@@ -91,6 +91,8 @@ export default async function ApplicantDetailPage({
     return fbMap.has(k) ? (fbMap.get(k) as boolean) : null;
   };
 
+  // AI 검출을 끈 서버는 결과에 ai_detection 을 싣지 않음. 그때는 칸·카드·버튼을 그리지 않음
+  const aiOn = applicant.ai_detection !== undefined;
   const aiUsageHead = aiUsageHeadline(applicant.ai_detection);
   const fitVals = Object.values(applicant.scores?.job_fit ?? {});
   // LLM 채점은 1-10 scale 로 들어오지만 UI 는 /100 로 표시 (직군적합도 v2 와 통일)
@@ -157,13 +159,15 @@ export default async function ApplicantDetailPage({
             ) : (
               <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit="/ 100" accent />
             )}
-            <HeaderStat
-              label="AI 사용 의심도"
-              value={aiUsageHead.value}
-              unit={aiUsageHead.unit}
-              sub={aiUsageHead.sub}
-              muted
-            />
+            {aiOn && (
+              <HeaderStat
+                label="AI 사용 의심도"
+                value={aiUsageHead.value}
+                unit={aiUsageHead.unit}
+                sub={aiUsageHead.sub}
+                muted
+              />
+            )}
             <HeaderStat label="상위 부서" text {...deptStat} />
             {papersFailed ? (
               <HeaderStat label="학술지 게재" value="불러오지 못하였습니다" muted />
@@ -344,13 +348,15 @@ export default async function ApplicantDetailPage({
                     「자기소개서 핵심」 바로 위에 둠. 이건 자소서를 얼마나 믿고 읽을지
                     알려주는 정보라 대상보다 먼저 와야 함. 문항별 점수를 먼저 보고
                     바로 아래에서 그 문항 내용을 확인하는 동선이 이어짐 */}
-                <Card
-                  title="AI 사용 의심도 근거"
-                  desc="자기소개서의 문체 비율(문장 길이, 문장부호, 띄어쓰기 등)을 비교한 점수입니다. AI 사용 비율이나 작성 확률이 아닙니다."
-                  action={<AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} />}
-                >
-                  <AiUsageSection detection={applicant.ai_detection} />
-                </Card>
+                {aiOn && (
+                  <Card
+                    title="AI 사용 의심도 근거"
+                    desc="자기소개서의 문체 비율(문장 길이, 문장부호, 띄어쓰기 등)을 비교한 점수입니다. AI 사용 비율이나 작성 확률이 아닙니다."
+                    action={<AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} />}
+                  >
+                    <AiUsageSection detection={applicant.ai_detection} />
+                  </Card>
+                )}
 
                 {/* 자기소개서 핵심: 문항별로 묶어 정리 */}
                 {applicant.summary?.by_question && applicant.summary.by_question.length > 0 && (

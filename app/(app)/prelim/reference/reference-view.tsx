@@ -958,7 +958,7 @@ function ReviewerGroups({
       if (!all.length) return [];
       const first = all[0];
       const jobList = splitJobs(first.job_group);
-      if (jobs.length && !jobList.some((j) => jobs.includes(j))) return [];
+      if (jobs.length && jobList.length && !jobList.some((j) => jobs.includes(j))) return [];
       const members = all.filter((r) => matches(r, query));
       if (query && !members.length) return [];
       return [{ key, first, jobList, members }];

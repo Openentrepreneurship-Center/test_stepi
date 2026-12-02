@@ -14,7 +14,9 @@ export async function proxy(req: NextRequest) {
   if (!ok) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", pathname);
+    // 돌아갈 화면은 ? 뒤까지 담음. /api/ 는 화면이 아니라 next 없이 기본 화면으로 보냄
+    url.search = "";
+    if (!pathname.startsWith("/api/")) url.searchParams.set("next", pathname + req.nextUrl.search);
     return NextResponse.redirect(url);
   }
   return NextResponse.next();

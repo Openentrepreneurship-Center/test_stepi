@@ -59,7 +59,9 @@ export default function Sidebar() {
   //   /jobs/new      -> 새 분석 만들기이므로 제외
   const jobMatch = pathname.match(/^\/jobs\/([^/]+)/);
   const jobId = jobMatch && jobMatch[1] !== "new" ? jobMatch[1] : null;
-  const [talentOpen, setTalentOpen] = useState(false);
+  // 연 분석 번호를 기억해, 다른 화면으로 옮기면 창을 닫음(다음 분석에서 저절로 뜨지 않게)
+  const [talentOpenFor, setTalentOpenFor] = useState<string | null>(null);
+  if (talentOpenFor && talentOpenFor !== jobId) setTalentOpenFor(null);
   const { sets: talentSets, status: talentStatus, isDefault: talentIsDefault } = useTalentSets(jobId ?? "");
 
   useEffect(() => {
@@ -321,7 +323,7 @@ export default function Sidebar() {
                 이때 화면에 보이는 건 서버값이 아니라 기본 세트인데, 그대로 저장하면
                 서버에 있던 진짜 값을 덮어씀. 실패했을 때도 같은 이유로 막음 */}
             <button
-              onClick={() => setTalentOpen(true)}
+              onClick={() => setTalentOpenFor(jobId)}
               disabled={talentStatus !== "ready"}
               title={
                 talentStatus === "loading"
@@ -371,11 +373,11 @@ export default function Sidebar() {
       </nav>
 
       {/* 팝업: 열림 상태는 사이드바가 들고 있음 */}
-      {jobId && talentOpen && (
+      {jobId && talentOpenFor === jobId && (
         <TalentSelectModal
           jobId={jobId}
           current={talentSets}
-          onClose={() => setTalentOpen(false)}
+          onClose={() => setTalentOpenFor(null)}
         />
       )}
 
