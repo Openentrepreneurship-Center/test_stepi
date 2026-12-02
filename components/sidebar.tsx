@@ -18,13 +18,14 @@ import {
   LogOut,
   Menu,
   Users,
+  BellRing,
   type LucideIcon,
 } from "lucide-react";
 import StepiLogo from "./stepi-logo";
 import TalentSelectModal from "./talent-select-modal";
 import { Bar } from "./page-skeleton";
 import { useTalentSets, retryTalentSets, MAX_TALENT_SETS } from "@/lib/talent-selection";
-import { clearApiToken } from "@/lib/api";
+import { apiFetch, clearApiToken } from "@/lib/api";
 
 const STORAGE_KEY = "stepi-sidebar-collapsed";
 
@@ -163,9 +164,34 @@ export default function Sidebar() {
       .catch(() => {});
   }, []);
 
+  // 확인 안 된 경보 건수는 1분마다, 경보 화면에서 확인하면 바로 다시 읽음(ALERT-001)
+  const [alertCount, setAlertCount] = useState(0);
+  useEffect(() => {
+    if (!account) return;
+    const load = () =>
+      apiFetch("/alerts?unacked=true&limit=1")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { unacked?: number } | null) => j && setAlertCount(j.unacked ?? 0))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    window.addEventListener("stepi-alerts", load);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("stepi-alerts", load);
+    };
+  }, [account]);
+  const badge = (href: string) =>
+    href === "/alerts" && alertCount > 0 ? (
+      <span className="ml-auto min-w-[20px] px-1.5 rounded-full bg-[var(--bad)] text-white text-[12px] font-semibold text-center tabular-nums">
+        {alertCount}
+      </span>
+    ) : null;
+
   const utility: NavLeaf[] = [
     { href: "/settings", label: "표시 설정", icon: Settings, match: (p) => p.startsWith("/settings") },
     ...(account ? [{ href: "/accounts", label: "계정 관리", icon: Users, match: (p: string) => p.startsWith("/accounts") }] : []),
+    ...(account ? [{ href: "/alerts", label: "경보", icon: BellRing, match: (p: string) => p.startsWith("/alerts") }] : []),
   ];
 
   const logout = async () => {
@@ -247,14 +273,19 @@ export default function Sidebar() {
               <Link
                 key={href}
                 href={href}
-                title={label}
-                className={`flex items-center justify-center w-10 h-10 rounded-md transition ${
+                title={href === "/alerts" && alertCount > 0 ? `${label} ${alertCount}건` : label}
+                className={`relative flex items-center justify-center w-10 h-10 rounded-md transition ${
                   active
                     ? "text-[var(--ink)] bg-[var(--bg-2)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--bg-2)]"
                 }`}
               >
                 <Icon size={19} strokeWidth={1.8} />
+                {href === "/alerts" && alertCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 min-w-[16px] px-1 rounded-full bg-[var(--bad)] text-white text-[10.5px] font-semibold text-center tabular-nums">
+                    {alertCount}
+                  </span>
+                )}
               </Link>
             );
           })
@@ -408,6 +439,7 @@ export default function Sidebar() {
                   >
                     <Icon size={15} strokeWidth={1.8} />
                     {label}
+                    {badge(href)}
                   </Link>
                 );
               })}
