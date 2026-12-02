@@ -88,7 +88,7 @@ function countFailure(rule: ReturnType<typeof loginRule>, addr: string, now: num
   failures.set(addr, rec);
   if (count >= rule.limit) return tooMany(rule.lock, addr, rule.limit);
   return NextResponse.json(
-    { error: `${message}\n${rule.limit}회 이상 실패 시 ${Math.ceil(rule.lock / 60)}분간 로그인이 제한됩니다. (남은 횟수 ${rule.limit - count}회)` },
+    { error: `${message}\n${rule.limit}회 이상 실패 시 ${Math.ceil(rule.lock / 60)}분간 로그인이 제한됩니다.\n(남은 횟수 ${rule.limit - count}회)` },
     { status: 401 },
   );
 }
