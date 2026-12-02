@@ -24,7 +24,7 @@ async function apiToken(minLeft = 60): Promise<string | null> {
   browserTokenReq ??= fetch("/api/api-token", { method: "POST", cache: "no-store" })
     .then(async (res) => {
       if (res.status === 401 || res.redirected) {
-        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         throw new Error("로그인이 필요합니다.");
       }
       if (!res.ok) throw new Error("접속 확인에 실패하였습니다. 잠시 후 다시 시도해 주십시오.");

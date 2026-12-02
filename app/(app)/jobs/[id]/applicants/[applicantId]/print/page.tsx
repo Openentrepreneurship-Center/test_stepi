@@ -202,13 +202,15 @@ export default async function ApplicantPrintPage({
             ) : (
               <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit="/ 100" accent />
             )}
-            <HeaderStat
-              label="AI 사용 의심도"
-              value={aiUsageHead.value}
-              unit={aiUsageHead.unit}
-              sub={aiUsageHead.sub}
-              muted
-            />
+            {applicant.ai_detection !== undefined && (
+              <HeaderStat
+                label="AI 사용 의심도"
+                value={aiUsageHead.value}
+                unit={aiUsageHead.unit}
+                sub={aiUsageHead.sub}
+                muted
+              />
+            )}
             <HeaderStat label="상위 부서" text {...deptStat} />
             {papersFailed ? (
               <HeaderStat label="학술지 게재" value="불러오지 못하였습니다" muted />

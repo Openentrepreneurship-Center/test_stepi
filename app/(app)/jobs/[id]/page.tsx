@@ -67,6 +67,7 @@ export default async function JobDetailPage({
             {isNotFound(statusRes) ? id : `잠시 후 새로고침해 주십시오. 분석 번호: ${id}`}
           </p>
         </div>
+        {!isNotFound(statusRes) && <JobAutoRefresh />}
       </div>
     );
   }
