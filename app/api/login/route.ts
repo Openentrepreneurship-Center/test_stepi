@@ -47,7 +47,7 @@ function tooMany(seconds: number, addr: string, limit: number) {
   const until = new Date(Math.ceil((Date.now() / 1000 + seconds) / 60) * 60_000)
     .toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
   return NextResponse.json(
-    { error: `비밀번호 ${limit}회 오류로 로그인이 제한되었습니다.\n${until} 이후 다시 시도하십시오.` },
+    { error: `비밀번호 ${limit}회 오류로 로그인이 제한되었습니다.\n${until} 이후 다시 시도해 주십시오.` },
     { status: 429, headers: { "Retry-After": String(seconds) } },
   );
 }
@@ -241,7 +241,7 @@ async function accountPost(
     // 틀린 코드는 같은 단계에서 다시 넣음. 표가 없거나 5분이 지났으면 처음부터
     if (why && !why.startsWith("로그인이 필요합니다")) return NextResponse.json({ error: why }, { status: 401 });
     const error = path === "/auth/password"
-      ? "입력 시간이 초과되어 비밀번호가 변경되지 않았습니다.\n다시 로그인하십시오."
+      ? "입력 시간이 초과되어 비밀번호가 변경되지 않았습니다.\n다시 로그인해 주십시오."
       : "로그인이 필요합니다.";
     const res = NextResponse.json({ error, restart: true }, { status: 401 });
     res.cookies.delete({ name: PENDING_COOKIE, path: "/api/login" });

@@ -27,7 +27,7 @@ export default function AccountsPage() {
     const r = await apiFetch("/accounts").catch(() => null);
     if (r?.ok) return setList((await r.json()) as Account[]);
     const d = r && (await r.json().catch(() => ({}))).detail;
-    setErr(typeof d === "string" ? d : r ? "목록을 불러오지 못했습니다." : "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주십시오.");
+    setErr(typeof d === "string" ? d : r ? "목록을 불러오지 못하였습니다." : "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주십시오.");
   }, []);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export default function AccountsPage() {
       });
       if (!r.ok) {
         const d = (await r.json().catch(() => ({}))).detail;
-        setErr(typeof d === "string" ? d : "요청을 처리하지 못했습니다.");
+        setErr(typeof d === "string" ? d : "요청을 처리하지 못하였습니다.");
         return false;
       }
       await load();
