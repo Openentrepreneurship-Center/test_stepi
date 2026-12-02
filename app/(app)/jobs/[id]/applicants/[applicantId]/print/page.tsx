@@ -111,7 +111,7 @@ export default async function ApplicantPrintPage({
   const fitVals = Object.values(applicant.scores?.job_fit ?? {});
   const fitAvg100 =
     fitVals.length > 0 ? (fitVals.reduce((s, v) => s + v.score, 0) / fitVals.length) * 10 : null;
-  const coreData = Object.entries(applicant.scores?.core_similarity ?? {}).map(([axis, value]) => ({
+  const coreData = Object.entries(applicant.scores?.core_similarity ?? {}).filter(([, value]) => value != null).map(([axis, value]) => ({
     axis,
     value: Number(value),
   }));
@@ -351,7 +351,8 @@ export default async function ApplicantPrintPage({
                 rows.forEach((q) => {
                   let g = map.get(q.question_id);
                   if (!g) {
-                    g = { qid: q.question_id, qNum: order.length + 1, question: q.question, items: [] };
+                    const n = Number(/^essay_(\d+)$/.exec(q.question_id)?.[1]);
+                    g = { qid: q.question_id, qNum: n || order.length + 1, question: q.question, items: [] };
                     map.set(q.question_id, g);
                     order.push(g);
                   }

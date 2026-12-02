@@ -100,7 +100,7 @@ export default async function ApplicantDetailPage({
     fitVals.length > 0
       ? (fitVals.reduce((s, v) => s + v.score, 0) / fitVals.length) * 10
       : null;
-  const coreData = Object.entries(applicant.scores?.core_similarity ?? {}).map(([axis, value]) => ({
+  const coreData = Object.entries(applicant.scores?.core_similarity ?? {}).filter(([, value]) => value != null).map(([axis, value]) => ({
     axis,
     value: Number(value),
   }));
