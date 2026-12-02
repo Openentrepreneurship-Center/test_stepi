@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import StepiLogo from "@/components/stepi-logo";
 import loginBg from "@/public/login-bg.jpg";
@@ -42,6 +42,32 @@ function LoginInner() {
 
   // 비밀번호 바꾸기·OTP 등록 단계의 남은 시간. 다 되면 처음 로그인으로 돌림
   const timed = changing || step === "enroll";
+
+  // 안내 자리는 내용만큼 펼치고, 화면 아래에 여유가 있으면 늘어난 만큼 창 아래 여백을 빼서 창 윗변이 움직이지 않게 함
+  const cardRef = useRef<HTMLElement>(null);
+  const msgRef = useRef<HTMLDivElement>(null);
+  const showMsg = (timed && deadline !== null) || !!err;
+  useLayoutEffect(() => {
+    const box = msgRef.current;
+    const card = cardRef.current;
+    const inner = box?.firstElementChild as HTMLElement | null;
+    const row = card?.parentElement;
+    if (!box || !card || !inner || !row) return;
+    const fit = () => {
+      const h = inner.offsetHeight;
+      const base = card.offsetHeight - box.offsetHeight;
+      box.style.height = `${h}px`;
+      card.style.marginBottom = `${-Math.min(h, Math.max(0, window.innerHeight - row.offsetTop - base - h))}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(inner);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, []);
   useEffect(() => {
     if (!timed || deadline === null) return;
     const tick = () => {
@@ -145,7 +171,7 @@ function LoginInner() {
           </p>
         </div>
 
-        <section className="w-full max-w-[420px] break-keep self-center rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
+        <section ref={cardRef} className="w-full max-w-[420px] break-keep self-center transition-[margin] duration-200 motion-reduce:transition-none rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
           <h1 className="mb-1 text-[15px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
           <h2 className="text-[26px] font-bold text-[var(--ink)]">로그인</h2>
           <p className="mt-2 mb-7 whitespace-pre-line text-[16px] leading-[1.7] text-[var(--ink-muted)]">
@@ -225,14 +251,15 @@ function LoginInner() {
               </label>
             )}
 
-            {/* 안내가 떠도 창 크기가 바뀌지 않게 세 줄 자리를 늘 비워 둠 */}
-            <div className="min-h-[82px]">
-              {timed && deadline !== null && (
-                <p className="text-[15px] text-[var(--ink-muted)] tabular-nums">
-                  남은 시간 {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-                </p>
-              )}
-              {err && <p role="alert" className="whitespace-pre-line text-[16px] leading-[1.7] text-[var(--bad)]">{err}</p>}
+            <div ref={msgRef} className="mb-0 h-0 overflow-hidden transition-[height] duration-200 motion-reduce:transition-none">
+              <div className={showMsg ? "pb-5" : undefined}>
+                {timed && deadline !== null && (
+                  <p className="text-[15px] text-[var(--ink-muted)] tabular-nums">
+                    남은 시간 {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+                  </p>
+                )}
+                {err && <p role="alert" className="whitespace-pre-line text-[16px] leading-[1.7] text-[var(--bad)]">{err}</p>}
+              </div>
             </div>
 
             <button
