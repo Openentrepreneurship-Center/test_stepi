@@ -138,7 +138,10 @@ function LoginInner() {
             <i className="size-2 rounded-full bg-[var(--p-700)]" />
             <i className="size-2 rounded-full bg-[var(--p-700)]" />
           </span>
-          <p className="mt-5 text-[17px] text-[var(--p-600)]">AI 기반 직무적합성 분석 및 역량 진단 시스템</p>
+          {/* 로고의 영문 줄처럼 제목 폭에 맞춰 양끝 정렬 */}
+          <p className="mt-[18px] w-0 min-w-full text-[10.5px] font-bold text-[var(--p-600)] [text-align-last:justify] xl:text-[12px] xl:tracking-[0.03em]">
+            AI-BASED JOB FIT ANALYSIS AND COMPETENCY ASSESSMENT SYSTEM
+          </p>
         </div>
 
         <section className="w-full max-w-[420px] break-keep self-center rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
