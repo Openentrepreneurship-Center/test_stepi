@@ -214,12 +214,21 @@ export function AttachResume({ ticket, data }: { ticket: string; data: PrelimRes
   }, [ticket]);
   const received = data.attach_received ?? 0;
   const pct = data.attach_size ? Math.floor((received / data.attach_size) * 100) : 0;
+  // 다시 읽을 때 서버가 받은 크기가 늘면 다른 창이 올리는 중. 멈춘 것으로 보여 이어 올리기를 누르면 그 창과 부딪힘
+  // still: 늘어난 뒤 그대로였던 횟수(늘어난 적 없으면 null). 조각 사이에 잠깐 그대로여도 6번(약 30초)까지는 올리는 중으로 봄
+  const mine = useAttachUpload(ticket);
+  const [seen, setSeen] = useState<{ data: PrelimResult; still: number | null }>({ data, still: null });
+  if (seen.data !== data) {
+    const grew = received > (seen.data.attach_received ?? 0);
+    setSeen({ data, still: grew ? 0 : seen.still === null ? null : seen.still + 1 });
+  }
   const use = (f: File, h?: ZipHandle) => {
     if (f.name !== data.attach_name || f.size !== data.attach_size) return setOther({ f, h });
     setOther(null);
     if (h) void rememberZip(ticket, h);
     startAttachUpload(ticket, f, received, data.attach_id);
   };
+  if (seen.still !== null && seen.still < 6 && !mine?.error) return <div>다른 창에서 첨부 실적 zip 파일을 업로드하고 있습니다({pct}% 받음).</div>;
   return (
     <div className="grid gap-2">
       <div>
@@ -269,6 +278,8 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
   const current = viewing ? attach.find((a) => a.id === viewing.id) : null;
   const status = data.attach_status;
   const up = useAttachUpload(ticket);
+  // 열지 못했거나 일부만 확인한 파일. '경로 (이유)' 글
+  const unread = (status === "done" && (data.view as { attach_unreadable?: string[] }).attach_unreadable) || [];
 
   // 사유는 입력 즉시 화면에 반영하고, 입력이 멈추거나 칸을 벗어나면 저장함
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -436,6 +447,33 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
           가림 처리·다중 성명 나열·동명이인·이미지 텍스트 미검출은 위배로 판단하지 않습니다.
         </span>
       </div>
+
+      {unread.length > 0 && (
+        <Fold title="확인하지 못한 파일" hint={`${unread.length}건 · 성명 검출 여부를 원본에서 직접 확인해 주십시오`} open>
+          <div className="tblwrap">
+            <table className="dtable">
+              <thead>
+                <tr>
+                  <th>파일</th>
+                  <th style={{ width: 420 }}>사유</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unread.map((u, n) => {
+                  const i = u.endsWith(")") ? u.lastIndexOf(" (") : -1;
+                  const why = i < 0 ? "" : u.slice(i + 2, -1);
+                  return (
+                    <tr key={n}>
+                      <td style={{ wordBreak: "break-all" }}>{i < 0 ? u : u.slice(0, i)}</td>
+                      <td>{hasHangul(why) ? why : "열지 못함"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
+      )}
 
       <div className="panel">
         <header>

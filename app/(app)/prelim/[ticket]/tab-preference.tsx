@@ -32,7 +32,10 @@ export function PrefCats({ row }: { row: PrelimPrefRow }) {
 
 export type PrefOpen = { file: PrelimPrefFile; folder: string; row: PrelimPrefRow };
 
-export function PrefFiles({ row, onOpen }: { row: PrelimPrefRow; onOpen: (o: PrefOpen) => void }) {
+/** attach: 첨부 상태. 첨부를 안 올렸거나 검사가 실패했으면 증빙을 안 낸 것과 구분해 보임 */
+export function PrefFiles({ row, onOpen, attach }: { row: PrelimPrefRow; onOpen: (o: PrefOpen) => void; attach?: string }) {
+  if (!row.folders.length && attach === "none") return <span>첨부 실적 zip 파일을 업로드하지 않았습니다.</span>;
+  if (!row.folders.length && attach === "failed") return <span>첨부 실적 검사에 실패하였습니다.</span>;
   if (!row.folders.length) return <span className="font-semibold text-[var(--red-text)]">증빙 없음</span>;
   return (
     <div className="grid gap-2">
@@ -200,7 +203,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                       <PrefCats row={r} />
                     </td>
                     <td>
-                      <PrefFiles row={r} onOpen={setOpen} />
+                      <PrefFiles row={r} onOpen={setOpen} attach={status} />
                     </td>
                     <td>
                       <PrefText value={r.verdict?.value} />
@@ -251,7 +254,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                     <div className="vhead">
                       <b>증빙 파일</b>
                     </div>
-                    <PrefFiles row={r} onOpen={setOpen} />
+                    <PrefFiles row={r} onOpen={setOpen} attach={status} />
                   </div>
                   <div className="vblock jcell">
                     <div className="jbtns">
