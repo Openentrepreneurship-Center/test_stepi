@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2, Send } from "lucide-react";
-import { api, failText, type AskCitation } from "@/lib/api";
+import { api, ApiError, failText, type AskCitation } from "@/lib/api";
 
 // 결과 조회 간격(ms). 답 제한 시간은 서버(ASK_TIMEOUT_SECONDS)가 정함
 const POLL_MS = 2000;
@@ -47,8 +47,12 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
       const { task_id } = await api.ask(jobId, applicantId, question, history);
       while (alive.current) {
         await new Promise((r) => setTimeout(r, POLL_MS));
-        const res = await api.askResult(jobId, applicantId, task_id);
-        if (res.status === "done") {
+        // 망 오류·502·504 는 다음 조회 때 다시 하고 그 밖 실패는 끝냄(제한 시간은 서버 503 이 정함)
+        const res = await api.askResult(jobId, applicantId, task_id).catch((e) => {
+          if (e instanceof ApiError && e.status !== 502 && e.status !== 504) throw e;
+          return null;
+        });
+        if (res?.status === "done") {
           update(i, { answer: res.answer, citations: res.citations });
           break;
         }
