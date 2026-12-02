@@ -4,18 +4,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, RefreshCcw } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { failReason, api, type TuringMetricsResponse, type TuringPeriod, type TuringRiskResponse } from "@/lib/api";
-import Overview from "./overview";
+import Overview, { AllMetrics, RiskList, RISK_LIMIT } from "./overview";
 import JobHistory from "./job-history";
 
 // 기간 전체를 다시 세므로(90일 약 1초) 예전 10초보다 길게 둠
 const REFRESH_MS = 60000;
 
-type Tab = "overview" | "history";
+type Tab = "overview" | "metrics" | "risks" | "history";
 type Slot<T> = { data: T | null; error: string | null; at: Date | null };
 const EMPTY_SLOT = { data: null, error: null, at: null };
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "개요" },
+  { key: "metrics", label: "전체 지표" },
+  { key: "risks", label: "검수 권장" },
   { key: "history", label: "평가 내역" },
 ];
 const PERIODS: { key: TuringPeriod; label: string }[] = [
@@ -29,6 +31,8 @@ const clock = (d: Date) => d.toLocaleTimeString("ko-KR", { hour: "2-digit", minu
 export default function TuringMonitor({ initialTab, initialPeriod }: { initialTab: Tab; initialPeriod: TuringPeriod }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [period, setPeriod] = useState<TuringPeriod>(initialPeriod);
+  // 추이 그래프 지표. 전체 지표에서 줄을 누르면 바꾸고 개요로 감
+  const [metric, setMetric] = useState("G08");
   // 두 요청을 따로 들고 있어야 한쪽만 실패해도 다른 쪽 결과를 정상처럼 섞어 보이지 않음
   const [m, setM] = useState<Slot<TuringMetricsResponse>>(EMPTY_SLOT);
   const [r, setR] = useState<Slot<TuringRiskResponse>>(EMPTY_SLOT);
@@ -39,7 +43,7 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
     const mine = ++seq.current;
     const [metricsRes, risksRes] = await Promise.allSettled([
       api.getTuringMetrics(period),
-      api.getTuringRisks(period, 8),
+      api.getTuringRisks(period, RISK_LIMIT),
     ]);
     if (mine !== seq.current) return;
     const at = new Date();
@@ -155,11 +159,22 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
         </div>
       )}
 
-      {tab === "overview" ? (
-        <Overview data={data} state={state} risks={risks} risksError={r.error} />
-      ) : (
-        <JobHistory data={data} state={state} />
+      {tab === "overview" && (
+        <Overview data={data} state={state} risks={risks} risksError={r.error} onMore={() => pickTab("risks")} metric={metric} setMetric={setMetric} />
       )}
+      {tab === "metrics" && (
+        <AllMetrics
+          data={data}
+          state={state}
+          onPick={(id) => {
+            setMetric(id);
+            pickTab("overview");
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
+      {tab === "risks" && <RiskList risks={risks} risksError={r.error} />}
+      {tab === "history" && <JobHistory data={data} state={state} />}
     </div>
   );
 }
