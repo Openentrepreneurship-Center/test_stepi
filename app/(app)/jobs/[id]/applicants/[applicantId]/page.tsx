@@ -128,7 +128,7 @@ export default async function ApplicantDetailPage({
 
 
   return (
-    <div className="px-6 lg:px-10 py-8 max-w-[1480px] mx-auto fade-up">
+    <div className="px-6 lg:px-10 pt-8 pb-28 max-w-[1480px] mx-auto fade-up">
       <div className="flex items-center justify-between gap-4 mb-5">
         <Link
           href={`/jobs/${id}`}
@@ -140,7 +140,7 @@ export default async function ApplicantDetailPage({
       </div>
 
       {/* --- Highlights 헤더 카드 (Salesforce record highlights: 식별정보 + 핵심 지표 상시 노출) --- */}
-      <header className="panel">
+      <header className="panel" data-ask="profile">
         <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 mb-2.5">
@@ -195,6 +195,7 @@ export default async function ApplicantDetailPage({
                 {/* 종합 요약 */}
                 <Card
                   title="종합 요약"
+                  ask="summary"
                   action={
                     <>
                       <RegenerateSummaryButton jobId={id} applicantId={decodedAppId} />
@@ -304,6 +305,7 @@ export default async function ApplicantDetailPage({
                       {Object.entries(applicant.scores?.job_fit ?? {}).map(([axis, v], idx) => (
                         <div
                           key={axis}
+                          data-ask={`job_fit:${axis}`}
                           className={`grid grid-cols-12 lg:grid-cols-[minmax(6rem,2fr)_minmax(3.5rem,1fr)_minmax(0,8fr)_auto] gap-x-6 gap-y-2 py-4 items-baseline ${idx > 0 ? "border-t border-[var(--line)]" : ""}`}
                         >
                           <div className="col-span-6 lg:col-span-1 serif text-[18px]">{axis}</div>
@@ -332,6 +334,7 @@ export default async function ApplicantDetailPage({
                 {/* 직군 적합도 */}
                 <Card
                   title="직군 적합도"
+                  ask="dept_fit"
                   action={
                     <FeedbackButtons
                       jobId={id}
@@ -361,7 +364,7 @@ export default async function ApplicantDetailPage({
 
                 {/* 자기소개서 핵심: 문항별로 묶어 정리 */}
                 {applicant.summary?.by_question && applicant.summary.by_question.length > 0 && (
-                  <Card title="자기소개서 핵심">
+                  <Card title="자기소개서 핵심" ask="summary">
                     <div className="space-y-7">
                       {(() => {
                         const rows = applicant.summary.by_question;
@@ -436,7 +439,7 @@ export default async function ApplicantDetailPage({
                 {/* 추천 면접 질문: 표시 설정에 따라 토글 (메인 컬럼 하단) */}
                 {applicant.interview_questions && applicant.interview_questions.length > 0 && (
                   <InterviewQuestionsToggle>
-                    <Card title="추천 면접 질문">
+                    <Card title="추천 면접 질문" ask="interview">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
                         {applicant.interview_questions.map((q, idx) => (
                           <article
@@ -499,7 +502,7 @@ export default async function ApplicantDetailPage({
           }
           talentContent={
             // 자기소개서 탭처럼 카드를 나란히 쌓음. 카드는 TalentTypesSection 안에 있음
-            <div className="mt-6">
+            <div className="mt-6" data-ask="talent">
               <TalentTypesSection jobId={id} applicantId={decodedAppId} />
             </div>
           }
@@ -517,6 +520,7 @@ function Card({
   desc,
   action,
   className,
+  ask,
   children,
 }: {
   title: string;
@@ -525,10 +529,12 @@ function Card({
   desc?: string;
   action?: React.ReactNode;
   className?: string;
+  /** 분석 결과 질문 근거가 찾아오는 칸 이름(ask-panel.tsx) */
+  ask?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className={`panel ${className ?? ""}`}>
+    <section className={`panel ${className ?? ""}`} data-ask={ask}>
       <div className="flex items-start justify-between gap-4 pb-3.5 mb-4 border-b border-[var(--line)]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">

@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Loader2, Send } from "lucide-react";
+import { AlertTriangle, Crosshair, MessageCircle, Send, X } from "lucide-react";
 import { api, ApiError, failText, type AskCitation } from "@/lib/api";
 
 // 결과 조회 간격(ms). 답 제한 시간은 서버(ASK_TIMEOUT_SECONDS)가 정함
 const POLL_MS = 2000;
+// 추천 질문(임시값, CHAT-001 FR-011)
+const SUGGESTIONS = ["직무 적합도가 가장 낮은 축의 근거는?", "면접에서 더 확인할 점은?", "인재상 O 판정 근거는?"];
 
 const SECTION_NAMES: Record<string, string> = {
   profile: "기본 정보",
@@ -16,27 +18,66 @@ const SECTION_NAMES: Record<string, string> = {
 };
 const sectionName = (s: string) =>
   s.startsWith("job_fit:") ? `직무 적합도 ${s.slice(8)}` : (SECTION_NAMES[s] ?? s);
+const norm = (s: string | null) => (s ?? "").replace(/\s+/g, " ").trim();
+
+/** 근거가 있는 상세 화면 칸(data-ask)으로 탭을 옮기고 스크롤해 강조함. 같은 칸이 여럿이면 인용 문장이 든 칸.
+ *  칸이 화면에 없으면(표시 설정으로 숨긴 면접 질문 등) missing 을 부름 */
+function showSource(c: AskCitation, missing: () => void) {
+  // 기본 정보(머리 카드)는 탭 밖이라 탭을 옮기지 않음
+  if (c.section !== "profile")
+    window.dispatchEvent(new CustomEvent("detail-tab", { detail: c.section === "talent" ? "talent" : "essay" }));
+  const quote = norm(c.text);
+  let tries = 0;
+  const go = () => {
+    const els = [...document.querySelectorAll<HTMLElement>(`[data-ask="${CSS.escape(c.section)}"]`)];
+    const el = els.find((e) => norm(e.textContent).includes(quote)) ?? els[0];
+    // 탭을 옮긴 화면이 그려질 때까지 기다림(숨은 탭 안 칸은 offsetParent 가 없음)
+    if (!el?.offsetParent) {
+      if (++tries < 20) setTimeout(go, 50);
+      else missing();
+      return;
+    }
+    document.querySelectorAll(".ask-hit").forEach((e) => e.classList.remove("ask-hit"));
+    el.classList.add("ask-hit");
+    // 카드가 화면 아래쪽을 차지하므로 강조 칸을 위쪽(140px)에 둠
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 140, behavior: calm ? "auto" : "smooth" });
+  };
+  setTimeout(go, 0);
+}
 
 type Turn = { question: string; answer?: string; citations?: AskCitation[]; error?: string };
 
-/** 지원자 한 명의 분석 결과에 묻고 답 받기(CHAT-001). 대화는 이 화면 상태에만 있음 */
+/** 지원자 한 명의 분석 결과에 묻고 답 받기(CHAT-001). 오른쪽 아래 카드. 대화는 이 화면 상태에만 있음 */
 export default function AskPanel({ jobId, applicantId }: { jobId: string; applicantId: string }) {
+  const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
+  const [missing, setMissing] = useState<string[]>([]);
+  const fab = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
     };
   }, []);
+  useEffect(() => {
+    if (!open && opened.current) fab.current?.focus();
+    opened.current ||= open;
+  }, [open]);
+  useEffect(() => {
+    body.current?.scrollTo({ top: body.current.scrollHeight });
+  }, [turns, open]);
 
   const update = (i: number, patch: Partial<Turn>) =>
     alive.current && setTurns((prev) => prev.map((t, j) => (j === i ? { ...t, ...patch } : t)));
 
-  const submit = async () => {
-    const question = text.trim();
+  const submit = async (raw: string) => {
+    const question = raw.trim();
     if (busy || !question) return;
     const history = turns.flatMap((t) => (t.answer ? [{ question: t.question, answer: t.answer }] : []));
     const i = turns.length;
@@ -64,87 +105,165 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
     }
   };
 
+  if (!open)
+    return (
+      <button
+        ref={fab}
+        type="button"
+        data-print-hide
+        onClick={() => setOpen(true)}
+        className="fixed right-[28px] bottom-[28px] z-30 inline-flex items-center gap-[8px] h-[48px] px-[20px] rounded-full bg-[var(--primary)] text-white text-[15px] font-bold shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
+      >
+        <MessageCircle size={18} />
+        분석 결과 질문
+      </button>
+    );
+
   return (
-    <section className="panel mt-6">
-      <div className="pb-3.5 mb-4 border-b border-[var(--line)]">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="mark" />
-          <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">분석 결과 질문</h2>
+    <div
+      role="dialog"
+      aria-label="분석 결과 질문"
+      data-print-hide
+      onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && setOpen(false)}
+      className="fixed right-[28px] bottom-[28px] z-30 flex flex-col w-[420px] h-[620px] max-w-[calc(100vw-56px)] max-h-[calc(100vh-56px)] bg-[var(--paper)] border border-[var(--line-strong)] rounded-[10px] shadow-[0_12px_40px_rgba(27,26,64,0.28)] overflow-hidden"
+    >
+      <div className="shrink-0 flex items-start justify-between gap-3 px-[20px] pt-[16px] pb-[14px] border-b border-[var(--line)]">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <span className="mark" />
+            <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">분석 결과 질문</h2>
+          </div>
+          <p className="mt-1.5 text-[13.5px] text-[var(--ink-muted)] break-keep">
+            <b className="text-[var(--ink)] tabular-nums">{applicantId}</b>의 분석 결과에 있는 문장을 근거로 답합니다.
+          </p>
         </div>
-        <p className="mt-1.5 text-[17px] text-[var(--ink-muted)] leading-[1.6] break-keep">
-          이 지원자의 분석 결과에 대해 질문하면 결과에 있는 문장을 근거로 답합니다. 대화는 화면을 떠나면 저장되지 않습니다.
-        </p>
+        <button type="button" aria-label="닫기" onClick={() => setOpen(false)} className="mt-0.5 p-1 text-[var(--ink-muted)]">
+          <X size={18} />
+        </button>
       </div>
 
-      {turns.length > 0 && (
-        <div className="mb-5">
-          {turns.map((t, i) => (
-            <div key={i} className={`py-4 ${i > 0 ? "border-t border-[var(--line)]" : ""}`}>
-              <p className="text-[15.5px] leading-[1.75] text-[var(--ink)] font-bold whitespace-pre-wrap">{t.question}</p>
+      {/* 읽기 프로그램 알림 자리는 미리 있어야 읽힘 */}
+      <p className="sr-only" aria-live="polite">
+        {busy ? "답을 만드는 중입니다." : ""}
+      </p>
+      <div ref={body} className="flex-1 overflow-auto px-[20px] py-[18px]">
+        {turns.length === 0 ? (
+          <>
+            <p className="text-[15px] leading-[1.7] text-[var(--ink-muted)]">이 지원자의 분석 결과에 대해 물어보세요.</p>
+            <div className="mt-3.5 flex flex-col items-start gap-2">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => void submit(s)}
+                  className="px-[13px] py-[7px] rounded-full border border-[var(--line-strong)] text-[14px] text-left text-[var(--ink)] hover:border-[var(--ink)]"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          turns.map((t, i) => (
+            <div key={i} className={i > 0 ? "mt-4 pt-4 border-t border-[var(--line)]" : ""}>
+              <p className="text-[15.5px] leading-[1.7] text-[var(--ink)] font-bold whitespace-pre-wrap">{t.question}</p>
               {t.error ? (
                 <p role="alert" className="mt-2 flex items-start gap-1.5 text-[15px] leading-[1.7] text-[var(--bad)]">
                   <AlertTriangle size={16} className="mt-[4px] shrink-0" />
                   {t.error}
                 </p>
               ) : t.answer == null ? (
-                <p className="mt-2 inline-flex items-center gap-2 text-[15px] text-[var(--ink-muted)]" aria-live="polite">
-                  <Loader2 size={15} className="animate-spin" />
-                  답을 만드는 중입니다.
-                </p>
+                <div className="ask-skel" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </div>
               ) : (
                 <>
-                  <p className="mt-2 text-[15.5px] leading-[1.75] text-[var(--ink)] whitespace-pre-wrap">{t.answer}</p>
+                  <p className="mt-2 text-[15px] leading-[1.75] text-[var(--ink)] whitespace-pre-wrap">{t.answer}</p>
                   {!!t.citations?.length && (
-                    <ul className="mt-3 space-y-2.5">
-                      {t.citations.map((c, k) => (
-                        <li key={k} className="flex flex-wrap items-baseline gap-2">
-                          <span className="shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px]">
-                            {sectionName(c.section)}
-                          </span>
-                          {!c.in_result && (
-                            <span className="shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--bad)] text-[var(--bad)] text-[11px] font-bold">
-                              결과에 없음
+                    <ul className="mt-3 flex flex-col gap-2.5">
+                      {t.citations.map((c, k) => {
+                        const head = (
+                          <>
+                            <span className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--ink)]">
+                              {c.in_result && <Crosshair size={13} className="shrink-0" />}
+                              {sectionName(c.section)}
+                              <span className="font-normal text-[var(--ink-muted)] tabular-nums">{c.applicant_id}</span>
+                              {!c.in_result && (
+                                <span className="ml-0.5 px-2 py-px rounded-full border border-[var(--bad)] text-[var(--bad)] text-[11px]">
+                                  결과에 없음
+                                </span>
+                              )}
                             </span>
-                          )}
-                          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">{c.applicant_id}</span>
-                          <p className="basis-full text-[15px] leading-[1.7] text-[var(--ink-muted)]">{c.text}</p>
-                        </li>
-                      ))}
+                            <span className="block mt-1.5 text-[14px] leading-[1.65] text-[var(--ink-muted)]">{c.text}</span>
+                          </>
+                        );
+                        const cls = "block w-full text-left px-3 py-2.5 rounded-lg border border-[var(--line-strong)]";
+                        const key = `${i}-${k}`;
+                        return (
+                          <li key={k}>
+                            {c.in_result ? (
+                              <button
+                                type="button"
+                                onClick={() => showSource(c, () => setMissing((m) => [...m, key]))}
+                                className={`${cls} hover:border-[var(--ink)]`}
+                              >
+                                {head}
+                              </button>
+                            ) : (
+                              <div className={cls}>{head}</div>
+                            )}
+                            {missing.includes(key) && (
+                              <p role="status" className="mt-1 text-[12.5px] text-[var(--ink-muted)]">
+                                이 항목은 지금 화면에 표시되지 않습니다.
+                              </p>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </>
               )}
             </div>
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </div>
 
       <form
-        className="flex items-end gap-3"
+        className="shrink-0 px-[20px] pt-[14px] pb-[16px] border-t border-[var(--line)]"
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          void submit(text);
         }}
       >
-        <textarea
-          className="input flex-1"
-          rows={2}
-          value={text}
-          placeholder="예: 직무 적합도 근거를 알려줘"
-          aria-label="질문"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void submit();
-            }
-          }}
-        />
-        <button type="submit" disabled={busy || !text.trim()} className="btn-primary inline-flex items-center gap-2 shrink-0">
-          <Send size={14} />
-          질문하기
-        </button>
+        {/* 세 줄 높이 고정. 줄이 늘어도 첫 줄과 버튼은 제자리 */}
+        <div className="ask-row">
+          <textarea
+            autoFocus
+            value={text}
+            placeholder="예: 직무 적합도 근거를 알려줘"
+            aria-label="질문"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void submit(text);
+              }
+            }}
+          />
+          <button
+            type="submit"
+            aria-label="질문하기"
+            disabled={busy || !text.trim()}
+            className="btn-primary inline-flex items-center justify-center w-[36px] h-[36px] p-0! shrink-0"
+          >
+            <Send size={16} />
+          </button>
+        </div>
+        <p className="mt-2 text-[12.5px] text-[var(--ink-muted)]">대화는 화면을 떠나면 저장되지 않습니다.</p>
       </form>
-    </section>
+    </div>
   );
 }

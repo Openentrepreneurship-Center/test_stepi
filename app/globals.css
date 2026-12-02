@@ -302,7 +302,30 @@ html { scrollbar-gutter: stable; }
   to { opacity: 1; }
 }
 .fade-up { animation: fade-up 0.15s ease-out; }
+/* 분석 결과 질문(CHAT-001): 답 기다림 막대, 버튼을 품은 입력 상자, 근거 칸 강조 */
+.ask-skel { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ask-skel i {
+  display: block; height: 14px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--line) 0%, var(--line) 35%, var(--line-strong) 50%, var(--line) 65%, var(--line) 100%);
+  background-size: 300% 100%;
+  animation: ask-shimmer 1.4s linear infinite;
+}
+.ask-skel i:nth-child(2) { width: 88%; animation-delay: 0.15s; }
+.ask-skel i:nth-child(3) { width: 55%; animation-delay: 0.3s; }
+@keyframes ask-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.ask-row {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 6px 6px 14px;
+  background: var(--paper); border: 1px solid var(--line-strong); border-radius: 3px;
+  transition: border-color 0.15s ease;
+}
+.ask-row:focus-within { border-color: var(--ink); box-shadow: inset 0 -2px 0 var(--secondary); }
+.ask-row textarea {
+  flex: 1; resize: none; border: 0; outline: none; background: transparent;
+  padding: 8px 0; height: 76px; overflow-y: auto; font-size: 1rem; line-height: 20px; color: var(--ink);
+}
+.ask-hit { outline: 2px solid var(--secondary); outline-offset: 6px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) {
+  .ask-skel i { animation: none; }
   .fade-up, .pulse-dot, .dots-anim::after { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
