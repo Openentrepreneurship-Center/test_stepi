@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useLayoutEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import StepiLogo from "@/components/stepi-logo";
 import loginBg from "@/public/login-bg.jpg";
@@ -15,6 +15,31 @@ function LoginInner() {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // 안내 자리는 내용만큼 펼치고, 화면 아래에 여유가 있으면 늘어난 만큼 창 아래 여백을 빼서 창 윗변이 움직이지 않게 함
+  const cardRef = useRef<HTMLElement>(null);
+  const msgRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = msgRef.current;
+    const card = cardRef.current;
+    const inner = box?.firstElementChild as HTMLElement | null;
+    const row = card?.parentElement;
+    if (!box || !card || !inner || !row) return;
+    const fit = () => {
+      const h = inner.offsetHeight;
+      const base = card.offsetHeight - box.offsetHeight;
+      box.style.height = `${h}px`;
+      card.style.marginBottom = `${-Math.min(h, Math.max(0, window.innerHeight - row.offsetTop - base - h))}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(inner);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +71,7 @@ function LoginInner() {
         <style>{`
           html:has(.stepi-login) { scrollbar-gutter: auto }
           .stepi-login .input:focus { box-shadow: 0 0 0 1px var(--p-700) }
+          .stepi-login .input, .stepi-login .btn-primary { font-size: 17px }
         `}</style>
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${loginBg.src})` }} />
       </div>
@@ -72,16 +98,16 @@ function LoginInner() {
           </p>
         </div>
 
-        <section className="w-full max-w-[420px] self-center rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
-          <h1 className="mb-1 text-[13px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
-          <h2 className="text-[22px] font-bold text-[var(--ink)]">로그인</h2>
-          <p className="mt-2 mb-7 text-[14px] leading-[1.7] text-[var(--ink-muted)]">
+        <section ref={cardRef} className="w-full max-w-[420px] break-keep self-center transition-[margin] duration-200 motion-reduce:transition-none rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
+          <h1 className="mb-1 text-[15px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
+          <h2 className="text-[26px] font-bold text-[var(--ink)]">로그인</h2>
+          <p className="mt-2 mb-7 text-[16px] leading-[1.7] text-[var(--ink-muted)]">
             인사팀에 공유된 비밀번호를 입력해 주십시오.
           </p>
 
           <form onSubmit={submit} className="space-y-5">
             <label className="block">
-              <span className="block text-[13px] text-[var(--ink-muted)] mb-2">
+              <span className="block text-[15px] text-[var(--ink-muted)] mb-2">
                 비밀번호
               </span>
               <input
@@ -96,7 +122,11 @@ function LoginInner() {
                 autoComplete="current-password"
               />
             </label>
-            {err && <p role="alert" className="text-[14px] text-[var(--bad)]">{err}</p>}
+            <div ref={msgRef} className="mb-0 h-0 overflow-hidden transition-[height] duration-200 motion-reduce:transition-none">
+              <div className={err ? "pb-5" : undefined}>
+                {err && <p role="alert" className="whitespace-pre-line text-[16px] leading-[1.7] text-[var(--bad)]">{err}</p>}
+              </div>
+            </div>
 
             <button
               type="submit"
@@ -107,7 +137,7 @@ function LoginInner() {
             </button>
           </form>
 
-          <p className="mt-7 border-t border-[var(--line)] pt-5 text-[12.5px] leading-[1.7] text-[var(--ink-muted)]">
+          <p className="mt-7 border-t border-[var(--line)] pt-5 text-[14px] leading-[1.7] text-[var(--ink-muted)]">
             본 시스템은 채용 의사결정의 보조 지표로 사용되며, 최종 판단은 면접관이 합니다.
             본 시스템은 권한이 부여된 사용자만 이용할 수 있습니다. 비밀번호 분실 시 시스템 관리자에게 문의해 주십시오.
           </p>

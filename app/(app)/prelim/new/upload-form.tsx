@@ -170,7 +170,7 @@ export default function UploadForm() {
     }
     if (f && slot === "attach" && (await isBrokenZip(f).catch(() => true))) {
       setFiles((prev) => ({ ...prev, [slot]: null }));
-      window.alert("zip 파일을 열지 못했습니다. zip 으로 압축한 파일인지 확인해 주세요.");
+      window.alert("zip 파일을 열지 못하였습니다. zip 으로 압축한 파일인지 확인해 주십시오.");
       return false;
     }
     setFiles((prev) => ({ ...prev, [slot]: f }));
@@ -189,7 +189,7 @@ export default function UploadForm() {
   const jobOn = withJob && !!files.essay;
   const inputs = [files.essay, files.origin, files.attach, evalDate, saveName, track, mode, sheet.essay, sheet.origin];
   const made = madeAt.inputs?.every((v, i) => v === inputs[i]) ? madeAt : {};
-  const failMsg = [error, jobError && `지원자 분석은 만들지 못했습니다. ${jobError}`].filter(Boolean).join(" ");
+  const failMsg = [error, jobError && `지원자 분석은 만들지 못하였습니다. ${jobError}`].filter(Boolean).join(" ");
   const evalIso = toIsoDate(evalDate);
   const evalBad = evalDate.trim() !== "" && evalIso === null;
   // 치는 도중에는 빨간 안내를 숨김
