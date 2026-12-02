@@ -6,7 +6,7 @@ import StepiLogo from "@/components/stepi-logo";
 import loginBg from "@/public/login-bg.jpg";
 import loginTitle from "@/public/login-title.svg";
 
-const EXPIRED_PW = "입력 시간이 초과되어 비밀번호가 변경되지 않았습니다.\n다시 로그인하십시오.";
+const EXPIRED_PW = "입력 시간이 초과되어 비밀번호가 변경되지 않았습니다.\n다시 로그인해 주십시오.";
 const EXPIRED_ENROLL = "등록 시간이 지났습니다.\n다시 로그인하면 새 QR 이 나오니, 앱에 넣은 예전 항목은 지우고 새로 등록해 주십시오.";
 
 function LoginInner() {
@@ -154,7 +154,7 @@ function LoginInner() {
                   ? "비밀번호를 변경한 지 90일이 지났습니다."
                   : "임시 비밀번호로 로그인하셨습니다."}\n비밀번호를 변경한 후 이용하실 수 있습니다.\n9자 이상이고 영문자·숫자·특수문자를 모두 넣어 주십시오.`
               : step === "enroll"
-                ? "처음 로그인입니다.\n휴대폰 OTP 앱(예: Google Authenticator)에\n아래 QR 을 찍거나 키를 넣은 뒤,\n앱에 나온 6자리 숫자를 입력해 주십시오."
+                ? "처음 로그인입니다.\n휴대폰에 Google Authenticator 또는\nMicrosoft Authenticator 앱을 설치하고,\n아래 QR 을 찍거나 키를 넣은 뒤\n앱에 나온 6자리 숫자를 입력해 주십시오."
               : step === "otp"
                 ? "휴대폰 OTP 앱에 나온 6자리 숫자를 입력해 주십시오."
               : accountLogin
@@ -173,7 +173,7 @@ function LoginInner() {
                     {enroll.secret.match(/.{1,4}/g)?.join(" ")}
                   </div>
                 </div>
-                <p className="text-[15px] text-[var(--ink-muted)]">OTP 앱의 클라우드 백업은 끄고 쓰십시오.</p>
+                <p className="text-[15px] font-bold text-[var(--ink)]">OTP 앱의 클라우드 백업은 꺼 두고 사용해 주십시오.</p>
               </div>
             )}
             {accountLogin && !step && (
