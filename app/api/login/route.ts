@@ -40,17 +40,24 @@ function loginRule() {
 // 기관 nginx 는 이 머리글을 실제 접속 주소 하나로 덮어씀
 const clientAddr = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
-function tooMany(seconds: number, addr: string) {
+function tooMany(seconds: number, addr: string, limit: number) {
   const at = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).replace(" ", "T") + "+09:00";
   console.warn(`rate_limited kind=login addr=${addr} at=${at}`);
+  // 풀리는 시각은 분 단위로 올려 보임
+  const until = new Date(Math.ceil((Date.now() / 1000 + seconds) / 60) * 60_000)
+    .toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
   return NextResponse.json(
-    { error: `로그인 시도가 너무 많습니다. ${seconds}초 뒤 다시 시도해 주십시오.` },
+    { error: `비밀번호 ${limit}회 오류로 로그인이 제한되었습니다.\n${until} 이후 다시 시도하십시오.` },
     { status: 429, headers: { "Retry-After": String(seconds) } },
   );
 }
 
 const SERVER_ERROR = "서버 설정 오류입니다. 시스템 관리자에게 문의해 주십시오.";
+// 백엔드가 주는 문구. 화면에는 NO_MATCH 로 보임
 const BAD_LOGIN = "아이디 또는 비밀번호가 올바르지 않습니다.";
+const NO_MATCH = "아이디 또는 비밀번호가 일치하지 않습니다.";
+// 로그인 중간 단계 표의 유효 시간. 백엔드 TICKET_SECONDS 와 같음
+const PENDING_SECONDS = 300;
 // 개인 계정 로그인(ACCT-001). 비밀번호 바꾸기 단계의 표는 이 경로에서만 보임
 const PENDING_COOKIE = "polaris_pending";
 const accountLogin = () => process.env.ACCOUNT_LOGIN === "1";
@@ -67,16 +74,23 @@ export async function GET(req: NextRequest) {
   );
 }
 
-function countFailure(rule: ReturnType<typeof loginRule>, addr: string, now: number) {
-  if (!rule) return;
+/** 실패를 세고 안내를 돌려줌. 잠기면 잠금 안내, 아니면 잠금 기준과 남은 횟수를 덧붙임 */
+function countFailure(rule: ReturnType<typeof loginRule>, addr: string, now: number, message: string) {
+  if (!rule) return NextResponse.json({ error: message }, { status: 401 });
   const rec = failures.get(addr) ?? { at: [], lockedUntil: 0 };
   rec.at = rec.at.filter((t) => t > now - rule.window).concat(now);
-  if (rec.at.length >= rule.limit) {
+  const count = rec.at.length;
+  if (count >= rule.limit) {
     rec.lockedUntil = now + rule.lock;
     rec.at = [];
     rec.logged = false;
   }
   failures.set(addr, rec);
+  if (count >= rule.limit) return tooMany(rule.lock, addr, rule.limit);
+  return NextResponse.json(
+    { error: `${message}\n${rule.limit}회 이상 실패 시 ${Math.ceil(rule.lock / 60)}분간 로그인이 제한됩니다. (남은 횟수 ${rule.limit - count}회)` },
+    { status: 401 },
+  );
 }
 
 async function startSession(secret: string, account?: string) {
@@ -128,7 +142,7 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    if (locked > now) return tooMany(Math.ceil(locked - now), addr);
+    if (locked > now) return tooMany(Math.ceil(locked - now), addr, rule!.limit);
     return NextResponse.json({ error: "요청 형식이 올바르지 않습니다." }, { status: 400 });
   }
   if (locked > now) {
@@ -138,7 +152,7 @@ export async function POST(req: NextRequest) {
       rec.logged = true;
       await logLocked(req, body, addr).catch(() => {});
     }
-    return tooMany(Math.ceil(locked - now), addr);
+    return tooMany(Math.ceil(locked - now), addr, rule!.limit);
   }
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "요청 형식이 올바르지 않습니다." }, { status: 400 });
@@ -157,10 +171,7 @@ export async function POST(req: NextRequest) {
   for (const expected of accepted) {
     if (compare(got, expected)) same = true;
   }
-  if (!same) {
-    countFailure(rule, addr, now);
-    return NextResponse.json({ error: "비밀번호가 올바르지 않습니다." }, { status: 401 });
-  }
+  if (!same) return countFailure(rule, addr, now, "비밀번호가 일치하지 않습니다.");
   return startSession(secret);
 }
 
@@ -175,20 +186,23 @@ async function logLocked(req: NextRequest, body: Body | null, addr: string) {
   await backend("/auth/log", { username: String(body?.username ?? ""), ticket, addr, stage }, apiSecret);
 }
 
-type Step = { account: string; step: string | null; ticket: string | null; enroll?: unknown };
+type Step = { account: string; step: string | null; ticket: string | null; enroll?: unknown; reason?: string };
 
 /** 백엔드가 다음 단계를 주면 임시 쿠키를 새 표로 바꾸고, 없으면 로그인을 끝냄 */
 async function proceed(r: Response, secret: string) {
   const got = (await r.json()) as Step;
   if (!got.step || !got.ticket) return startSession(secret, got.account);
   // 등록 단계의 비밀 키는 화면에 한 번만 넘김(MFA-001). 저장하지 않음
-  const res = NextResponse.json({ step: got.step, enroll: got.enroll }, { headers: { "Cache-Control": "no-store" } });
+  const res = NextResponse.json(
+    { step: got.step, enroll: got.enroll, reason: got.reason, seconds: PENDING_SECONDS },
+    { headers: { "Cache-Control": "no-store" } },
+  );
   res.cookies.set(PENDING_COOKIE, got.ticket, {
     httpOnly: true,
     sameSite: "lax",
     secure: secureCookie(),
     path: "/api/login",
-    maxAge: 300,
+    maxAge: PENDING_SECONDS,
   });
   return res;
 }
@@ -226,7 +240,10 @@ async function accountPost(
     const why = r ? await detail(r, "") : "";
     // 틀린 코드는 같은 단계에서 다시 넣음. 표가 없거나 5분이 지났으면 처음부터
     if (why && !why.startsWith("로그인이 필요합니다")) return NextResponse.json({ error: why }, { status: 401 });
-    const res = NextResponse.json({ error: "로그인이 필요합니다.", restart: true }, { status: 401 });
+    const error = path === "/auth/password"
+      ? "입력 시간이 초과되어 비밀번호가 변경되지 않았습니다.\n다시 로그인하십시오."
+      : "로그인이 필요합니다.";
+    const res = NextResponse.json({ error, restart: true }, { status: 401 });
     res.cookies.delete({ name: PENDING_COOKIE, path: "/api/login" });
     return res;
   }
@@ -235,8 +252,7 @@ async function accountPost(
   if (!r) return unreachable();
   // 백엔드 키가 없거나 다르면 401 이 와도 비밀번호 탓이 아님. 실패로 세지 않음
   if (r.status === 422 || (r.status === 401 && (await detail(r, "")) === BAD_LOGIN)) {
-    countFailure(rule, addr, now);
-    return NextResponse.json({ error: BAD_LOGIN }, { status: 401 });
+    return countFailure(rule, addr, now, NO_MATCH);
   }
   if (r.status === 401) return NextResponse.json({ error: SERVER_ERROR }, { status: 500 });
   if (r.status === 429) return limited(r, "요청이 너무 많습니다. 잠시 후 다시 시도해 주십시오.");

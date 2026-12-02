@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import StepiLogo from "@/components/stepi-logo";
 import loginBg from "@/public/login-bg.jpg";
 
+const EXPIRED_PW = "입력 시간이 초과되어 비밀번호가 변경되지 않았습니다.\n다시 로그인하십시오.";
+const EXPIRED_ENROLL = "등록 시간이 지났습니다.\n다시 로그인하면 새 QR 이 나오니, 앱에 넣은 예전 항목은 지우고 새로 등록해 주십시오.";
+
 function LoginInner() {
   const router = useRouter();
   const params = useSearchParams();
@@ -22,6 +25,10 @@ function LoginInner() {
   // 비밀번호가 맞은 뒤 남은 단계: 비밀번호 바꾸기, 2차 인증 코드(MFA-001), 첫 등록
   const [step, setStep] = useState<"change_password" | "otp" | "enroll" | null>(null);
   const [enroll, setEnroll] = useState<{ secret: string; qr: string } | null>(null);
+  // 비밀번호를 바꾸는 이유(임시 비밀번호 / 90일 경과)와 이 단계가 끝나는 시각(ms)
+  const [reason, setReason] = useState<string | null>(null);
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const [left, setLeft] = useState(0);
   const changing = step === "change_password";
   const coding = step === "otp" || step === "enroll";
 
@@ -31,6 +38,27 @@ function LoginInner() {
       .then((j: { account_login?: boolean }) => setAccountLogin(!!j.account_login))
       .catch(() => setAccountLogin(false));
   }, []);
+
+  // 비밀번호 바꾸기·OTP 등록 단계의 남은 시간. 다 되면 처음 로그인으로 돌림
+  const timed = changing || step === "enroll";
+  useEffect(() => {
+    if (!timed || deadline === null) return;
+    const tick = () => {
+      const s = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setLeft(s);
+      // 보내는 중이면 응답을 기다림(마지막 순간에 바뀐 것을 실패로 보이지 않게)
+      if (s > 0 || loading) return;
+      setErr(changing ? EXPIRED_PW : EXPIRED_ENROLL);
+      setStep(null);
+      setEnroll(null);
+      setDeadline(null);
+      setPw("");
+      setPw2("");
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [timed, changing, deadline, loading]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,16 +85,19 @@ function LoginInner() {
           setPw("");
         }
         setErr(
-          j.restart && step === "enroll"
-            ? "등록 시간이 지났습니다. 다시 로그인하면 새 QR 이 나오니, 앱에 넣은 예전 항목은 지우고 새로 등록해 주십시오."
-            : (j.error ?? "로그인에 실패하였습니다."),
+          j.restart && step === "enroll" ? EXPIRED_ENROLL : (j.error ?? "로그인에 실패하였습니다."),
         );
         setLoading(false);
         return;
       }
+      if (changing) window.alert("비밀번호가 변경되었습니다.");
       if (j.step) {
         setStep(j.step);
         setEnroll(j.enroll ?? null);
+        setReason(j.reason ?? null);
+        setErr(null);
+        setLeft(j.seconds ?? 300);
+        setDeadline(Date.now() + (j.seconds ?? 300) * 1000);
         setPw("");
         setPw2("");
         setLoading(false);
@@ -106,14 +137,16 @@ function LoginInner() {
           <p className="mt-5 text-[17px] text-[var(--p-600)]">AI 기반 직무적합성 분석 및 역량 진단 시스템</p>
         </div>
 
-        <section className="w-full max-w-[420px] self-center lg:mx-auto rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
+        <section className="w-full max-w-[420px] break-keep self-center lg:mx-auto rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
           <h1 className="mb-1 text-[13px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
           <h2 className="text-[22px] font-bold text-[var(--ink)]">로그인</h2>
-          <p className="mt-2 mb-7 text-[14px] leading-[1.7] text-[var(--ink-muted)]">
+          <p className="mt-2 mb-7 whitespace-pre-line text-[14px] leading-[1.7] text-[var(--ink-muted)]">
             {changing
-              ? "비밀번호를 바꿔야 로그인이 끝납니다. 9자 이상이고 영문자·숫자·특수문자를 모두 넣어 주십시오."
+              ? `${reason === "expired"
+                  ? "비밀번호를 변경한 지 90일이 지났습니다."
+                  : "임시 비밀번호로 로그인하셨습니다."}\n비밀번호를 변경한 후 이용하실 수 있습니다.\n9자 이상이고 영문자·숫자·특수문자를 모두 넣어 주십시오.`
               : step === "enroll"
-                ? "처음 로그인입니다. 휴대폰 OTP 앱(예: Google Authenticator)에 아래 QR 을 찍거나 키를 넣은 뒤, 앱에 나온 6자리 숫자를 입력해 주십시오."
+                ? "처음 로그인입니다.\n휴대폰 OTP 앱(예: Google Authenticator)에\n아래 QR 을 찍거나 키를 넣은 뒤,\n앱에 나온 6자리 숫자를 입력해 주십시오."
               : step === "otp"
                 ? "휴대폰 OTP 앱에 나온 6자리 숫자를 입력해 주십시오."
               : accountLogin
@@ -125,7 +158,7 @@ function LoginInner() {
             {enroll && (
               <div className="space-y-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 SVG 데이터 주소 */}
-                <img src={enroll.qr} alt="OTP 등록 QR" width={168} height={168} className="rounded-lg border border-[var(--line)] bg-white" />
+                <img src={enroll.qr} alt="OTP 등록 QR" width={168} height={168} className="mx-auto block rounded-lg border border-[var(--line)] bg-white" />
                 <div className="text-[13px] text-[var(--ink-muted)]">
                   QR 을 찍을 수 없으면 이 키를 앱에 직접 넣어 주십시오.
                   <div className="mt-1 font-mono text-[14px] text-[var(--ink)] break-all select-all">
@@ -184,7 +217,15 @@ function LoginInner() {
               </label>
             )}
 
-            {err && <p role="alert" className="text-[14px] text-[var(--bad)]">{err}</p>}
+            {/* 안내가 떠도 창 크기가 바뀌지 않게 세 줄 자리를 늘 비워 둠 */}
+            <div className="min-h-[72px]">
+              {timed && deadline !== null && (
+                <p className="text-[13px] text-[var(--ink-muted)] tabular-nums">
+                  남은 시간 {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+                </p>
+              )}
+              {err && <p role="alert" className="whitespace-pre-line text-[14px] leading-[1.7] text-[var(--bad)]">{err}</p>}
+            </div>
 
             <button
               type="submit"
@@ -196,8 +237,13 @@ function LoginInner() {
           </form>
 
           <p className="mt-7 border-t border-[var(--line)] pt-5 text-[12.5px] leading-[1.7] text-[var(--ink-muted)]">
-            본 시스템은 채용 의사결정의 보조 지표로 사용되며, 최종 판단은 면접관이 합니다.
-            본 시스템은 권한이 부여된 사용자만 이용할 수 있습니다. 비밀번호 분실 시 시스템 관리자에게 문의해 주십시오.
+            본 시스템은 채용 의사결정의 보조 지표로 사용되며,
+            <br />
+            최종 판단은 면접관이 합니다.
+            <br />
+            본 시스템은 권한이 부여된 사용자만 이용할 수 있습니다.
+            <br />
+            비밀번호 분실 시 시스템 관리자에게 문의해 주십시오.
           </p>
         </section>
       </div>
