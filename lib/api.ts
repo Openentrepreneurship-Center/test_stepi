@@ -24,7 +24,9 @@ async function apiToken(minLeft = 60): Promise<string | null> {
   browserTokenReq ??= fetch("/api/api-token", { method: "POST", cache: "no-store" })
     .then(async (res) => {
       if (res.status === 401 || res.redirected) {
-        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        // proxy.ts 가 붙인 자동 로그아웃 까닭을 이어 줌
+        const reason = res.redirected ? new URL(res.url).searchParams.get("reason") : null;
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}${reason ? `&reason=${reason}` : ""}`);
         throw new Error("로그인이 필요합니다.");
       }
       if (!res.ok) throw new Error("접속 확인에 실패하였습니다. 잠시 후 다시 시도해 주십시오.");
@@ -38,6 +40,14 @@ async function apiToken(minLeft = 60): Promise<string | null> {
   return browserTokenReq;
 }
 
+let lastTouch = 0;
+/** 사용자가 조작했음을 알려 무활동 30분을 다시 셈(proxy.ts). 1분 안에 다시 알리지 않음 */
+export function touchSession(): Promise<Response | null> {
+  if (Date.now() - lastTouch < 60_000) return Promise.resolve(null);
+  lastTouch = Date.now();
+  return fetch("/api/api-token", { method: "POST", headers: { "x-user-activity": "1" }, cache: "no-store" }).catch(() => null);
+}
+
 /** 로그아웃 때 메모리의 토큰을 버림 */
 export const clearApiToken = () => {
   browserToken = null;
@@ -46,6 +56,9 @@ export const clearApiToken = () => {
 /** 백엔드 호출은 모두 이것으로 함. FormData 의 Content-Type 은 건드리지 않음 */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const upload = init.body instanceof FormData || init.body instanceof Blob;
+  // 저장·분석·질문처럼 바꾸는 요청만 활동으로 셈. 진행률 확인 같은 GET 은 자동으로 되풀이되어 세지 않음
+  // 기다린 뒤 토큰을 받아야 늘어난 마감으로 받음(긴 업로드가 옛 마감에 걸리지 않게)
+  if (typeof window !== "undefined" && (init.method ?? "GET").toUpperCase() !== "GET") await touchSession();
   const token = await apiToken(upload ? 540 : 60);
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -55,7 +68,7 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     // 사용 중지된 계정은 세션을 지우고 로그인 화면으로(ACCT-001 FR-004)
     if ((await res.clone().json().catch(() => null))?.code === "account_disabled") {
       await fetch("/api/logout", { method: "POST" }).catch(() => {});
-      window.location.assign("/login");
+      window.location.assign("/login?reason=disabled");
     }
   }
   return res;

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import StepiLogo from "@/components/stepi-logo";
+import PasswordInput from "@/components/password-input";
 import loginBg from "@/public/login-bg.jpg";
 import loginTitle from "@/public/login-title.svg";
 
@@ -15,6 +16,11 @@ function LoginInner() {
   // 우리 사이트 안 경로만 허용 (//, /\ 는 다른 사이트로 갈 수 있음)
   const raw = params.get("next") ?? "";
   const next = /^\/(?![/\\])/.test(raw) ? raw : "/prelim";
+  // 자동 로그아웃·사용 중지로 왔으면 안내 줄을 까닭으로 바꿔 빨간 글씨로(proxy.ts, session-timer.tsx, lib/api.ts)
+  const why = params.get("reason");
+  const out = why === "idle" ? "30분 동안 사용하지 않아 로그아웃 되었습니다.\n다시 로그인해 주세요."
+    : why === "max" ? "로그인한 지 8시간이 지나 로그아웃 되었습니다.\n다시 로그인해 주세요."
+    : why === "disabled" ? "사용 중지된 계정입니다.\n관리자에게 문의해 주십시오." : undefined;
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -174,7 +180,7 @@ function LoginInner() {
         <section ref={cardRef} className="w-full max-w-[420px] break-keep self-center transition-[margin] duration-200 motion-reduce:transition-none rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
           <h1 className="mb-1 text-[15px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
           <h2 className="text-[26px] font-bold text-[var(--ink)]">로그인</h2>
-          <p className="mt-2 mb-7 whitespace-pre-line text-[16px] leading-[1.7] text-[var(--ink-muted)]">
+          <p className={`mt-2 mb-7 whitespace-pre-line text-[16px] leading-[1.7] ${out && !step ? "text-[var(--bad)]" : "text-[var(--ink-muted)]"}`}>
             {changing
               ? `${reason === "expired"
                   ? "비밀번호를 변경한 지 90일이 지났습니다."
@@ -183,9 +189,9 @@ function LoginInner() {
                 ? "처음 로그인입니다.\n휴대폰에 Google Authenticator 또는\nMicrosoft Authenticator 앱을 설치하고,\n아래 QR 을 찍거나 키를 넣은 뒤\n앱에 나온 6자리 숫자를 입력해 주십시오."
               : step === "otp"
                 ? "휴대폰 OTP 앱에 나온 6자리 숫자를 입력해 주십시오."
-              : accountLogin
+              : out ?? (accountLogin
                 ? "개인 아이디와 비밀번호를 입력해 주십시오."
-                : "인사팀에 공유된 비밀번호를 입력해 주십시오."}
+                : "인사팀에 공유된 비밀번호를 입력해 주십시오.")}
           </p>
 
           <form onSubmit={submit} className="space-y-5">
@@ -221,27 +227,37 @@ function LoginInner() {
               <span className="block text-[15px] text-[var(--ink-muted)] mb-2">
                 {changing ? "새 비밀번호" : coding ? "인증 코드" : "비밀번호"}
               </span>
-              <input
-                key={step ?? "current"}
-                type={coding ? "text" : "password"}
-                className="input"
-                placeholder={coding ? "6자리 숫자 입력" : "비밀번호 입력"}
-                value={pw}
-                onChange={(e) => setPw(e.target.value)}
-                onInput={(e) => setPw((e.target as HTMLInputElement).value)}
-                autoFocus={!accountLogin || !!step}
-                required
-                {...(coding
-                  ? { inputMode: "numeric" as const, autoComplete: "one-time-code" }
-                  : { autoComplete: changing ? "new-password" : "current-password" })}
-              />
+              {coding ? (
+                <input
+                  key={step ?? "current"}
+                  type="text"
+                  className="input"
+                  placeholder="6자리 숫자 입력"
+                  value={pw}
+                  onChange={(e) => setPw(e.target.value)}
+                  onInput={(e) => setPw((e.target as HTMLInputElement).value)}
+                  autoFocus
+                  required
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                />
+              ) : (
+                <PasswordInput
+                  key={step ?? "current"}
+                  placeholder="비밀번호 입력"
+                  value={pw}
+                  onChange={(e) => setPw(e.target.value)}
+                  onInput={(e) => setPw((e.target as HTMLInputElement).value)}
+                  autoFocus={!accountLogin || !!step}
+                  required
+                  autoComplete={changing ? "new-password" : "current-password"}
+                />
+              )}
             </label>
             {changing && (
               <label className="block">
                 <span className="block text-[15px] text-[var(--ink-muted)] mb-2">새 비밀번호 확인</span>
-                <input
-                  type="password"
-                  className="input"
+                <PasswordInput
                   placeholder="비밀번호 입력"
                   value={pw2}
                   onChange={(e) => setPw2(e.target.value)}

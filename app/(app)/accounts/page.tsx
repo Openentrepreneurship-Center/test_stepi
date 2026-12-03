@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Users } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import PageHeader from "@/components/page-header";
+import PasswordInput from "@/components/password-input";
 import { SkeletonTable } from "@/components/page-skeleton";
 
 type Account = { username: string; status: string; must_change: boolean; password_changed_at: string; created_by: string; otp?: boolean };
@@ -20,7 +21,7 @@ export default function AccountsPage() {
   const [password, setPassword] = useState("");
   const [resetFor, setResetFor] = useState<string | null>(null);
   const [resetPw, setResetPw] = useState("");
-  // 자기 OTP 는 초기화하지 못함(백엔드도 거절)
+  // 자기 OTP 초기화·사용 중지는 못함(백엔드도 거절)
   const [me, setMe] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -101,7 +102,7 @@ export default function AccountsPage() {
           </label>
           <label className="block">
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">처음 비밀번호</span>
-            <input type="password" className="input" placeholder="비밀번호 입력" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
+            <PasswordInput placeholder="비밀번호 입력" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
           </label>
           <button type="submit" className="btn-primary" disabled={busy}>만들기</button>
         </form>
@@ -124,7 +125,8 @@ export default function AccountsPage() {
               <div className="col-span-2">만든 사람</div>
               <div className="col-span-4 text-right">관리</div>
             </div>
-            {list.map((a) => (
+            {/* 로그인한 계정을 맨 위로 */}
+            {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me)).map((a) => (
               <div key={a.username} className="px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
                 <div className="grid grid-cols-12 items-center gap-4">
                   <div className="col-span-2 text-[15px] font-medium text-[var(--ink)] truncate">{a.username}</div>
@@ -138,7 +140,7 @@ export default function AccountsPage() {
                     <button className="btn-ghost" disabled={busy} onClick={() => { setResetFor(resetFor === a.username ? null : a.username); setResetPw(""); }}>
                       비밀번호 초기화
                     </button>
-                    {a.otp && a.username !== me && (
+                    {a.otp && a.username !== me ? (
                       <button
                         className="btn-ghost"
                         disabled={busy}
@@ -149,15 +151,23 @@ export default function AccountsPage() {
                       >
                         OTP 초기화
                       </button>
+                    ) : (
+                      // 버튼이 없는 줄도 자리를 비워 둬 줄마다 버튼 위치를 맞춤
+                      <span aria-hidden className="btn-ghost invisible">OTP 초기화</span>
                     )}
-                    <button className="btn-ghost" disabled={busy} onClick={() => send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`)}>
-                      {a.status === "active" ? "사용 중지" : "다시 쓰기"}
-                    </button>
+                    {/* 자기 계정은 사용 중지하지 못함(백엔드도 거절) */}
+                    {a.username !== me ? (
+                      <button className="btn-ghost" disabled={busy} onClick={() => send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`)}>
+                        {a.status === "active" ? "사용 중지" : "다시 쓰기"}
+                      </button>
+                    ) : (
+                      <span aria-hidden className="btn-ghost invisible">사용 중지</span>
+                    )}
                   </div>
                 </div>
                 {resetFor === a.username && (
                   <form onSubmit={reset} className="mt-3 flex flex-wrap items-center justify-end gap-3">
-                    <input type="password" className="input max-w-[260px]" placeholder="새 비밀번호 입력" value={resetPw} onChange={(e) => setResetPw(e.target.value)} required autoFocus autoComplete="new-password" />
+                    <PasswordInput className="w-full max-w-[260px]" placeholder="새 비밀번호 입력" value={resetPw} onChange={(e) => setResetPw(e.target.value)} required autoFocus autoComplete="new-password" />
                     <button type="submit" className="btn-primary" disabled={busy}>초기화</button>
                   </form>
                 )}

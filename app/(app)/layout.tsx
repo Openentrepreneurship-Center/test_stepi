@@ -1,3 +1,4 @@
+import SessionTimer from "@/components/session-timer";
 import Sidebar from "@/components/sidebar";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -5,6 +6,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg)]">
       <Sidebar />
       <main className="flex-1 min-w-0 bg-[var(--bg)]">{children}</main>
+      <SessionTimer />
     </div>
   );
 }

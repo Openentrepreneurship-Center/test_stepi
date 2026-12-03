@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { SESSION_TIME_COOKIE } from "@/lib/auth";
+import { touchSession } from "@/lib/api";
+
+const readCookie = () =>
+  document.cookie.split("; ").find((c) => c.startsWith(SESSION_TIME_COOKIE + "="))?.slice(SESSION_TIME_COOKIE.length + 1) ?? "";
+
+let leaving = false;
+const toLogin = async (reason?: "idle" | "max") => {
+  if (leaving) return;
+  leaving = true;
+  await fetch("/api/logout", { method: "POST" }).catch(() => {});
+  const q = new URLSearchParams({ next: window.location.pathname + window.location.search });
+  if (reason) q.set("reason", reason);
+  window.location.assign(`/login?${q}`);
+};
+
+/**
+ * 자동 로그아웃 시각이 되면 화면을 닫고 로그인 화면으로. 남은 시간은 쿠키(proxy.ts 가 활동마다 새로 씀)로 세므로 여러 탭이 같이 움직임.
+ * 화면 안 이동은 서버가 활동으로 세지 못해 여기서 알림
+ */
+export default function SessionTimer() {
+  const pathname = usePathname();
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    void touchSession();
+  }, [pathname]);
+
+  useEffect(() => {
+    // 이 컴퓨터 시계 − 서버 시계. 화면을 연 요청이 방금 쓴 쿠키로 한 번만 잼(숨은 탭은 타이머가 늦게 돌아 늦게 본 시간을 차이로 잴 수 있음)
+    let skew: number | null = null;
+    let last: { exp: number; max: boolean } | null = null;
+    const left = (exp: number) => Math.ceil(exp + skew! - Date.now() / 1000);
+    const tick = () => {
+      // 인쇄 화면은 PDF 변환기도 여는데, 거기서 로그아웃하면 남은 지원자 PDF 가 모두 실패함
+      if (window.location.pathname.endsWith("/print")) return;
+      const raw = readCookie();
+      if (!raw) {
+        // 다른 탭이 로그아웃함(자동이든 손으로든). 이 탭도 화면을 닫음
+        // 숨은 탭은 타이머가 1분에 한 번쯤 돌아 지난번 남은 시간이 아니라 지금 기준으로 봄
+        if (last) void toLogin(left(last.exp) <= 5 ? (last.max ? "max" : "idle") : undefined);
+        return;
+      }
+      const [exp, abs, at] = raw.split(".").map(Number);
+      skew ??= Date.now() / 1000 - at;
+      last = { exp, max: exp >= abs };
+      if (left(exp) <= 0) void toLogin(last.max ? "max" : "idle");
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return null;
+}

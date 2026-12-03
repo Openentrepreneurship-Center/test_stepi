@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE, verifySession } from "./lib/auth";
+import { SESSION_COOKIE, readSession, writeSession } from "./lib/auth";
 
-const PUBLIC_PATHS = ["/login", "/api/login"];
+const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -10,16 +10,24 @@ export async function proxy(req: NextRequest) {
   }
   const token = req.cookies.get(SESSION_COOKIE)?.value ?? "";
   const secret = process.env.SESSION_SECRET ?? "";
-  const ok = secret ? await verifySession(token, secret) : false;
-  if (!ok) {
+  const s = await readSession(token, secret);
+  if (!s || s.exp * 1000 < Date.now()) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     // 돌아갈 화면은 ? 뒤까지 담음. /api/ 는 화면이 아니라 next 없이 기본 화면으로 보냄
     url.search = "";
     if (!pathname.startsWith("/api/")) url.searchParams.set("next", pathname + req.nextUrl.search);
+    if (s) url.searchParams.set("reason", s.exp >= s.abs ? "max" : "idle");
     return NextResponse.redirect(url);
   }
-  return NextResponse.next();
+  const res = NextResponse.next();
+  // 활동이면 무활동 시간을 다시 셈: 주소창·새로고침으로 연 화면, 화면이 알린 조작(x-user-activity), /api/ 의 바꾸는 요청(일괄 PDF 등).
+  // 화면 안 이동·자동 새로고침(router.refresh)·미리 받기·토큰 갱신은 세지 않음(화면 이동은 session-timer 가 알림)
+  const action = req.method !== "GET" && pathname.startsWith("/api/") && pathname !== "/api/api-token";
+  if (action || req.headers.get("sec-fetch-dest") === "document" || req.headers.get("x-user-activity") === "1") {
+    await writeSession(res, secret, s.abs, s.account);
+  }
+  return res;
 }
 
 export const config = {
