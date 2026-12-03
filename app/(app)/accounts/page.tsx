@@ -21,7 +21,7 @@ export default function AccountsPage() {
   const [password, setPassword] = useState("");
   const [resetFor, setResetFor] = useState<string | null>(null);
   const [resetPw, setResetPw] = useState("");
-  // 자기 OTP 초기화·사용 중지는 못함(백엔드도 거절)
+  // 자기 OTP 초기화·사용 중지·삭제는 못함(백엔드도 거절)
   const [me, setMe] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -87,7 +87,7 @@ export default function AccountsPage() {
         eyebrow="환경 설정"
         icon={Users}
         title="계정 관리"
-        description="관리자 개인 계정을 만들고, 비밀번호와 OTP 를 초기화하고, 사용 중지합니다. 계정은 지우지 않습니다. 바꾼 내용은 권한 설정 기록에 남습니다."
+        description="관리자 개인 계정을 만들고, 비밀번호와 OTP 를 초기화하고, 사용 중지하거나 삭제합니다. 삭제한 계정은 복구할 수 없고 같은 아이디로 다시 만들 수 없습니다. 바꾼 내용은 권한 설정 기록에 남습니다."
       />
 
       <section className="mt-8 panel">
@@ -117,26 +117,26 @@ export default function AccountsPage() {
         {list === null ? (
           !err && <SkeletonTable rows={3} />
         ) : (
-          <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-            <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
-              <div className="col-span-2">아이디</div>
-              <div className="col-span-2">상태</div>
-              <div className="col-span-2">비밀번호 바꾼 날</div>
-              <div className="col-span-2">만든 사람</div>
-              <div className="col-span-4 text-right">관리</div>
+          <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-x-auto">
+            <div className="grid min-w-[56rem] grid-cols-[repeat(4,minmax(0,1fr))_27rem] gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
+              <div>아이디</div>
+              <div>상태</div>
+              <div>비밀번호 바꾼 날</div>
+              <div>만든 사람</div>
+              <div className="text-right">관리</div>
             </div>
             {/* 로그인한 계정을 맨 위로, 사용 중지 계정은 맨 아래로 */}
             {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
-              <div key={a.username} className="px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
-                <div className="grid grid-cols-12 items-center gap-4">
-                  <div className="col-span-2 text-[15px] font-medium text-[var(--ink)] truncate">{a.username}</div>
-                  <div className="col-span-2 text-[14px] text-[var(--ink-muted)]">
+              <div key={a.username} className="min-w-[56rem] px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
+                <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_27rem] items-center gap-4">
+                  <div className="text-[15px] font-medium text-[var(--ink)] truncate">{a.username}</div>
+                  <div className="text-[14px] text-[var(--ink-muted)]">
                     {a.status === "active" ? "사용 중" : "사용 중지"}
                     {a.must_change && a.status === "active" ? " · 바꾸기 전" : ""}
                   </div>
-                  <div className="col-span-2 text-[13.5px] tabular-nums text-[var(--ink-muted)]">{day(a.password_changed_at)}</div>
-                  <div className="col-span-2 text-[13.5px] text-[var(--ink-muted)] truncate">{a.created_by}</div>
-                  <div className="col-span-4 flex justify-end gap-2 whitespace-nowrap">
+                  <div className="text-[13.5px] tabular-nums text-[var(--ink-muted)]">{day(a.password_changed_at)}</div>
+                  <div className="text-[13.5px] text-[var(--ink-muted)] truncate">{a.created_by}</div>
+                  <div className="flex justify-end gap-2 whitespace-nowrap">
                     <button className="btn-ghost" disabled={busy} onClick={() => { setResetFor(resetFor === a.username ? null : a.username); setResetPw(""); }}>
                       비밀번호 초기화
                     </button>
@@ -155,7 +155,7 @@ export default function AccountsPage() {
                       // 버튼이 없는 줄도 자리를 비워 둬 줄마다 버튼 위치를 맞춤
                       <span aria-hidden className="btn-ghost invisible">OTP 초기화</span>
                     )}
-                    {/* 자기 계정은 사용 중지하지 못함(백엔드도 거절) */}
+                    {/* 자기 계정은 사용 중지·삭제하지 못함(백엔드도 거절) */}
                     {a.username !== me ? (
                       <button
                         className="btn-ghost"
@@ -172,6 +172,20 @@ export default function AccountsPage() {
                       </button>
                     ) : (
                       <span aria-hidden className="btn-ghost invisible">사용 중지</span>
+                    )}
+                    {a.username !== me ? (
+                      <button
+                        className="btn-ghost"
+                        disabled={busy}
+                        onClick={() =>
+                          window.confirm(`${a.username} 계정을 삭제합니다. 바로 로그아웃되고 목록에서 사라집니다. 복구할 수 없고 같은 아이디로 다시 만들 수 없습니다.`) &&
+                          send(`/accounts/${encodeURIComponent(a.username)}/delete`)
+                        }
+                      >
+                        삭제
+                      </button>
+                    ) : (
+                      <span aria-hidden className="btn-ghost invisible">삭제</span>
                     )}
                   </div>
                 </div>
