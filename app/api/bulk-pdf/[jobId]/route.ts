@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE } from "@/lib/auth";
+import { SESSION_COOKIE, readSession, signSession } from "@/lib/auth";
 import { apiFetch } from "@/lib/api";
 
 export const runtime = "nodejs";
@@ -21,10 +21,13 @@ export async function POST(
   { params }: { params: Promise<{ jobId: string }> },
 ) {
   const { jobId } = await params;
-  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
-  if (!token) {
+  const secret = process.env.SESSION_SECRET ?? "";
+  const s = await readSession((await cookies()).get(SESSION_COOKIE)?.value ?? "", secret);
+  if (!s || s.exp * 1000 < Date.now()) {
     return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
   }
+  // 변환기가 30분 넘게 인쇄 화면을 열 수 있어 무활동 마감 없이 이 로그인의 최대 마감(8시간)까지 쓰는 세션을 따로 줌
+  const token = await signSession(s.abs, s.abs, secret, s.account);
 
   if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
     return NextResponse.json({ error: "서버 설정 오류입니다. 시스템 관리자에게 문의해 주십시오." }, { status: 500 });

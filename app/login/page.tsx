@@ -15,6 +15,8 @@ function LoginInner() {
   // 우리 사이트 안 경로만 허용 (//, /\ 는 다른 사이트로 갈 수 있음)
   const raw = params.get("next") ?? "";
   const next = /^\/(?![/\\])/.test(raw) ? raw : "/prelim";
+  // 자동 로그아웃으로 왔으면 까닭을 첫 줄에(proxy.ts, session-timer.tsx)
+  const out = { idle: "30분 동안 사용하지 않아 로그아웃되었습니다.\n", max: "로그인한 지 8시간이 지나 로그아웃되었습니다.\n" }[params.get("reason") ?? ""] ?? "";
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -183,9 +185,9 @@ function LoginInner() {
                 ? "처음 로그인입니다.\n휴대폰에 Google Authenticator 또는\nMicrosoft Authenticator 앱을 설치하고,\n아래 QR 을 찍거나 키를 넣은 뒤\n앱에 나온 6자리 숫자를 입력해 주십시오."
               : step === "otp"
                 ? "휴대폰 OTP 앱에 나온 6자리 숫자를 입력해 주십시오."
-              : accountLogin
+              : out + (accountLogin
                 ? "개인 아이디와 비밀번호를 입력해 주십시오."
-                : "인사팀에 공유된 비밀번호를 입력해 주십시오."}
+                : "인사팀에 공유된 비밀번호를 입력해 주십시오.")}
           </p>
 
           <form onSubmit={submit} className="space-y-5">

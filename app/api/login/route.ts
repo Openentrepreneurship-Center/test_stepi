@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_BASE } from "@/lib/api";
-import { SESSION_COOKIE, SESSION_DURATION_SECONDS, sessionAccount, signApiToken, signSession, verifySession } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_MAX_SECONDS, secureCookie, sessionAccount, signApiToken, verifySession, writeSession } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -61,8 +61,6 @@ const PENDING_SECONDS = 300;
 // 개인 계정 로그인(ACCT-001). 비밀번호 바꾸기 단계의 표는 이 경로에서만 보임
 const PENDING_COOKIE = "polaris_pending";
 const accountLogin = () => process.env.ACCOUNT_LOGIN === "1";
-// https 가 없는 기관 내부망 대비. 기본은 켜짐
-const secureCookie = () => process.env.NODE_ENV === "production" && process.env.SESSION_COOKIE_SECURE !== "false";
 
 /** 로그인 화면은 아이디 칸을, 사이드바는 로그인한 아이디를 보일지 여기서 봄 */
 export async function GET(req: NextRequest) {
@@ -94,15 +92,8 @@ function countFailure(rule: ReturnType<typeof loginRule>, addr: string, now: num
 }
 
 async function startSession(secret: string, account?: string) {
-  const exp = Math.floor(Date.now() / 1000) + SESSION_DURATION_SECONDS;
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, await signSession(exp, secret, account), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secureCookie(),
-    path: "/",
-    maxAge: SESSION_DURATION_SECONDS,
-  });
+  await writeSession(res, secret, Math.floor(Date.now() / 1000) + SESSION_MAX_SECONDS, account);
   res.cookies.delete({ name: PENDING_COOKIE, path: "/api/login" });
   return res;
 }
