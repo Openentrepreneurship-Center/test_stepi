@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import StepiLogo from "@/components/stepi-logo";
+import PasswordInput from "@/components/password-input";
 import loginBg from "@/public/login-bg.jpg";
 import loginTitle from "@/public/login-title.svg";
 
@@ -223,27 +224,37 @@ function LoginInner() {
               <span className="block text-[15px] text-[var(--ink-muted)] mb-2">
                 {changing ? "새 비밀번호" : coding ? "인증 코드" : "비밀번호"}
               </span>
-              <input
-                key={step ?? "current"}
-                type={coding ? "text" : "password"}
-                className="input"
-                placeholder={coding ? "6자리 숫자 입력" : "비밀번호 입력"}
-                value={pw}
-                onChange={(e) => setPw(e.target.value)}
-                onInput={(e) => setPw((e.target as HTMLInputElement).value)}
-                autoFocus={!accountLogin || !!step}
-                required
-                {...(coding
-                  ? { inputMode: "numeric" as const, autoComplete: "one-time-code" }
-                  : { autoComplete: changing ? "new-password" : "current-password" })}
-              />
+              {coding ? (
+                <input
+                  key={step ?? "current"}
+                  type="text"
+                  className="input"
+                  placeholder="6자리 숫자 입력"
+                  value={pw}
+                  onChange={(e) => setPw(e.target.value)}
+                  onInput={(e) => setPw((e.target as HTMLInputElement).value)}
+                  autoFocus
+                  required
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                />
+              ) : (
+                <PasswordInput
+                  key={step ?? "current"}
+                  placeholder="비밀번호 입력"
+                  value={pw}
+                  onChange={(e) => setPw(e.target.value)}
+                  onInput={(e) => setPw((e.target as HTMLInputElement).value)}
+                  autoFocus={!accountLogin || !!step}
+                  required
+                  autoComplete={changing ? "new-password" : "current-password"}
+                />
+              )}
             </label>
             {changing && (
               <label className="block">
                 <span className="block text-[15px] text-[var(--ink-muted)] mb-2">새 비밀번호 확인</span>
-                <input
-                  type="password"
-                  className="input"
+                <PasswordInput
                   placeholder="비밀번호 입력"
                   value={pw2}
                   onChange={(e) => setPw2(e.target.value)}

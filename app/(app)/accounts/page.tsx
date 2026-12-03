@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Users } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import PageHeader from "@/components/page-header";
+import PasswordInput from "@/components/password-input";
 import { SkeletonTable } from "@/components/page-skeleton";
 
 type Account = { username: string; status: string; must_change: boolean; password_changed_at: string; created_by: string; otp?: boolean };
@@ -101,7 +102,7 @@ export default function AccountsPage() {
           </label>
           <label className="block">
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">처음 비밀번호</span>
-            <input type="password" className="input" placeholder="비밀번호 입력" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
+            <PasswordInput placeholder="비밀번호 입력" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
           </label>
           <button type="submit" className="btn-primary" disabled={busy}>만들기</button>
         </form>
@@ -157,7 +158,7 @@ export default function AccountsPage() {
                 </div>
                 {resetFor === a.username && (
                   <form onSubmit={reset} className="mt-3 flex flex-wrap items-center justify-end gap-3">
-                    <input type="password" className="input max-w-[260px]" placeholder="새 비밀번호 입력" value={resetPw} onChange={(e) => setResetPw(e.target.value)} required autoFocus autoComplete="new-password" />
+                    <PasswordInput className="w-full max-w-[260px]" placeholder="새 비밀번호 입력" value={resetPw} onChange={(e) => setResetPw(e.target.value)} required autoFocus autoComplete="new-password" />
                     <button type="submit" className="btn-primary" disabled={busy}>초기화</button>
                   </form>
                 )}
