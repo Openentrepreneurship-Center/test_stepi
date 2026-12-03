@@ -112,7 +112,7 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
         type="button"
         data-print-hide
         onClick={() => setOpen(true)}
-        className="fixed right-[28px] bottom-[28px] z-30 inline-flex items-center gap-[8px] h-[48px] px-[20px] rounded-full bg-[var(--primary)] text-white text-[15px] font-bold shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
+        className="fixed right-[16px] bottom-[28px] z-30 inline-flex items-center gap-[8px] h-[48px] px-[20px] rounded-full bg-[var(--primary)] text-white text-[15px] font-bold shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
       >
         <MessageCircle size={18} />
         분석 결과 질문
@@ -125,7 +125,7 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
       aria-label="분석 결과 질문"
       data-print-hide
       onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && setOpen(false)}
-      className="fixed right-[28px] bottom-[28px] z-30 flex flex-col w-[420px] h-[620px] max-w-[calc(100vw-56px)] max-h-[calc(100vh-56px)] bg-[var(--paper)] border border-[var(--line-strong)] rounded-[10px] shadow-[0_12px_40px_rgba(27,26,64,0.28)] overflow-hidden"
+      className="fixed right-[16px] bottom-[28px] z-30 flex flex-col w-[420px] h-[620px] max-w-[calc(100vw-48px)] max-h-[calc(100vh-56px)] bg-[var(--paper)] border border-[var(--line-strong)] rounded-[10px] shadow-[0_12px_40px_rgba(27,26,64,0.28)] overflow-hidden"
     >
       <div className="shrink-0 flex items-start justify-between gap-3 px-[20px] pt-[16px] pb-[14px] border-b border-[var(--line)]">
         <div className="min-w-0">
