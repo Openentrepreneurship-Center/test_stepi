@@ -158,7 +158,7 @@ function LoginInner() {
           {/* 제목은 로고 한글 짜임을 따라 그린 글자. 만든 스크립트는 저장소 밖 stepi 루트 design/로그인-20261203/ */}
           <h1>
             {/* eslint-disable-next-line @next/next/no-img-element -- 고정 SVG 한 장 */}
-            <img src={loginTitle.src} alt="AI 채용지원 시스템" width={loginTitle.width} height={loginTitle.height} className="h-[56px] w-auto xl:h-[64px]" />
+            <img src={loginTitle.src} alt="AI 채용지원 시스템" width={loginTitle.width} height={loginTitle.height} className="h-[60px] w-auto xl:h-[69px]" />
           </h1>
           <span aria-hidden className="mt-6 flex gap-[7px]">
             <i className="size-2 rounded-full bg-[var(--s-500)]" />
