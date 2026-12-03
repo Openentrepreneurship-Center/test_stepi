@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 interface Props {
   essayContent: ReactNode;
@@ -27,6 +27,16 @@ export default function DetailTabs({
     setTab(next);
     setVisited((prev) => (prev.includes(next) ? prev : [...prev, next]));
   };
+  // 분석 결과 질문의 근거를 누르면 그 칸이 있는 탭으로 옮김(ask-panel.tsx)
+  useEffect(() => {
+    const go = (e: Event) => {
+      const next = (e as CustomEvent<Tab>).detail;
+      setTab(next);
+      setVisited((prev) => (prev.includes(next) ? prev : [...prev, next]));
+    };
+    window.addEventListener("detail-tab", go);
+    return () => window.removeEventListener("detail-tab", go);
+  }, []);
 
   return (
     <div>

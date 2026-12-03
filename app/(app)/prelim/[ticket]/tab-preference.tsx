@@ -32,7 +32,10 @@ export function PrefCats({ row }: { row: PrelimPrefRow }) {
 
 export type PrefOpen = { file: PrelimPrefFile; folder: string; row: PrelimPrefRow };
 
-export function PrefFiles({ row, onOpen }: { row: PrelimPrefRow; onOpen: (o: PrefOpen) => void }) {
+/** attach: 첨부 상태. 첨부를 안 올렸거나 검사가 실패했으면 증빙을 안 낸 것과 구분해 보임 */
+export function PrefFiles({ row, onOpen, attach }: { row: PrelimPrefRow; onOpen: (o: PrefOpen) => void; attach?: string }) {
+  if (!row.folders.length && attach === "none") return <span>첨부 실적 zip 파일을 업로드하지 않았습니다.</span>;
+  if (!row.folders.length && attach === "failed") return <span>첨부 실적 검사에 실패하였습니다.</span>;
   if (!row.folders.length) return <span className="font-semibold text-[var(--red-text)]">증빙 없음</span>;
   return (
     <div className="grid gap-2">
@@ -200,7 +203,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                       <PrefCats row={r} />
                     </td>
                     <td>
-                      <PrefFiles row={r} onOpen={setOpen} />
+                      <PrefFiles row={r} onOpen={setOpen} attach={status} />
                     </td>
                     <td>
                       <PrefText value={r.verdict?.value} />
@@ -213,7 +216,8 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
               <tr>
                 <td colSpan={5}>
                   <div className="tf-in">
-                    해당 없음으로 보는 값 · 빈칸, &apos;-&apos;, &apos;해당없음&apos;, &apos;비대상&apos;, &apos;아니오&apos;. 그 밖의 값이 입력되어 있으면 대상자입니다.
+                    해당 없음으로 보는 값 · 빈칸, &apos;-&apos;, &apos;해당없음&apos;, &apos;비대상&apos;, &apos;아니오&apos;
+                    {!derived.old_rules && <>, &apos;해당사항없음&apos;, &apos;미해당&apos;, &apos;비해당&apos;, &apos;아니요&apos;, &apos;아님&apos;, &apos;없음&apos;, &apos;N&apos;, &apos;No&apos;, &apos;N/A&apos;, &apos;X&apos;, &apos;0&apos;</>}. 그 밖의 값이 입력되어 있으면 대상자입니다.
                   </div>
                 </td>
               </tr>
@@ -251,7 +255,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                     <div className="vhead">
                       <b>증빙 파일</b>
                     </div>
-                    <PrefFiles row={r} onOpen={setOpen} />
+                    <PrefFiles row={r} onOpen={setOpen} attach={status} />
                   </div>
                   <div className="vblock jcell">
                     <div className="jbtns">

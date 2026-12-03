@@ -6,7 +6,7 @@ import PageHeader from "@/components/page-header";
 import { ExperimentalBadge } from "@/components/mock-mark";
 import { Bar, Skeleton, SkeletonCells } from "@/components/page-skeleton";
 import { useFocusTrap } from "@/lib/use-focus-trap";
-import { api, ApiError, type TalentAxis, type TalentCriteria, type TalentCriterion, type TalentCriterionInput } from "@/lib/api";
+import { api, ApiError, type JobSummary, type TalentAxis, type TalentCriteria, type TalentCriterion, type TalentCriterionInput, type TalentPreviewRow } from "@/lib/api";
 
 type Form = TalentCriterionInput & { item_id: string | null; updated_at: string; saved_name: string };
 type AxisForm = { no: number | null; axis: string; updated_at: string; saved_name: string };
@@ -54,6 +54,8 @@ export default function TalentCriteriaPage() {
 
   // 고른 유형을 지우면 첫 유형으로
   const axis = data?.axes.find((a) => a.no === axisNo) ?? data?.axes[0];
+  // 판정 수를 주는 백엔드(TALENT-002)면 "판정 방식" 칸 자리에 판정 수와 신고 수를 보임
+  const counted = !!data?.axes.some((a) => a.items.some((i) => i.judged_count !== undefined));
   // 새로 더한 유형처럼 목록 밖에 있는 것을 고르면 보이게 맞춤
   const picked = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -231,7 +233,7 @@ export default function TalentCriteriaPage() {
                     <th className="py-2.5 pr-3 w-[150px] font-medium">문항 이름</th>
                     <th className="py-2.5 pr-3 font-medium">질문</th>
                     <th className="py-2.5 pr-3 font-medium">판정 기준</th>
-                    <th className="py-2.5 w-[200px] font-medium">판정 방식</th>
+                    <th className="py-2.5 w-[200px] font-medium">{counted ? "판정 수, 신고 수" : "판정 방식"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -250,7 +252,11 @@ export default function TalentCriteriaPage() {
                       <td className="py-3 pr-3 text-[var(--ink)] whitespace-pre-line">{it.question}</td>
                       <td className="py-3 pr-3 text-[var(--ink)] whitespace-pre-line">{it.rule}</td>
                       <td className="py-3 text-[13.5px]">
-                        {it.judged_by === "code" ? (
+                        {counted ? (
+                          <span className="tabular-nums text-[var(--ink)]">
+                            판정 {it.judged_count ?? 0}, 신고 {it.report_count ?? 0}
+                          </span>
+                        ) : it.judged_by === "code" ? (
                           <span className="text-[var(--ink)]">규칙 판정</span>
                         ) : (
                           <>
@@ -309,6 +315,7 @@ export default function TalentCriteriaPage() {
                   )}
                 </label>
               ))}
+              {counted && axis && <Preview axisNo={axis.no} form={form} />}
             </div>
             <div className="flex items-center justify-between gap-4 px-6 py-4 border-t border-[var(--line)]">
               <div className="min-w-0">
@@ -385,6 +392,91 @@ export default function TalentCriteriaPage() {
           </DialogForm>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 저장하기 전에 지금 입력한 문장으로 지원자 3명까지 판정해 봄(TALENT-002 FR-014). 결과는 저장되지 않음 */
+function Preview({ axisNo, form }: { axisNo: number; form: Form }) {
+  const [jobs, setJobs] = useState<JobSummary[]>([]);
+  const [jobId, setJobId] = useState("");
+  const [ids, setIds] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [rows, setRows] = useState<TalentPreviewRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const closed = useRef(false);
+  useEffect(() => {
+    api.listJobs({ limit: 50, status: "done" }).then((r) => setJobs(r.items), () => {});
+    return () => void (closed.current = true);
+  }, []);
+
+  async function run() {
+    const applicant_ids = ids.split(",").map((s) => s.trim()).filter(Boolean);
+    if (!jobId || !applicant_ids.length || applicant_ids.length > 3) return setError("분석과 지원자 번호를 3명까지 입력해 주십시오.");
+    setBusy(true);
+    setError(null);
+    setRows(null);
+    try {
+      const { preview_id } = await api.startTalentPreview({
+        axis_no: axisNo, question: form.question.trim(), rule: form.rule.trim(), x_example: form.x_example?.trim() || null, job_id: jobId, applicant_ids,
+      });
+      // ponytail: 3초마다 5분까지 물음. 연구실 모델이 분석 중이면 더 걸릴 수 있음
+      for (let i = 0; i < 100; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        if (closed.current) return;
+        const res = await api.getTalentPreview(preview_id);
+        if (res.status === "done") return setRows(res.results);
+        if (res.status === "failed") break;
+      }
+      setError("미리보기를 끝내지 못하였습니다. 잠시 후 다시 시도해 주십시오.");
+    } catch (e) {
+      setError(failText(e, "미리보기를 끝내지 못하였습니다. 잠시 후 다시 시도해 주십시오."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="border-t border-[var(--line)] pt-4">
+      <span className="block mb-1.5 text-[14px] font-semibold text-[var(--ink)]">미리보기</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="input min-w-0 flex-1" aria-label="분석" value={jobId} onChange={(e) => setJobId(e.target.value)}>
+          <option value="">분석 선택</option>
+          {jobs.map((j) => (
+            <option key={j.job_id} value={j.job_id}>
+              {(j.request_id || j.job_id).replace(/^excel:/, "")}
+            </option>
+          ))}
+        </select>
+        <input className="input w-[200px]" aria-label="지원자 번호" placeholder="지원자 번호, 쉼표로 3명까지" value={ids} onChange={(e) => setIds(e.target.value)}
+          // 편집 창 form 안이라 Enter 가 문항 저장으로 가지 않게 함
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void run())} />
+        <button type="button" className="btn-ghost" onClick={run} disabled={busy}>
+          {busy ? "판정 중" : "미리보기"}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[14px] text-[var(--bad)]">
+          {error}
+        </p>
+      )}
+      {rows && (
+        <ul className="mt-3 space-y-2 text-[14px]">
+          {rows.map((r) => (
+            <li key={r.applicant_id} className="text-[var(--ink)]">
+              <span className="font-semibold">{r.applicant_id}</span> <span className="font-bold">{r.verdict}</span>
+              {r.reason && <span className="ml-2 text-[var(--ink-muted)]">{r.reason}</span>}
+              {r.evidence.map((e, i) => (
+                <span key={i} className="block text-[13.5px] text-[var(--ink-muted)]">
+                  “{e.quote}”
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-[13px] text-[var(--ink-muted)]">미리보기 결과는 저장되지 않으며 점수에 들어가지 않습니다.</p>
     </div>
   );
 }

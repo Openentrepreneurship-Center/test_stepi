@@ -128,6 +128,8 @@ export default function ResultView({ ticket }: { ticket: string }) {
   const [data, setData] = useState<PrelimResult | null>(null);
   const [derived, setDerived] = useState<PrelimDerived | null>(null);
   const [verdicts, setVerdicts] = useState<PrelimVerdicts | null>(null);
+  // 판정 저장 때 화면이 보고 있던 값(prev)을 같이 보냄. 저장이 차례로 가므로 응답 받은 값을 바로 담아 둠
+  const seenVerdicts = useRef<PrelimVerdicts | null>(null);
   const [uploads, setUploads] = useState<PrelimResult["uploads"]>({});
   const [error, setError] = useState<unknown>(null);
   const up = useAttachUpload(ticket);
@@ -147,6 +149,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
       if (writesPending.current > 0 || writeSeq.current !== seq) return;
       setData(r);
       setDerived(r.derived);
+      seenVerdicts.current = r.verdicts;
       setVerdicts(r.verdicts);
       setUploads(r.uploads ?? {});
       setError(null);
@@ -243,18 +246,25 @@ export default function ResultView({ ticket }: { ticket: string }) {
       }
     });
     writeChain.current = job.then(() => undefined);
+    // 다른 담당자가 먼저 바꿨거나 삭제 항목으로 보낸 검토면 지금 상태를 다시 읽어 보여 줌
+    void job.then((ok) => {
+      if (!ok) void load();
+    });
     return job;
-  }, []);
+  }, [load]);
 
   const judge = useCallback<Ctx["judge"]>(
     (kind, itemId, value, reason) =>
       enqueueWrite(`${kind}:${itemId}`, async () => {
+        const key = kind === "out" && itemId.startsWith("o:") ? itemId.slice(2) : itemId;
         const r = await prelim.verdict.put(ticket, {
           kind,
           item_id: itemId,
           value,
           reason,
+          prev: seenVerdicts.current?.[kind]?.[key]?.value ?? null,
         });
+        seenVerdicts.current = r.verdicts;
         setVerdicts(r.verdicts);
         setDerived(r.derived);
       }),
@@ -451,6 +461,14 @@ export default function ResultView({ ticket }: { ticket: string }) {
       <b className="font-semibold text-[var(--ink)]">
         {files.length ? files.join(" · ") : "자기소개서"}
       </b>
+      {derived.old_rules && (
+        <>
+          <br />
+          <b className="font-semibold text-[var(--red-text)]">
+            이전 규칙으로 만든 검토 결과입니다. 그 뒤 바뀐 블라인드·제척 판정 규칙은 같은 파일로 새로 검토해야 반영됩니다.
+          </b>
+        </>
+      )}
     </>
   );
   const actions = (

@@ -5,6 +5,8 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useTalentSets, type TalentSet } from "@/lib/talent-selection";
 import {
   getEvaluation,
+  reportItem,
+  type ItemResult,
   formatScore100,
   TALENT_SCORE_MAX,
   TALENT_SCORE_DISPLAY_MAX,
@@ -161,6 +163,18 @@ export default function TalentTypesSection({
     triggerRef.current?.focus();
   };
   const opened = openNo === null ? null : (axisByNo.get(openNo) ?? null);
+  // 판정 틀림: 저장되면 그 문항의 표시만 바꿈. 실패하면 그대로 둠
+  const report = (item: ItemResult, reported: boolean) => {
+    reportItem(jobId, applicantId, item.item_id, reported).then(
+      () =>
+        setResult((r) =>
+          r?.data
+            ? { ...r, data: { ...r.data, axes: r.data.axes.map((a) => ({ ...a, items: a.items.map((i) => (i.item_id === item.item_id ? { ...i, reported } : i)) })) } }
+            : r,
+        ),
+      () => {},
+    );
+  };
 
   if (!evaluation) {
     if (result?.key === requestKey && result.error) return <div role="alert">{result.error}</div>;
@@ -335,7 +349,7 @@ export default function TalentTypesSection({
       </Block>
 
       {opened && (
-        <TalentEvidenceDrawer axis={opened} applicantId={applicantId} onClose={closeDrawer} />
+        <TalentEvidenceDrawer axis={opened} applicantId={applicantId} onReport={report} onClose={closeDrawer} />
       )}
     </div>
   );

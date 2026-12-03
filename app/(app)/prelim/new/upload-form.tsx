@@ -138,8 +138,8 @@ export default function UploadForm() {
   const [mode, setMode] = useState<JobMode>("full");
   const [sheets, setSheets] = useState<Record<"essay" | "origin", string[]>>({ essay: [], origin: [] });
   const [sheet, setSheet] = useState<Record<"essay" | "origin", string>>({ essay: "", origin: "" });
-  // 한쪽만 만들어졌을 때 그 번호와 그때 입력. 입력이 그대로면 다시 실행할 때 없는 쪽만 보냄
-  const [madeAt, setMadeAt] = useState<{ ticket?: string; jobId?: string; inputs?: unknown[] }>({});
+  // 한쪽만 만들어졌을 때 그 번호와 그때 입력. 만든 쪽이 쓰는 입력이 그대로면 다시 실행할 때 없는 쪽만 보냄
+  const [madeAt, setMadeAt] = useState<{ ticket?: string; jobId?: string; prelimIn?: unknown[]; jobIn?: unknown[] }>({});
   const [jobError, setJobError] = useState<string | null>(null);
 
   // 내부위원·섭외 심사위원·연구기관은 제척 기준 정보 탭에서 읽는다는 안내용 건수
@@ -187,8 +187,15 @@ export default function UploadForm() {
     return true;
   };
   const jobOn = withJob && !!files.essay;
-  const inputs = [files.essay, files.origin, files.attach, evalDate, saveName, track, mode, sheet.essay, sheet.origin];
-  const made = madeAt.inputs?.every((v, i) => v === inputs[i]) ? madeAt : {};
+  const prelimIn = [files.essay, files.origin, files.attach, evalDate, saveName];
+  const jobIn = [files.essay, files.origin, saveName, track, mode, sheet.essay, sheet.origin];
+  const same = (a: unknown[] | undefined, b: unknown[]) => !!a?.every((v, i) => v === b[i]);
+  const jobSame = same(madeAt.jobIn, jobIn);
+  // 첨부가 있으면 분석 입력을 고쳤을 때 검토도 다시 만듦(새 분석 번호를 실어야 논문 PDF 가 넘어감)
+  const made = {
+    ticket: same(madeAt.prelimIn, prelimIn) && (!files.attach || jobSame) ? madeAt.ticket : undefined,
+    jobId: jobSame ? madeAt.jobId : undefined,
+  };
   const failMsg = [error, jobError && `지원자 분석은 만들지 못하였습니다. ${jobError}`].filter(Boolean).join(" ");
   const evalIso = toIsoDate(evalDate);
   const evalBad = evalDate.trim() !== "" && evalIso === null;
@@ -257,7 +264,7 @@ export default function UploadForm() {
       else if (jobId) router.push(`/jobs/${encodeURIComponent(jobId)}`);
       return;
     }
-    setMadeAt({ ticket, jobId, inputs });
+    setMadeAt({ ticket, jobId, prelimIn, jobIn });
     setRunning(false);
   }
 

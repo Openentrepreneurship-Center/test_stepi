@@ -18,17 +18,33 @@ function AdvisorTag({ c }: { c: PrelimCommittee }) {
   );
 }
 
+/** 제척 외부위원명·외부위원 목록표가 같은 칸 비율을 쓰게 한 곳에 둠 */
+function ComHead() {
+  return (
+    <thead>
+      <tr>
+        <th style={{ width: "29%" }}>섭외 회차</th>
+        <th style={{ width: "8%" }}>성명</th>
+        <th>소속</th>
+        <th style={{ width: "14%" }}>직급</th>
+        <th style={{ width: "15%" }}>구분</th>
+      </tr>
+    </thead>
+  );
+}
+
 const STAGE_ORDER: Record<string, number> = { 서류: 0, 필기: 1, 면접: 2 };
 
-/** 섭외 회차(날짜·공고·직군·고용형태·전형)마다 머리줄을 두고 그 회차 위원을 나열. 최근 날짜 먼저, 날짜가 없는 옛 명단은 뒤에 */
+/** 섭외 회차(날짜·공고·직군·고용형태·전형)마다 맨 앞 '섭외 회차' 칸을 합쳐 그 회차 위원을 나열. 최근 날짜 먼저, 날짜가 없는 옛 명단은 뒤에 */
 function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) {
-  const groups = new Map<string, { label: string; date: string; rest: string; order: number; people: PrelimCommittee[] }>();
+  const groups = new Map<string, { label: string; date: string; stage: string; rest: string; order: number; people: PrelimCommittee[] }>();
   for (const c of list) {
     // 날짜를 싣기 전 API 응답이면 공고·직군(src)만
     const rounds = c.rounds ?? c.src.map((s) => ({ date: null, recruitment: s, job_group: null, employment: null, stage: null }));
     for (const r of rounds) {
-      const label = [r.date, [r.recruitment, r.job_group, r.employment].filter(Boolean).join(" "), r.stage].filter(Boolean).join(" · ") || "섭외 심사위원";
-      const g = groups.get(label) ?? { label, date: r.date ?? "", rest: `${r.recruitment ?? ""} ${r.job_group ?? ""} ${r.employment ?? ""}`, order: STAGE_ORDER[r.stage ?? ""] ?? 3, people: [] };
+      const rest = [r.recruitment, r.job_group, r.employment].filter(Boolean).join(" ");
+      const label = [r.date, rest, r.stage].filter(Boolean).join(" · ") || "섭외 심사위원";
+      const g = groups.get(label) ?? { label, date: r.date ?? "", stage: r.stage ?? "", rest, order: STAGE_ORDER[r.stage ?? ""] ?? 3, people: [] };
       if (!g.people.includes(c)) g.people.push(c);
       groups.set(label, g);
     }
@@ -36,17 +52,23 @@ function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) 
   const sorted = [...groups.values()].sort(
     (a, b) => b.date.localeCompare(a.date) || b.rest.localeCompare(a.rest) || a.order - b.order,
   );
-  return sorted.map((g) => (
+  return sorted.map((g) => {
+    const top = [g.date, g.stage].filter(Boolean).join(" ");
+    return (
     <tbody key={g.label}>
-      <tr>
-        <th className="rhead" colSpan={4} scope="rowgroup">
-          {g.label} <span className="hint">{g.people.length}명</span>
-        </th>
-      </tr>
-      {g.people.map((c) => (
+      {g.people.map((c, i) => (
         <tr key={`${c.name}|${c.org}`}>
+          {i === 0 && (
+            <th className="rhead" rowSpan={g.people.length} scope="rowgroup">
+              <b>{top || g.rest || "섭외 심사위원"}</b>
+              <span className="hint">
+                {top && g.rest ? `${g.rest} · ` : ""}
+                {g.people.length}명
+              </span>
+            </th>
+          )}
           <td className={full ? "nm" : "nm yes2"}>{c.name}</td>
-          <td style={full ? undefined : { whiteSpace: "nowrap" }}>{c.org}</td>
+          <td>{c.org}</td>
           <td>{c.title}</td>
           <td>
             <AdvisorTag c={c} />
@@ -54,7 +76,8 @@ function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) 
         </tr>
       ))}
     </tbody>
-  ));
+    );
+  });
 }
 
 export default function ExternalTab({ ctx }: { ctx: Ctx }) {
@@ -104,8 +127,8 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
             {dropped ? ` 탈락 처리 ${dropped}명${cur.gone_orgs.length ? ` · 이 전형에서 제외된 기관: ${cur.gone_orgs.join(", ")}` : ""}` : ""}
           </span>
         </div>
-        <div className="two" style={{ padding: "20px 24px", alignItems: "start", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.3fr)" }}>
-          <div>
+        <div className="two" style={{ padding: "20px 24px", alignItems: "start", gridTemplateColumns: "minmax(0,1fr)" }}>
+          <div style={{ maxWidth: 720 }}>
             <div className="hint" style={{ marginBottom: 8 }}>
               <b style={{ color: "var(--ink)" }}>제척대상 기관명</b> · 지원자 경력 기준 {cur.limited_org_count}개
             </div>
@@ -146,20 +169,13 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
             </div>
             <div className="tblwrap">
               <table className="dtable">
-                <thead>
-                  <tr>
-                    <th style={{ width: 80 }}>성명</th>
-                    <th>소속</th>
-                    <th style={{ width: 96 }}>직급</th>
-                    <th style={{ width: 150 }}>구분</th>
-                  </tr>
-                </thead>
+                <ComHead />
                 {restricted.length ? (
                   <ComGroups list={restricted} />
                 ) : (
                   <tbody>
                     <tr>
-                      <td colSpan={4} className="no2">
+                      <td colSpan={5} className="no2">
                         제척 기준 정보에 등록된 섭외 심사위원이 없습니다
                       </td>
                     </tr>
@@ -210,7 +226,10 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
               <tr>
                 <td colSpan={4}>
                   <div className="tf-in">
-                    검토 실행 시점의 섭외 심사위원 목록과 비교한 결과입니다. 동명이인일 수 있으므로 소속을 확인해 주십시오.
+                    {derived.summary_fixed.committee_source === "current"
+                      ? "이 검토는 섭외 심사위원 목록을 저장하기 전에 만들어져 지금 제척 기준 정보의 섭외 심사위원 목록과 비교한 결과입니다."
+                      : "검토 실행 시점의 섭외 심사위원 목록과 비교한 결과입니다."}{" "}
+                    동명이인일 수 있으므로 소속을 확인해 주십시오.
                   </div>
                 </td>
               </tr>
@@ -239,18 +258,11 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
         {uploaded ? (
           <div className="tblwrap">
             <table className="dtable">
-              <thead>
-                <tr>
-                  <th style={{ width: 100 }}>성명</th>
-                  <th style={{ width: 260 }}>소속</th>
-                  <th style={{ width: 110 }}>직급</th>
-                  <th>구분</th>
-                </tr>
-              </thead>
+              <ComHead />
               <ComGroups list={restricted} full />
               <tfoot>
                 <tr>
-                  <td colSpan={4}><div className="tf-in">직전공고·동일직군 최근공고에 섭외된 위원은 모두 제척 외부위원입니다.</div></td>
+                  <td colSpan={5}><div className="tf-in">직전공고·동일직군 최근공고에 섭외된 위원은 모두 제척 외부위원입니다.</div></td>
                 </tr>
               </tfoot>
             </table>

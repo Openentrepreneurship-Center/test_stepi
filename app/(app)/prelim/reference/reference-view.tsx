@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CalendarDays, ChevronRight, ChevronUp, CircleCheck, Database, Download, Plus, Upload, X } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { Bar } from "@/components/page-skeleton";
+import { Bar, Skeleton } from "@/components/page-skeleton";
 import {
+  ApiError,
   failText,
   prelim,
   type PrelimRefImportApplied,
@@ -117,7 +118,8 @@ const TABS: { kind: PrelimRefKind; label: string; unit: string; desc: string; ad
   },
 ];
 
-type Drawer = { kind: PrelimRefKind; id: number | "new"; values: Record<string, string>; dirty: boolean };
+// seen: 창을 열 때 읽은 수정 시각. 그사이 다른 담당자가 고쳤으면 서버가 저장을 막음(409)
+type Drawer = { kind: PrelimRefKind; id: number | "new"; values: Record<string, string>; dirty: boolean; seen?: string | number | null };
 
 const JOBS = ["연구직", "전문연구직", "행정직"];
 const STAFF_GRADES = ["책임연구원", "선임연구원", "연구원"];
@@ -245,7 +247,7 @@ export default function ReferenceView() {
     );
     setDrawerError(null);
     setInfo(null);
-    setDrawer({ kind, id: row ? row.id : "new", values, dirty: false });
+    setDrawer({ kind, id: row ? row.id : "new", values, dirty: false, seen: row?.updated_at ?? null });
   }
 
   async function saveDrawer() {
@@ -269,16 +271,20 @@ export default function ReferenceView() {
       const saved =
         drawer.id === "new"
           ? await prelim.reference.create(drawer.kind, body)
-          : await prelim.reference.update(drawer.kind, drawer.id, body);
+          : await prelim.reference.update(drawer.kind, drawer.id, { ...body, updated_at: drawer.seen == null ? null : String(drawer.seen) });
+      // 저장은 끝났으니 창을 먼저 닫음. 남겨 두면 옛 수정 시각으로 다시 저장해 409 가 남
+      setDrawer(null);
+      setSavedId(saved.id);
       // 서버 정렬 자리에 보이도록 목록을 다시 받음
       const items = (await prelim.reference.list(drawer.kind)).items;
       setRows((prev) => ({ ...prev, [drawer.kind]: items }));
-      setDrawer(null);
-      setSavedId(saved.id);
       if (drawer.kind === "reviewers" && hiddenWritten(items).has(saved.id))
         setInfo("행정직이 없는 채용의 필기 위원이므로 목록에는 표시되지 않으며, 제척 검토에는 사용됩니다.");
     } catch (e) {
       setDrawerError(failText(e, "저장에 실패하였습니다."));
+      // 다른 담당자가 먼저 고친 줄이면 목록을 다시 받음. 창을 다시 열면 바뀐 값이 보임
+      if (e instanceof ApiError && e.status === 409)
+        void prelim.reference.list(drawer.kind).then((r) => setRows((prev) => ({ ...prev, [drawer.kind]: r.items })), () => {});
     } finally {
       setSaving(false);
     }
@@ -444,18 +450,22 @@ export default function ReferenceView() {
         {failed ? (
           <div className="empty">제척 기준 정보를 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.</div>
         ) : !list ? (
-          <div role="status" aria-live="polite">
-            <span className="sr-only">불러오는 중입니다</span>
-            <div className="animate-pulse" aria-hidden="true">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-6 py-4 border-b border-[var(--line)]">
-                  <Bar className="h-4 w-20" />
-                  <Bar className="h-4 w-14" />
-                  <Bar className="h-4 flex-1 max-w-[520px]" />
-                </div>
-              ))}
-            </div>
-          </div>
+          <Skeleton className="ref-groups">
+            {[4, 3].map((rows, i) => (
+              <section key={i} className="ref-group">
+                <header>
+                  <Bar className="h-5 w-40" />
+                </header>
+                {Array.from({ length: rows }).map((_, j) => (
+                  <div key={j} className="flex items-center gap-6 px-6 py-4 border-t border-[var(--line)] first-of-type:border-t-0">
+                    <Bar className="h-4 w-20" />
+                    <Bar className="h-4 w-14" />
+                    <Bar className="h-4 flex-1 max-w-[520px]" />
+                  </div>
+                ))}
+              </section>
+            ))}
+          </Skeleton>
         ) : tab === "staff" ? (
           <StaffGroups
             rows={list}
@@ -850,20 +860,6 @@ function OrgGroups({
   );
 }
 
-/** 채용 머리에 적는 전형별 진행 날짜. 서류, 필기, 면접 순서 */
-function stageDates(rows: PrelimRefRow[]) {
-  const by = new Map<string, string[]>();
-  for (const r of rows) {
-    const st = str(r.stage);
-    const d = str(r.held_on);
-    if (!st || !d) continue;
-    const cur = by.get(st) ?? [];
-    if (!cur.includes(d)) by.set(st, [...cur, d]);
-  }
-  const order = [...STAGES.filter((st) => by.has(st)), ...[...by.keys()].filter((st) => !STAGES.includes(st))];
-  return order.map((st) => `${st} ${by.get(st)!.join(", ")}`).join(" · ");
-}
-
 /** 일자 칸. 크롬 날짜 칸은 숫자가 오른쪽에서 밀려 들어와(0002 -> 2005) 글자 칸으로 받고, 달력 버튼은 숨긴 날짜 칸을 엶 */
 function DateField({ title, value, onChange }: { title: ReactNode; value: string; onChange: (v: string) => void }) {
   const pickerRef = useRef<HTMLInputElement>(null);
@@ -923,6 +919,13 @@ function OriginTag({ origin }: { origin: unknown }) {
   return <span className={`tag origin ${o === "내부" ? "in" : "ex"}`}>{o}</span>;
 }
 
+const ORIGINS = ["내부", "외부"];
+const cardKey = (r: PrelimRefRow) => [recruitmentOf(r), str(r.job_group), str(r.employment)].join("|");
+const jobRank = (v: unknown) => {
+  const i = JOBS.indexOf(splitJobs(v)[0] ?? "");
+  return i < 0 ? JOBS.length : i;
+};
+
 function ReviewerGroups({
   rows,
   query,
@@ -938,8 +941,6 @@ function ReviewerGroups({
   openId: number | "new" | null;
   onOpen: (r: PrelimRefRow | null, preset?: Record<string, string>) => void;
 }) {
-  const saved = rows.find((r) => r.id === savedId);
-  const [open, expand] = useExpanded(saved ? recruitmentOf(saved) : null, savedId);
   if (!rows.length)
     return (
       <div className="ref-emptycard">
@@ -955,72 +956,98 @@ function ReviewerGroups({
       </div>
     );
   const hidden = hiddenWritten(rows);
-  const cards = [...groupBy(rows, recruitmentOf).entries()].flatMap(([name, group]) => {
-    // 채용 안에서는 전형 순서대로(날짜 오름차순)
-    const all = [...group].filter((r) => !hidden.has(r.id)).sort((a, b) => str(a.held_on).localeCompare(str(b.held_on)));
-    if (!all.length) return [];
-    const jobList = [...new Set(group.flatMap((r) => splitJobs(r.job_group)))];
-    if (jobs.length && !jobList.some((j) => jobs.includes(j))) return [];
-    const members = all.filter((r) => matches(r, query));
-    if (query && !members.length) return [];
-    const pick = (key: string) => str(all.find((r) => r[key])?.[key]);
-    return [{ name, all, jobList, members, jobGroup: pick("job_group"), employment: pick("employment") }];
-  });
+  // 공고·직군·고용형태가 모두 같은 위원을 한 묶음으로. 같은 공고끼리 붙여 두고 공고 안에서는 직군 순서
+  const recOrder = [...new Set(rows.map(recruitmentOf))];
+  const cards = [...groupBy(rows, cardKey).entries()]
+    .flatMap(([key, group]) => {
+      const all = group.filter((r) => !hidden.has(r.id));
+      if (!all.length) return [];
+      const first = all[0];
+      const jobList = splitJobs(first.job_group);
+      if (jobs.length && jobList.length && !jobList.some((j) => jobs.includes(j))) return [];
+      const members = all.filter((r) => matches(r, query));
+      if (query && !members.length) return [];
+      return [{ key, first, jobList, members }];
+    })
+    .sort(
+      (a, b) =>
+        recOrder.indexOf(recruitmentOf(a.first)) - recOrder.indexOf(recruitmentOf(b.first)) ||
+        jobRank(a.first.job_group) - jobRank(b.first.job_group) ||
+        str(a.first.employment).localeCompare(str(b.first.employment)),
+    );
   if (!cards.length) return <div className="ref-none box">검색 결과가 없습니다.</div>;
   return (
     <div className="ref-groups">
-      {cards.map(({ name, all, jobList, members, jobGroup, employment }) => {
-        const dates = stageDates(all);
+      {cards.map(({ key, first, jobList, members }) => {
+        const byStage = groupBy(
+          [...members].sort((a, b) => str(a.held_on).localeCompare(str(b.held_on))),
+          (r) => str(r.stage) || "전형 미정",
+        );
+        const stages = [...STAGES.filter((st) => byStage.has(st)), ...[...byStage.keys()].filter((st) => !STAGES.includes(st))];
         return (
-          <RefGroup
-            key={name}
-            head={
-              <>
-                {name}
+          <section key={key} className="ref-group">
+            <header>
+              <h3>
+                {recruitmentOf(first)}
                 {jobList.map((j) => (
                   <em key={j} className="job">
                     {j}
                   </em>
                 ))}
-                {employment ? <em className="emp">{employment}</em> : null}
-                {dates ? <span>{dates}</span> : null}
-              </>
-            }
-            action={
+                {str(first.employment) ? <em className="emp">{str(first.employment)}</em> : null}
+              </h3>
               <button
                 type="button"
                 className="btn sm link"
                 onClick={() =>
                   onOpen(null, {
-                    recruitment: str(all[0].recruitment),
-                    job_group: jobGroup,
-                    employment,
+                    recruitment: str(first.recruitment),
+                    job_group: str(first.job_group),
+                    employment: str(first.employment),
                   })
                 }
               >
                 <Plus size={15} aria-hidden="true" /> 이 채용에 위원 추가
               </button>
-            }
-            unit="명"
-            expanded={open.includes(name)}
-            onToggle={() => expand(name)}
-            items={members.map((r) => (
-              <RefRow
-                key={r.id}
-                row={r}
-                lead={
-                  <>
-                    <span className="stage">{str(r.stage) || "전형 미정"}</span>
-                    <OriginTag origin={r.origin} />
-                  </>
-                }
-                sub={r.org || r.title ? [r.org, r.title].filter(Boolean).map(str).join(" · ") : null}
-                savedId={savedId}
-                openId={openId}
-                onOpen={onOpen}
-              />
-            ))}
-          />
+            </header>
+            {stages.map((st) => {
+              const list = byStage.get(st)!;
+              const dates = [...new Set(list.map((r) => str(r.held_on)).filter(Boolean))].sort();
+              const cols = [...ORIGINS, ""]
+                .map((o) => ({ o, people: list.filter((r) => (ORIGINS.includes(str(r.origin)) ? str(r.origin) : "") === o) }))
+                .filter((c) => c.people.length || (c.o && !query));
+              return (
+                <div key={st} className="ref-stage">
+                  <div className="ref-stage-head">
+                    <b>{st}</b>
+                    {dates.length ? <span className="date">{dates.join(", ")}</span> : null}
+                    <span className="cnt">
+                      {cols.map((c) => `${c.o || "내부/외부 없음"} ${c.people.length}명`).join(" · ")}
+                    </span>
+                  </div>
+                  <div className="ref-stage-cols">
+                    {cols.map(({ o, people }) => (
+                      <div key={o || "none"} className="ref-stage-col">
+                        <div className="ref-col-head">
+                          {o ? <OriginTag origin={o} /> : <span className="tag">내부/외부 없음</span>}
+                        </div>
+                        {people.map((r) => (
+                          <RefRow
+                            key={r.id}
+                            row={r}
+                            sub={r.org || r.title ? [r.org, r.title].filter(Boolean).map(str).join(" · ") : null}
+                            savedId={savedId}
+                            openId={openId}
+                            onOpen={onOpen}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
         );
       })}
     </div>

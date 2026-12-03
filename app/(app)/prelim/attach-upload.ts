@@ -16,6 +16,8 @@ const warn = (e: BeforeUnloadEvent) => e.preventDefault();
 const sending = () => [...uploads.values()].some((u) => !u.error && !u.done);
 // 끊긴 앞 요청을 서버가 아직 쥐고 있을 때의 409. 잠깐 뒤 다시 보내면 됨
 const BUSY = "다른 창에서 이 첨부를 올리고 있습니다.";
+// 로그인이 끝났을 때 apiToken 이 던지는 글. 다시 보내도 같으므로 바로 멈춤(로그인 뒤 이어 올리기)
+const LOGIN = "로그인이 필요합니다.";
 
 /** 이 창에서 보내고 있지 않은 업로드는 멈춘 것 */
 export const isPaused = (status: string | undefined, up: AttachUpload | null) =>
@@ -45,7 +47,12 @@ async function sendAll(ticket: string, file: File, from: number | null, id?: str
     } catch (err) {
       if (err instanceof AttachOffsetError) offset = err.received;
       // 연결 끊김·서버 오류·쓰는 중이면 기다렸다가 같은 위치부터 다시 보냄(어긋나면 서버가 받은 곳을 알려 줌)
-      else if (++tries > 5 || (err instanceof ApiError && err.status < 500 && err.reason !== BUSY)) throw err;
+      else if (
+        ++tries > 5 ||
+        (err instanceof ApiError && err.status < 500 && err.reason !== BUSY) ||
+        (err instanceof Error && err.message === LOGIN)
+      )
+        throw err;
       else await new Promise((r) => setTimeout(r, 3000 * tries));
     }
   }

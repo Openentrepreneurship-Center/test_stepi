@@ -1,5 +1,5 @@
 import type { AiDetectionExplanation } from "./ai-detection";
-import { SESSION_COOKIE, sessionExp, signApiToken, verifySession } from "./auth";
+import { SESSION_COOKIE, sessionAccount, sessionExp, signApiToken, verifySession } from "./auth";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
@@ -17,13 +17,14 @@ async function apiToken(minLeft = 60): Promise<string | null> {
     const { cookies } = await import("next/headers");
     const session = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
     if (!(await verifySession(session, process.env.SESSION_SECRET ?? ""))) return null;
-    return signApiToken({ p: "api", exp: Math.min(now + 60, sessionExp(session)) }, secret);
+    const a = sessionAccount(session);
+    return signApiToken({ p: "api", exp: Math.min(now + 60, sessionExp(session)), ...(a && { a }) }, secret);
   }
   if (browserToken && browserToken.exp - minLeft > now) return browserToken.token;
   browserTokenReq ??= fetch("/api/api-token", { method: "POST", cache: "no-store" })
     .then(async (res) => {
       if (res.status === 401 || res.redirected) {
-        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         throw new Error("로그인이 필요합니다.");
       }
       if (!res.ok) throw new Error("접속 확인에 실패하였습니다. 잠시 후 다시 시도해 주십시오.");
@@ -49,7 +50,14 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
-  if (res.status === 401 && typeof window !== "undefined") browserToken = null;
+  if (res.status === 401 && typeof window !== "undefined") {
+    browserToken = null;
+    // 사용 중지된 계정은 세션을 지우고 로그인 화면으로(ACCT-001 FR-004)
+    if ((await res.clone().json().catch(() => null))?.code === "account_disabled") {
+      await fetch("/api/logout", { method: "POST" }).catch(() => {});
+      window.location.assign("/login");
+    }
+  }
   return res;
 }
 
@@ -224,6 +232,8 @@ export interface ApplicantResult {
     question: string;
     intent?: string;
     topic_tag?: string;
+    /** 질문 속 자기소개서에 그대로 있는 구절. 12/3 이전 분석에는 없음 */
+    quotes?: string[];
   }>;
   warnings?: string[];
   metadata?: Record<string, unknown>;
@@ -427,6 +437,22 @@ export type TalentCriterion = {
   judged_by: "code" | "pending";
   pending_reason: string | null;
   updated_at: string;
+  /** 지금 지문으로 AI 가 판정한 수와 "판정 틀림" 수(TALENT-002). 반영 전 백엔드는 안 줌 */
+  judged_count?: number;
+  report_count?: number;
+};
+export type TalentPreviewRow = { applicant_id: string; verdict: "O" | "X" | "N"; reason: string | null; evidence: { quote?: string }[] };
+export type TalentAiJudge = {
+  enabled: boolean;
+  total: number;
+  done: number;
+  failed: number;
+  running: boolean;
+  checks: {
+    uniform: { item_id: string; verdict: "O" | "X" }[];
+    mostly_n: { item_id: string; n_ratio: number }[];
+    overlaps: { axis_a: number; axis_b: number; count: number }[];
+  };
 };
 /** 인재상 유형 하나(TALENT-003). 번호는 다시 쓰지 않음 */
 export type TalentAxis = { no: number; axis: string; updated_at: string };
@@ -444,6 +470,17 @@ export interface TalentSelectionResponse {
   job_id: string;
   sets: TalentSetPayload[];
 }
+
+// 분석 결과 질문(CHAT-001). section 은 profile, job_fit:<축>, summary, dept_fit, interview, talent
+export interface AskCitation {
+  applicant_id: string;
+  section: string;
+  text: string;
+  in_result: boolean;
+}
+export type AskResult =
+  | { status: "pending" }
+  | { status: "done"; answer: string; citations: AskCitation[]; answerable: boolean };
 
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await apiFetch(path, {
@@ -541,6 +578,11 @@ export const api = {
       method: "DELETE",
     }),
   // 인재상 유형(TALENT-003)
+  startTalentPreview: (body: { axis_no: number; question: string; rule: string; x_example: string | null; job_id: string; applicant_ids: string[] }) =>
+    http<{ preview_id: string }>("/talent-criteria/preview", { method: "POST", body: JSON.stringify(body) }),
+  getTalentPreview: (id: string) => http<{ status: "running" | "done" | "failed"; results: TalentPreviewRow[] }>(`/talent-criteria/preview/${encodeURIComponent(id)}`),
+  getTalentAiJudge: (jobId: string) => http<TalentAiJudge>(`/analysis-jobs/${encodeURIComponent(jobId)}/talent-ai-judge`),
+  startTalentAiJudge: (jobId: string) => http<{ queued: number }>(`/analysis-jobs/${encodeURIComponent(jobId)}/talent-ai-judge`, { method: "POST" }),
   addTalentAxis: (axis: string) => http<TalentAxis>("/talent-criteria/axes", { method: "POST", body: JSON.stringify({ axis }) }),
   putTalentAxis: (no: number, axis: string, updatedAt: string) =>
     http<TalentAxis>(`/talent-criteria/axes/${no}`, { method: "PUT", body: JSON.stringify({ axis, updated_at: updatedAt }) }),
@@ -550,10 +592,11 @@ export const api = {
   // id 를 인코딩하지 않으면 "../" 가 든 값이 전송 전에 정규화돼 다른 엔드포인트를 때림
   getTalentSelection: (id: string) =>
     http<TalentSelectionResponse>(`/analysis-jobs/${encodeURIComponent(id)}/talent-selection`),
-  putTalentSelection: (id: string, sets: TalentSetPayload[]) =>
+  // base: 고치기 시작한 세트 목록. 서버 값과 다르면(다른 담당자가 먼저 고침) 409
+  putTalentSelection: (id: string, sets: TalentSetPayload[], base?: TalentSetPayload[]) =>
     http<TalentSelectionResponse>(`/analysis-jobs/${encodeURIComponent(id)}/talent-selection`, {
       method: "PUT",
-      body: JSON.stringify({ sets }),
+      body: JSON.stringify({ sets, base }),
     }),
   // 핵심인재(#1) 레이더의 합격자 평균 기준선
   getCorePassedBaseline: () =>
@@ -594,6 +637,15 @@ export const api = {
     http<{ job_id: string; status: string; created_at: string }>(
       `/analysis-jobs/${id}/resume`,
       { method: "POST" },
+    ),
+  ask: (id: string, applicantId: string, question: string, history: { question: string; answer: string }[]) =>
+    http<{ task_id: string }>(`/analysis-jobs/${encodeURIComponent(id)}/applicants/${encodeURIComponent(applicantId)}/ask`, {
+      method: "POST",
+      body: JSON.stringify({ question, history }),
+    }),
+  askResult: (id: string, applicantId: string, taskId: string) =>
+    http<AskResult>(
+      `/analysis-jobs/${encodeURIComponent(id)}/applicants/${encodeURIComponent(applicantId)}/ask/${encodeURIComponent(taskId)}`,
     ),
   listFeedback: (id: string, applicantId: string) =>
     http<{ items: FeedbackEntry[] }>(`/analysis-jobs/${id}/applicants/${encodeURIComponent(applicantId)}/feedback`),
@@ -918,6 +970,8 @@ export interface PrelimFinal {
 }
 export interface PrelimDerived {
   end: string | null; win: string | null;
+  /** 판독·대조 규칙이 바뀌기 전 판으로 만든 검토. api 재시작 전 응답에는 없음 */
+  old_rules?: boolean;
   summary_fixed: {
     people_matrix: PrelimPersonRow[];
     kpi: {
@@ -934,8 +988,8 @@ export interface PrelimDerived {
     org_bars: [string, number][];
     internal_staff: PrelimStaffRow[];
     committee_list: PrelimCommittee[];
-    /** 외부위원 목록 출처. reference = 제척 기준 정보의 섭외 심사위원, 없으면 null */
-    committee_source: "reference" | null;
+    /** 외부위원 목록 출처. reference = 검토 때 저장한 섭외 심사위원, current = 명단 저장 전 검토라 지금 명단, 없으면 null */
+    committee_source: "reference" | "current" | null;
     dropped_count: number;
   };
   inx: {
@@ -1045,7 +1099,7 @@ export const prelim = {
     return res.json();
   },
   list: (opts?: { trashed?: boolean; limit?: number }) =>
-    http<{ items: PrelimSummary[] }>(
+    http<{ items: PrelimSummary[]; total?: number }>(
       `/prelim/results?limit=${opts?.limit ?? 20}${opts?.trashed ? "&trashed=true" : ""}`,
     ),
   remove: (ticket: string, hard = false) =>
@@ -1112,7 +1166,8 @@ export const prelim = {
   result: (ticket: string) => http<PrelimResult>(`/prelim/results/${encodeURIComponent(ticket)}`),
   verdict: {
     /** value 가 null 이면 판정 취소. 화면은 응답의 verdicts·derived 로만 갱신함 */
-    async put(ticket: string, body: { kind: "essay" | "attach" | "out" | "deg_ai" | "pref"; item_id: string; value: string | null; reason?: string | null }) {
+    /** prev: 화면이 보고 있던 판정 값. 서버 값과 다르면 409 */
+    async put(ticket: string, body: { kind: "essay" | "attach" | "out" | "deg_ai" | "pref"; item_id: string; value: string | null; reason?: string | null; prev?: string | null }) {
       const res = await apiFetch(`/prelim/results/${encodeURIComponent(ticket)}/verdicts`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },

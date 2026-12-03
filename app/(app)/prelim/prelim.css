@@ -149,7 +149,10 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .dtable thead th { background: var(--surface); font-weight: 600; color: var(--muted); white-space: nowrap; }
 .prelim .dtable thead th.grp { text-align: center; background: var(--navy); color: #fff; }
 .prelim .dtable thead th.grp.in { background: var(--orange); color: #fff; }
-.prelim .dtable tbody th.rhead { background: var(--surface); text-align: left; font-weight: 600; color: var(--ink); }
+.prelim .dtable tbody th.rhead { background: var(--paper); vertical-align: top; font-weight: 400; }
+.prelim .dtable tbody th.rhead b { display: block; font-weight: 600; color: var(--ink); }
+.prelim .dtable tbody th.rhead .hint { display: block; margin-top: 2px; }
+.prelim .dtable tbody:has(> tr > th.rhead) { border-top: 2px solid var(--line-mid); }
 .prelim .dtable tbody tr[data-jump]:hover, .prelim .dtable tbody tr[data-person]:hover { background: #fafafa; }
 .prelim .dtable td.mono { font-family: var(--mono); white-space: nowrap; }
 .prelim .dtable td.nm { white-space: nowrap; font-weight: 600; }
@@ -448,9 +451,19 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .upload-note { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #eefaf1; border: 1px solid #a7e3b5; color: #0e6027; font-size: 14.5px; }
 .prelim .upload-note svg { flex-shrink: 0; }
 .prelim .ref-row.rv .stagecell { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.prelim .ref-row .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; font-size: 12px; font-weight: 600; background: var(--surface); color: var(--muted); }
-.prelim .ref-row .tag.origin.in { background: #ecebf7; color: var(--navy); }
-.prelim .ref-row .tag.origin.ex { background: #fdf3e4; color: #8a5300; }
+.prelim .ref-row .tag, .prelim .ref-col-head .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; font-size: 12px; font-weight: 600; background: var(--surface); color: var(--muted); }
+.prelim .ref-row .tag.origin.in, .prelim .ref-col-head .tag.origin.in { background: #ecebf7; color: var(--navy); }
+.prelim .ref-row .tag.origin.ex, .prelim .ref-col-head .tag.origin.ex { background: #fdf3e4; color: #8a5300; }
+/* 섭외 심사위원 묶음: 전형마다 날짜·인원, 그 아래 내부·외부 칸 */
+.prelim .ref-stage + .ref-stage { border-top: 1px solid var(--line); }
+.prelim .ref-stage-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 24px; border-bottom: 1px solid var(--line); }
+.prelim .ref-stage-head b { font-size: 15px; color: var(--navy); }
+.prelim .ref-stage-head .date { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border: 1px solid var(--line-strong); font-size: 13px; font-variant-numeric: tabular-nums; }
+.prelim .ref-stage-head .cnt { margin-left: auto; font-size: 13px; color: var(--muted); }
+/* 칸 사이 1px 틈에 선 색이 비쳐 옆으로 놓이든 아래로 접히든 구분선이 됨 */
+.prelim .ref-stage-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1px; background: var(--line); }
+.prelim .ref-stage-col { background: #fff; }
+.prelim .ref-col-head { padding: 12px 24px 4px; }
 .prelim .ref-group > .ref-none { padding: 24px; }
 .prelim .ref-fields .choice { display: grid; gap: 6px; align-content: start; }
 .prelim .ref-fields .choice > span { font-size: 13.5px; color: var(--muted); }

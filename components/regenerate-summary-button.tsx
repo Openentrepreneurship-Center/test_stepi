@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
-import { failText } from "@/lib/api";
+import { failText, readApiError } from "@/lib/api";
 
 interface Props {
   jobId: string;
@@ -25,9 +25,7 @@ export default function RegenerateSummaryButton({ jobId, applicantId }: Props) {
         `/api/regenerate-summary?job=${encodeURIComponent(jobId)}&applicant=${encodeURIComponent(applicantId)}`,
         { method: "POST" },
       );
-      if (!res.ok) {
-        throw new Error("요약 재생성 요청에 실패하였습니다.");
-      }
+      if (!res.ok) throw await readApiError(res);
       setMsg("재생성을 요청하였습니다. 잠시 후 화면이 자동으로 갱신됩니다.");
       // 2분 후 자동 새로고침; 그 전에 사용자가 직접 새로고침해도 됨
       setTimeout(() => router.refresh(), 90_000);

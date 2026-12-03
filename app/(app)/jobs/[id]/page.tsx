@@ -9,6 +9,7 @@ import PageHeader from "@/components/page-header";
 import JobAutoRefresh from "./auto-refresh";
 import AnalyzingIndicator from "@/components/analyzing-indicator";
 import JobControlButtons from "@/components/job-control-buttons";
+import TalentAiJudgePanel from "@/components/talent-ai-judge-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export default async function JobDetailPage({
             {isNotFound(statusRes) ? id : `잠시 후 새로고침해 주십시오. 분석 번호: ${id}`}
           </p>
         </div>
+        {!isNotFound(statusRes) && <JobAutoRefresh />}
       </div>
     );
   }
@@ -126,6 +128,8 @@ export default async function JobDetailPage({
           </Link>
         </div>
       )}
+
+      <TalentAiJudgePanel jobId={id} />
 
       {!!status.warnings?.length && (
         <div role="note" className="mt-8 border-l-2 border-[var(--gold)] pl-4 py-2">

@@ -54,6 +54,7 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
           </div>
           <div>
             첨부 실적 위배<b>{p.attach}건</b>
+            {attach.length > p.attach && <small>위배 아님 {attach.length - p.attach}건 제외</small>}
           </div>
           <div>
             제척(내부)<b>{p.internal}건</b>
