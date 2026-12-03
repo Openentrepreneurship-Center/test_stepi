@@ -6,6 +6,8 @@ import { api, ApiError, failText, type AskCitation } from "@/lib/api";
 
 // 결과 조회 간격(ms). 답 제한 시간은 서버(ASK_TIMEOUT_SECONDS)가 정함
 const POLL_MS = 2000;
+// 질문 글자 수 한도. 서버 ASK_MAX_QUESTION_CHARS 와 같은 값(넘으면 서버가 400)
+const MAX_CHARS = 500;
 // 추천 질문(임시값, CHAT-001 FR-011)
 const SUGGESTIONS = ["직무 적합도가 가장 낮은 축의 근거는?", "면접에서 더 확인할 점은?", "인재상 O 판정 근거는?"];
 
@@ -250,6 +252,7 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
           <textarea
             autoFocus
             value={text}
+            maxLength={MAX_CHARS}
             placeholder="예: 직무 적합도 근거를 알려줘"
             aria-label="질문"
             onChange={(e) => setText(e.target.value)}
@@ -269,7 +272,12 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
             <Send size={16} />
           </button>
         </div>
-        <p className="mt-2 text-[12.5px] text-[var(--ink-muted)]">대화는 화면을 떠나면 저장되지 않습니다.</p>
+        <p className="mt-2 flex justify-between gap-3 text-[12.5px] text-[var(--ink-muted)]">
+          대화는 화면을 떠나면 저장되지 않습니다.
+          <span className={`tabular-nums ${text.length >= MAX_CHARS ? "text-[var(--bad)] font-bold" : ""}`}>
+            {text.length}/{MAX_CHARS}
+          </span>
+        </p>
       </form>
     </div>
   );
