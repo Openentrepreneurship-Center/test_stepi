@@ -139,7 +139,7 @@ export default function AccountsPage() {
                     <button className="btn-ghost" disabled={busy} onClick={() => { setResetFor(resetFor === a.username ? null : a.username); setResetPw(""); }}>
                       비밀번호 초기화
                     </button>
-                    {a.otp && a.username !== me && (
+                    {a.otp && a.username !== me ? (
                       <button
                         className="btn-ghost"
                         disabled={busy}
@@ -150,6 +150,9 @@ export default function AccountsPage() {
                       >
                         OTP 초기화
                       </button>
+                    ) : (
+                      // 버튼이 없는 줄도 자리를 비워 둬 줄마다 버튼 위치를 맞춤
+                      <span aria-hidden className="btn-ghost invisible">OTP 초기화</span>
                     )}
                     <button className="btn-ghost" disabled={busy} onClick={() => send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`)}>
                       {a.status === "active" ? "사용 중지" : "다시 쓰기"}
