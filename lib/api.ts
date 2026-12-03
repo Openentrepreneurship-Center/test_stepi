@@ -41,9 +41,9 @@ async function apiToken(minLeft = 60): Promise<string | null> {
 }
 
 let lastTouch = 0;
-/** 사용자가 조작했음을 알려 무활동 30분을 다시 셈(proxy.ts). 1분 안에 다시 알리지 않음, force 는 [로그인 연장] */
-export function touchSession(force = false): Promise<Response | null> {
-  if (!force && Date.now() - lastTouch < 60_000) return Promise.resolve(null);
+/** 사용자가 조작했음을 알려 무활동 30분을 다시 셈(proxy.ts). 1분 안에 다시 알리지 않음 */
+export function touchSession(): Promise<Response | null> {
+  if (Date.now() - lastTouch < 60_000) return Promise.resolve(null);
   lastTouch = Date.now();
   return fetch("/api/api-token", { method: "POST", headers: { "x-user-activity": "1" }, cache: "no-store" }).catch(() => null);
 }

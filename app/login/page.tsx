@@ -16,8 +16,10 @@ function LoginInner() {
   // 우리 사이트 안 경로만 허용 (//, /\ 는 다른 사이트로 갈 수 있음)
   const raw = params.get("next") ?? "";
   const next = /^\/(?![/\\])/.test(raw) ? raw : "/prelim";
-  // 자동 로그아웃으로 왔으면 까닭을 첫 줄에(proxy.ts, session-timer.tsx)
-  const out = { idle: "30분 동안 사용하지 않아 로그아웃되었습니다.\n", max: "로그인한 지 8시간이 지나 로그아웃되었습니다.\n" }[params.get("reason") ?? ""] ?? "";
+  // 자동 로그아웃으로 왔으면 안내 줄을 까닭으로 바꿔 빨간 글씨로(proxy.ts, session-timer.tsx)
+  const why = params.get("reason");
+  const out = why === "idle" ? "30분 동안 사용하지 않아 로그아웃 되었습니다.\n다시 로그인해 주세요."
+    : why === "max" ? "로그인한 지 8시간이 지나 로그아웃 되었습니다.\n다시 로그인해 주세요." : undefined;
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -177,7 +179,7 @@ function LoginInner() {
         <section ref={cardRef} className="w-full max-w-[420px] break-keep self-center transition-[margin] duration-200 motion-reduce:transition-none rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
           <h1 className="mb-1 text-[15px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
           <h2 className="text-[26px] font-bold text-[var(--ink)]">로그인</h2>
-          <p className="mt-2 mb-7 whitespace-pre-line text-[16px] leading-[1.7] text-[var(--ink-muted)]">
+          <p className={`mt-2 mb-7 whitespace-pre-line text-[16px] leading-[1.7] ${out && !step ? "text-[var(--bad)]" : "text-[var(--ink-muted)]"}`}>
             {changing
               ? `${reason === "expired"
                   ? "비밀번호를 변경한 지 90일이 지났습니다."
@@ -186,7 +188,7 @@ function LoginInner() {
                 ? "처음 로그인입니다.\n휴대폰에 Google Authenticator 또는\nMicrosoft Authenticator 앱을 설치하고,\n아래 QR 을 찍거나 키를 넣은 뒤\n앱에 나온 6자리 숫자를 입력해 주십시오."
               : step === "otp"
                 ? "휴대폰 OTP 앱에 나온 6자리 숫자를 입력해 주십시오."
-              : out + (accountLogin
+              : out ?? (accountLogin
                 ? "개인 아이디와 비밀번호를 입력해 주십시오."
                 : "인사팀에 공유된 비밀번호를 입력해 주십시오.")}
           </p>
