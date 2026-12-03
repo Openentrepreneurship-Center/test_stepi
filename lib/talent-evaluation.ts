@@ -5,7 +5,8 @@ export type { JudgedBy, SourceField, ItemFlag };
 export type Verdict = "O" | "X" | "N";
 
 export interface Evidence {
-  type: "paper" | "education" | "career" | "essay";
+  /** AI 판정의 논문 줄은 papers 로 옴 */
+  type: "paper" | "papers" | "education" | "career" | "essay";
   // paper
   title?: string;
   journal?: string;
@@ -39,7 +40,10 @@ export interface ItemResult {
   name: string;
   question: string;
   verdict: Verdict;
-  judged_by: JudgedBy;
+  /** ai·pending 은 AI 판정(TALENT-002) */
+  judged_by: JudgedBy | "ai" | "pending";
+  /** AI 판정에서 본인이 "판정 틀림" 을 눌렀는지 */
+  reported?: boolean;
   rule: string;
   x_example: string | null;
   source_fields: SourceField[];
@@ -91,5 +95,14 @@ export function evidenceFor(_applicantId: string, item: ItemResult): Evidence[] 
 export async function getEvaluation(jobId: string, applicantId: string, signal?: AbortSignal): Promise<ApplicantEvaluation> {
   const res = await apiFetch(`/analysis-jobs/${encodeURIComponent(jobId)}/applicants/${encodeURIComponent(applicantId)}/talent-evaluation`, { cache: "no-store", signal });
   if (!res.ok) throw new Error("인재상 판정 결과를 불러오지 못하였습니다.");
+  return res.json();
+}
+/** 판정 틀림 신고와 취소. 판정은 바뀌지 않음 */
+export async function reportItem(jobId: string, applicantId: string, itemId: string, reported: boolean): Promise<ItemResult> {
+  const res = await apiFetch(
+    `/analysis-jobs/${encodeURIComponent(jobId)}/applicants/${encodeURIComponent(applicantId)}/talent-evaluation/items/${encodeURIComponent(itemId)}/report`,
+    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reported }) },
+  );
+  if (!res.ok) throw new Error("저장하지 못하였습니다. 잠시 후 다시 시도해 주십시오.");
   return res.json();
 }

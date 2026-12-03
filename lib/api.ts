@@ -435,6 +435,22 @@ export type TalentCriterion = {
   judged_by: "code" | "pending";
   pending_reason: string | null;
   updated_at: string;
+  /** 지금 지문으로 AI 가 판정한 수와 "판정 틀림" 수(TALENT-002). 반영 전 백엔드는 안 줌 */
+  judged_count?: number;
+  report_count?: number;
+};
+export type TalentPreviewRow = { applicant_id: string; verdict: "O" | "X" | "N"; reason: string | null; evidence: { quote?: string }[] };
+export type TalentAiJudge = {
+  enabled: boolean;
+  total: number;
+  done: number;
+  failed: number;
+  running: boolean;
+  checks: {
+    uniform: { item_id: string; verdict: "O" | "X" }[];
+    mostly_n: { item_id: string; n_ratio: number }[];
+    overlaps: { axis_a: number; axis_b: number; count: number }[];
+  };
 };
 /** 인재상 유형 하나(TALENT-003). 번호는 다시 쓰지 않음 */
 export type TalentAxis = { no: number; axis: string; updated_at: string };
@@ -549,6 +565,11 @@ export const api = {
       method: "DELETE",
     }),
   // 인재상 유형(TALENT-003)
+  startTalentPreview: (body: { axis_no: number; question: string; rule: string; x_example: string | null; job_id: string; applicant_ids: string[] }) =>
+    http<{ preview_id: string }>("/talent-criteria/preview", { method: "POST", body: JSON.stringify(body) }),
+  getTalentPreview: (id: string) => http<{ status: "running" | "done" | "failed"; results: TalentPreviewRow[] }>(`/talent-criteria/preview/${encodeURIComponent(id)}`),
+  getTalentAiJudge: (jobId: string) => http<TalentAiJudge>(`/analysis-jobs/${encodeURIComponent(jobId)}/talent-ai-judge`),
+  startTalentAiJudge: (jobId: string) => http<{ queued: number }>(`/analysis-jobs/${encodeURIComponent(jobId)}/talent-ai-judge`, { method: "POST" }),
   addTalentAxis: (axis: string) => http<TalentAxis>("/talent-criteria/axes", { method: "POST", body: JSON.stringify({ axis }) }),
   putTalentAxis: (no: number, axis: string, updatedAt: string) =>
     http<TalentAxis>(`/talent-criteria/axes/${no}`, { method: "PUT", body: JSON.stringify({ axis, updated_at: updatedAt }) }),

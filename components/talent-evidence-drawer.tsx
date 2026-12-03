@@ -35,10 +35,13 @@ import { useFocusTrap } from "@/lib/use-focus-trap";
 export default function TalentEvidenceDrawer({
   axis,
   applicantId,
+  onReport,
   onClose,
 }: {
   axis: AxisResult;
   applicantId: string;
+  /** "판정 틀림" 을 누르고 취소함 */
+  onReport: (item: ItemResult, reported: boolean) => void;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -175,6 +178,7 @@ export default function TalentEvidenceDrawer({
                             <ItemRow
                               item={item}
                               applicantId={applicantId}
+                              onReport={onReport}
                               open={open.includes(item.item_id)}
                               onToggle={() => toggle(item.item_id)}
                             />
@@ -189,6 +193,7 @@ export default function TalentEvidenceDrawer({
                       <ItemRow
                         item={item}
                         applicantId={applicantId}
+                        onReport={onReport}
                         open={open.includes(item.item_id)}
                         onToggle={() => toggle(item.item_id)}
                       />
@@ -244,11 +249,13 @@ function VerdictBadge({ verdict }: { verdict: ItemResult["verdict"] }) {
 function ItemRow({
   item,
   applicantId,
+  onReport,
   open,
   onToggle,
 }: {
   item: ItemResult;
   applicantId: string;
+  onReport: (item: ItemResult, reported: boolean) => void;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -270,7 +277,8 @@ function ItemRow({
         <span className="min-w-0 flex-1">
           <span className="block text-[14.5px] leading-[1.55] text-[var(--ink)]">{item.question}</span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--ink-soft)]">
-            <span>{item.judged_by === "code" ? "규칙 판정" : "AI 판정"}</span>
+            <span>{item.judged_by === "code" ? "규칙 판정" : item.judged_by === "pending" ? "판정 대기" : "AI 판정"}</span>
+            {item.reported && <span className="text-[var(--bad)]">판정 틀림</span>}
             {review && <span className="text-[var(--secondary-2)]">검토 권장</span>}
             {item.flags.includes("date_calc") && <span>날짜 계산</span>}
             {item.flags.includes("data_sparse") && <span>자료 부족</span>}
@@ -289,11 +297,9 @@ function ItemRow({
             <p className="text-[13.5px] leading-[1.65] text-[var(--ink-2)]">{item.rule}</p>
           </Field>
 
-          {item.verdict === "N" && (
+          {item.verdict === "N" && item.judged_by !== "pending" && (
             <Field label="판정 불가">
-              <p className="text-[13.5px] leading-[1.65] text-[var(--ink-2)]">
-                {item.reason}
-              </p>
+              {item.reason && <p className="text-[13.5px] leading-[1.65] text-[var(--ink-2)]">{item.reason}</p>}
               <p className="mt-1 text-[12.5px] leading-[1.6] text-[var(--secondary-2)]">
                 점수 계산에서 제외되었습니다.
               </p>
@@ -325,6 +331,19 @@ function ItemRow({
               <p className="text-[13.5px] leading-[1.65] text-[var(--ink-muted)]">{item.x_example}</p>
             </Field>
           )}
+
+          {item.judged_by === "ai" && (
+            <button
+              type="button"
+              aria-pressed={!!item.reported}
+              onClick={() => onReport(item, !item.reported)}
+              className={`rounded border px-2.5 py-1 text-[12.5px] transition hover:bg-[var(--bg-2)] ${
+                item.reported ? "border-[var(--bad)] font-semibold text-[var(--bad)]" : "border-[var(--line-strong)] text-[var(--ink-muted)]"
+              }`}
+            >
+              판정 틀림
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -355,6 +374,16 @@ function EvidenceView({ ev }: { ev: Evidence }) {
         <p className="mt-1 pl-2.5 text-[12px] text-[var(--ink-soft)]">
           자기소개서 {ev.essay_index != null && `${ev.essay_index}번 `}{ev.question && `· ${ev.question}`}
         </p>
+      </div>
+    );
+  }
+
+  if (ev.quote) {
+    // AI 판정이 댄 학력·경력·논문 줄
+    return (
+      <div className="rounded border border-[var(--line)] px-2.5 py-2">
+        <p className="text-[13.5px] leading-[1.55] text-[var(--ink)]">{ev.quote}</p>
+        <p className="mt-1 text-[12px] text-[var(--ink-soft)]">{ev.type === "education" ? "학력" : ev.type === "career" ? "경력" : "논문"}</p>
       </div>
     );
   }
