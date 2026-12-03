@@ -68,7 +68,7 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     // 사용 중지된 계정은 세션을 지우고 로그인 화면으로(ACCT-001 FR-004)
     if ((await res.clone().json().catch(() => null))?.code === "account_disabled") {
       await fetch("/api/logout", { method: "POST" }).catch(() => {});
-      window.location.assign("/login");
+      window.location.assign("/login?reason=disabled");
     }
   }
   return res;

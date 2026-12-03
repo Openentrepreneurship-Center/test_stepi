@@ -21,7 +21,7 @@ export default function AccountsPage() {
   const [password, setPassword] = useState("");
   const [resetFor, setResetFor] = useState<string | null>(null);
   const [resetPw, setResetPw] = useState("");
-  // 자기 OTP 는 초기화하지 못함(백엔드도 거절)
+  // 자기 OTP 초기화·사용 중지는 못함(백엔드도 거절)
   const [me, setMe] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -125,7 +125,8 @@ export default function AccountsPage() {
               <div className="col-span-2">만든 사람</div>
               <div className="col-span-4 text-right">관리</div>
             </div>
-            {list.map((a) => (
+            {/* 로그인한 계정을 맨 위로 */}
+            {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me)).map((a) => (
               <div key={a.username} className="px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
                 <div className="grid grid-cols-12 items-center gap-4">
                   <div className="col-span-2 text-[15px] font-medium text-[var(--ink)] truncate">{a.username}</div>
@@ -154,9 +155,14 @@ export default function AccountsPage() {
                       // 버튼이 없는 줄도 자리를 비워 둬 줄마다 버튼 위치를 맞춤
                       <span aria-hidden className="btn-ghost invisible">OTP 초기화</span>
                     )}
-                    <button className="btn-ghost" disabled={busy} onClick={() => send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`)}>
-                      {a.status === "active" ? "사용 중지" : "다시 쓰기"}
-                    </button>
+                    {/* 자기 계정은 사용 중지하지 못함(백엔드도 거절) */}
+                    {a.username !== me ? (
+                      <button className="btn-ghost" disabled={busy} onClick={() => send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`)}>
+                        {a.status === "active" ? "사용 중지" : "다시 쓰기"}
+                      </button>
+                    ) : (
+                      <span aria-hidden className="btn-ghost invisible">사용 중지</span>
+                    )}
                   </div>
                 </div>
                 {resetFor === a.username && (
