@@ -113,13 +113,13 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
         data-print-hide
         aria-label="분석 결과 질문"
         onClick={() => setOpen(true)}
-        className="group fixed right-[16px] bottom-[28px] z-30 inline-flex items-center justify-center w-[56px] h-[56px] rounded-full bg-[var(--primary)] text-white shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
+        className="group fixed right-[16px] bottom-[28px] z-30 inline-flex items-center justify-center w-[64px] h-[64px] rounded-full bg-[var(--primary)] text-white shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
       >
-        <BotMessageSquare size={24} />
+        <BotMessageSquare size={28} />
         {/* 아이콘만 있어 마우스를 올리거나 키보드로 오면 이름을 보임 */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-[12px] whitespace-nowrap px-[10px] py-[6px] rounded-[6px] bg-[var(--ink)] text-[13px] font-bold opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-[14px] whitespace-nowrap px-[14px] py-[9px] rounded-[8px] bg-[var(--ink)] text-[15px] font-bold opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
         >
           분석 결과 질문
         </span>
