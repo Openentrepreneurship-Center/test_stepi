@@ -232,6 +232,8 @@ export interface ApplicantResult {
     question: string;
     intent?: string;
     topic_tag?: string;
+    /** 질문 속 자기소개서에 그대로 있는 구절. 12/3 이전 분석에는 없음 */
+    quotes?: string[];
   }>;
   warnings?: string[];
   metadata?: Record<string, unknown>;

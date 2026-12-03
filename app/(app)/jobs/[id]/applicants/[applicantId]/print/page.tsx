@@ -233,7 +233,7 @@ export default async function ApplicantPrintPage({
             <p className="text-[14px] text-[var(--ink-muted)]">산출된 결과가 없습니다.</p>
           )}
           {applicant.summary?.overall && (
-            <p className="serif text-[20px] leading-[1.55] tracking-[-0.005em] text-[var(--ink)] line-clamp-2">
+            <p className="serif text-[20px] leading-[1.55] tracking-[-0.005em] text-black line-clamp-2">
               {applicant.summary.overall}
             </p>
           )}
@@ -244,7 +244,7 @@ export default async function ApplicantPrintPage({
                   <span className="text-[13px] text-[var(--secondary-2)] tabular-nums">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <span className="text-[15.5px] leading-[1.8] text-[var(--ink)] line-clamp-2">{line}</span>
+                  <span className="text-[15.5px] leading-[1.8] text-black line-clamp-2">{line}</span>
                 </li>
               ))}
             </ul>
@@ -379,7 +379,7 @@ export default async function ApplicantPrintPage({
                             <h3 className="serif text-[18px] leading-[1.4] text-[var(--ink)] line-clamp-1">
                               {item.title || item.question_id}
                             </h3>
-                            <p className="mt-1 text-[15.5px] leading-[1.75] text-[var(--ink)] line-clamp-2">
+                            <p className="mt-1 text-[15.5px] leading-[1.75] text-black line-clamp-2">
                               {item.content}
                             </p>
                           </div>
@@ -403,19 +403,21 @@ export default async function ApplicantPrintPage({
                   key={q.id}
                   className="print-row grid grid-cols-[auto_1fr] gap-5 py-3.5 border-b border-[var(--line)] last:border-b-0"
                 >
-                  <div className="serif text-[26px] leading-none text-[var(--ink-muted)] tabular-nums">
+                  <div className="serif text-[26px] leading-none text-black tabular-nums">
                     {String(idx + 1).padStart(2, "0")}
                   </div>
                   <div>
-                    <p className="text-[16px] leading-[1.6] text-[var(--ink)] line-clamp-3">{q.question}</p>
+                    <p className="text-[16px] leading-[1.6] text-black line-clamp-3">
+                      {boldQuotes(q.question, q.quotes)}
+                    </p>
                     {(q.intent || q.topic_tag) && (
-                      <div className="mt-1.5 text-[12.5px] text-[var(--ink-muted)] leading-[1.6] flex items-center gap-2">
+                      <div className="mt-1.5 text-[12.5px] leading-[1.6] flex items-center gap-2">
                         {q.topic_tag && (
-                          <span className="shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px]">
+                          <span className="shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] font-bold text-black">
                             {q.topic_tag}
                           </span>
                         )}
-                        {q.intent && <span className="line-clamp-1">{q.intent}</span>}
+                        {q.intent && <span className="line-clamp-1 text-black">{q.intent}</span>}
                       </div>
                     )}
                   </div>
@@ -506,6 +508,19 @@ function EmptyRow({ title, children }: { title: string; children: React.ReactNod
       <p className="ml-3 text-[13px] text-[var(--ink-muted)] line-clamp-1">{children}</p>
     </section>
   );
+}
+
+/** 백엔드가 자기소개서와 맞대 본 인용 구절만 굵게 함 */
+function boldQuotes(text: string, quotes?: string[]): React.ReactNode {
+  const parts: React.ReactNode[] = [];
+  let rest = text;
+  for (const quote of quotes ?? []) {
+    const at = rest.indexOf(quote);
+    if (!quote || at < 0) continue;
+    parts.push(rest.slice(0, at), <b key={parts.length}>{quote}</b>);
+    rest = rest.slice(at + quote.length);
+  }
+  return parts.length ? [...parts, rest] : text;
 }
 
 function omitted(hidden: number, unit: string): string | undefined {
