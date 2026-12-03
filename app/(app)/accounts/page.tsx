@@ -125,8 +125,8 @@ export default function AccountsPage() {
               <div className="col-span-2">만든 사람</div>
               <div className="col-span-4 text-right">관리</div>
             </div>
-            {/* 로그인한 계정을 맨 위로 */}
-            {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me)).map((a) => (
+            {/* 로그인한 계정을 맨 위로, 사용 중지 계정은 맨 아래로 */}
+            {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
               <div key={a.username} className="px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
                 <div className="grid grid-cols-12 items-center gap-4">
                   <div className="col-span-2 text-[15px] font-medium text-[var(--ink)] truncate">{a.username}</div>
@@ -157,7 +157,17 @@ export default function AccountsPage() {
                     )}
                     {/* 자기 계정은 사용 중지하지 못함(백엔드도 거절) */}
                     {a.username !== me ? (
-                      <button className="btn-ghost" disabled={busy} onClick={() => send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`)}>
+                      <button
+                        className="btn-ghost"
+                        disabled={busy}
+                        onClick={() =>
+                          // 누르면 줄이 위아래로 옮겨 가므로 같은 자리를 다시 눌러 다른 계정이 바뀌지 않게 확인
+                          window.confirm(a.status === "active"
+                            ? `${a.username} 계정을 사용 중지합니다. 바로 로그아웃되고 다시 로그인할 수 없습니다.`
+                            : `${a.username} 계정을 다시 쓰게 합니다.`) &&
+                          send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`)
+                        }
+                      >
                         {a.status === "active" ? "사용 중지" : "다시 쓰기"}
                       </button>
                     ) : (
