@@ -70,7 +70,7 @@ function LoginInner() {
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <style>{`
           html:has(.stepi-login) { scrollbar-gutter: auto }
-          .stepi-login .input:focus { box-shadow: 0 0 0 1px var(--p-700) }
+          .stepi-login .input:focus { box-shadow: inset 0 0 0 1px var(--p-700) }
           .stepi-login .input, .stepi-login .btn-primary { font-size: 17px }
         `}</style>
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${loginBg.src})` }} />
