@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Crosshair, MessageCircle, Send, X } from "lucide-react";
+import { AlertTriangle, BotMessageSquare, Crosshair, Send, X } from "lucide-react";
 import { api, ApiError, failText, type AskCitation } from "@/lib/api";
 
 // 결과 조회 간격(ms). 답 제한 시간은 서버(ASK_TIMEOUT_SECONDS)가 정함
@@ -111,11 +111,18 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
         ref={fab}
         type="button"
         data-print-hide
+        aria-label="분석 결과 질문"
         onClick={() => setOpen(true)}
-        className="fixed right-[16px] bottom-[28px] z-30 inline-flex items-center gap-[8px] h-[48px] px-[20px] rounded-full bg-[var(--primary)] text-white text-[15px] font-bold shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
+        className="group fixed right-[16px] bottom-[28px] z-30 inline-flex items-center justify-center w-[56px] h-[56px] rounded-full bg-[var(--primary)] text-white shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
       >
-        <MessageCircle size={18} />
-        분석 결과 질문
+        <BotMessageSquare size={24} />
+        {/* 아이콘만 있어 마우스를 올리거나 키보드로 오면 이름을 보임 */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-[12px] whitespace-nowrap px-[10px] py-[6px] rounded-[6px] bg-[var(--ink)] text-[13px] font-bold opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        >
+          분석 결과 질문
+        </span>
       </button>
     );
 
@@ -127,17 +134,17 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
       onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && setOpen(false)}
       className="fixed right-[16px] bottom-[28px] z-30 flex flex-col w-[420px] h-[620px] max-w-[calc(100vw-48px)] max-h-[calc(100vh-56px)] bg-[var(--paper)] border border-[var(--line-strong)] rounded-[10px] shadow-[0_12px_40px_rgba(27,26,64,0.28)] overflow-hidden"
     >
-      <div className="shrink-0 flex items-start justify-between gap-3 px-[20px] pt-[16px] pb-[14px] border-b border-[var(--line)]">
+      <div className="shrink-0 flex items-start justify-between gap-3 px-[20px] pt-[16px] pb-[14px] bg-[var(--primary)] text-white">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
-            <span className="mark" />
-            <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">분석 결과 질문</h2>
+            <BotMessageSquare size={20} />
+            <h2 className="text-[18px] font-bold tracking-[-0.012em]">분석 결과 질문</h2>
           </div>
-          <p className="mt-1.5 text-[13.5px] text-[var(--ink-muted)] break-keep">
-            <b className="text-[var(--ink)] tabular-nums">{applicantId}</b>의 분석 결과에 있는 문장을 근거로 답합니다.
+          <p className="mt-1.5 text-[13.5px] text-white/80 break-keep">
+            <b className="text-white tabular-nums">{applicantId}</b>의 분석 결과에 있는 문장을 근거로 답합니다.
           </p>
         </div>
-        <button type="button" aria-label="닫기" onClick={() => setOpen(false)} className="mt-0.5 p-1 text-[var(--ink-muted)]">
+        <button type="button" aria-label="닫기" onClick={() => setOpen(false)} className="mt-0.5 p-1 text-white focus-visible:outline-white">
           <X size={18} />
         </button>
       </div>
