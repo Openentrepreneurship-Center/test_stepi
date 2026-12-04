@@ -137,7 +137,7 @@ export default function UploadForm() {
   const roundPages = Math.ceil(rounds.length / 5);
   // 고른 zip 을 기억해 두면 새로고침 뒤 다시 고르지 않고 이어 올림(PRELIM-002)
   const zipHandle = useRef<{ file: File; handle: ZipHandle } | null>(null);
-  // 같은 파일로 지원자 분석도 만들기(PRELIM-003). 시트가 여럿이면 분석 쪽만 시트 이름이 필요함
+  // 같은 파일로 지원자 분석 만들기(PRELIM-003). 시트가 여럿이면 분석 쪽만 시트 이름이 필요함
   const [withJob, setWithJob] = useState(true);
   // 한 화면 입구(CHG-002). 검토를 끄면 분석만 만듦
   const [withPrelim, setWithPrelim] = useState(true);
@@ -391,7 +391,7 @@ export default function UploadForm() {
               <h2>2. 검토 설정</h2>
               <label style={TOGGLE_STYLE}>
                 <input type="checkbox" style={BOX_STYLE} checked={withPrelim} onChange={(e) => setWithPrelim(e.target.checked)} />
-                사전스크리닝 검토도 만들기
+                사전스크리닝 검토 만들기
               </label>
               <div className="two">
                 {withPrelim && (
@@ -524,12 +524,12 @@ export default function UploadForm() {
                   disabled={!files.essay}
                   onChange={(e) => setWithJob(e.target.checked)}
                 />
-                같은 파일로 지원자 분석도 만들기
+                같은 파일로 지원자 분석 만들기
               </label>
               <span className="hint" style={{ marginTop: -8 }}>
                 {files.essay
                   ? "위 자기소개서·지원정보로 지원자 분석을 함께 만듭니다. 분석명은 저장명과 같습니다."
-                  : "지원자 분석은 자기소개서가 있어야 만들 수 있습니다. 자기소개서를 올리면 켤 수 있습니다."}
+                  : "지원자 분석에는 자기소개서가 필요합니다."}
                 {/* 첨부 zip 은 사전스크리닝 검토와 함께 올라갈 때만 논문이 넘어감 */}
                 {files.essay && withPrelim && " 지원자 분석도 만들면 첨부 실적의 논문첨부·학술지 게재 폴더의 PDF를 분석 논문으로 넘깁니다."}
               </span>
@@ -604,7 +604,7 @@ export default function UploadForm() {
               <span role={failMsg ? "alert" : undefined} style={failMsg ? { color: "var(--red-text)" } : undefined}>
                 {failMsg ||
                   (!withPrelim && !withJob
-                    ? "사전스크리닝 검토나 지원자 분석 중 하나 이상을 켜 주십시오."
+                    ? "사전스크리닝 검토나 지원자 분석 중 하나 이상을 선택해 주십시오."
                     : needRound
                       ? "섭외 회차를 하나 이상 선택해 주십시오."
                       : ready
@@ -634,24 +634,23 @@ export default function UploadForm() {
             <h2>이 검토에서 확인하는 항목</h2>
             <div>
               <b>자기소개서 위배</b>
-              <p>
-                자기소개서 항목별로 블라인드 기준을 벗어난 표현이 있는지
-                확인합니다.
-              </p>
-            </div>
-            <div>
-              <b>제척(내부·외부)</b>
-              <p>
-                평가기준일 기준 최근 2년 내 내부 과제 참여·외부기관 재직 경력을
-                확인합니다.
-              </p>
+              <p>자기소개서 항목별로 블라인드 기준을 벗어난 표현이 있는지 확인합니다.</p>
             </div>
             <div>
               <b>첨부 실적 내 위배</b>
-              <p>
-                제출한 실적 파일의 본문·파일명에 지원자 성명이 남아 있는지
-                확인합니다.
-              </p>
+              <p>제출한 실적 파일의 본문·파일명에 지원자 성명이 남아 있는지 확인합니다.</p>
+            </div>
+            <div>
+              <b>가산점 증빙 검토</b>
+              <p>지원정보에서 가점 대상자를 표시하고, 첨부 실적의 가점 증빙 파일을 확인해 가점 부여 여부를 판정합니다.</p>
+            </div>
+            <div>
+              <b>제척(내부)</b>
+              <p>평가기준일 기준 최근 2년 내 종료된 내부 과제의 연구책임자·상급결재권자, 소속부서장과 동일학력·지도교수인 내부직원을 확인합니다.</p>
+            </div>
+            <div>
+              <b>제척(외부)</b>
+              <p>평가기준일 기준 최근 2년 내 외부기관 재직 경력과, 지원자의 지도교수가 섭외 심사위원인지 확인합니다.</p>
             </div>
           </aside>
         </div>
