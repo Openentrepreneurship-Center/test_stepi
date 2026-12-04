@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronsDown, ChevronsUp, ChevronUp } from "lucide-react";
 import type { PrelimUploadKind } from "@/lib/api";
 
 /** 하단 상세표 접기. 처음엔 접힘, 요약에서 특정 지원자로 이동해 왔으면 펼침 */
@@ -105,5 +105,46 @@ export function UpBtn({
         }}
       />
     </label>
+  );
+}
+
+/** 긴 화면 오른쪽 아래 이동 버튼 넷(12/2 회의). 한 단계는 한 화면(Page Down 처럼 보이는 높이의 90%) */
+export function ScrollJump() {
+  const [at, setAt] = useState({ top: true, end: false, long: false });
+  useEffect(() => {
+    const read = () => {
+      const h = document.documentElement.scrollHeight;
+      const n = { top: scrollY < 4, end: scrollY + innerHeight >= h - 4, long: h > innerHeight * 2 };
+      setAt((p) => (p.top === n.top && p.end === n.end && p.long === n.long ? p : n));
+    };
+    read();
+    // 탭을 바꾸거나 표를 펼쳐 길이가 바뀌어도 다시 잼
+    const ro = new ResizeObserver(read);
+    ro.observe(document.body);
+    addEventListener("scroll", read, { passive: true });
+    addEventListener("resize", read);
+    return () => {
+      ro.disconnect();
+      removeEventListener("scroll", read);
+      removeEventListener("resize", read);
+    };
+  }, []);
+  if (!at.long) return null;
+  const go = (top: number) => scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  // 위에 붙는 탭 줄이 가리는 높이는 빼야 건너뛰는 줄이 없음
+  const page = () => (innerHeight - ((document.querySelector(".prelim .tabs") as HTMLElement | null)?.offsetHeight ?? 0)) * 0.9;
+  // 끝에서도 disabled 로 하지 않음: 누른 버튼이 꺼지면 키보드 포커스가 사라짐
+  const btn = (label: string, off: boolean, top: () => number, icon: ReactNode) => (
+    <button type="button" aria-label={label} aria-disabled={off} onClick={() => !off && go(top())}>
+      {icon}
+    </button>
+  );
+  return (
+    <div className="jump" data-print-hide>
+      {btn("맨 위로", at.top, () => 0, <ChevronsUp size={18} aria-hidden="true" />)}
+      {btn("한 화면 위로", at.top, () => scrollY - page(), <ChevronUp size={18} aria-hidden="true" />)}
+      {btn("한 화면 아래로", at.end, () => scrollY + page(), <ChevronDown size={18} aria-hidden="true" />)}
+      {btn("맨 아래로", at.end, () => document.documentElement.scrollHeight, <ChevronsDown size={18} aria-hidden="true" />)}
+    </div>
   );
 }

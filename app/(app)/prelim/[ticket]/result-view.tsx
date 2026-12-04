@@ -19,7 +19,7 @@ import {
 } from "@/lib/api";
 import "../prelim.css";
 import { isPaused, useAttachUpload } from "../attach-upload";
-import { STAGES } from "./parts";
+import { STAGES, ScrollJump } from "./parts";
 import SummaryTab from "./tab-summary";
 import EssayTab from "./tab-essay";
 import AttachTab, { AttachResume } from "./tab-attach";
@@ -571,6 +571,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
           )}
           {tab === "person" && <PersonView ctx={ctx} no={person ?? ""} />}
         </div>
+        <ScrollJump />
       </div>
     </div>
   );
