@@ -57,7 +57,9 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
-  const [missing, setMissing] = useState<string[]>([]);
+  // 문장을 펼친 근거 칩(문답 번호-근거 번호)과, 그 칸이 화면에 없을 때의 표시
+  const [shown, setShown] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
   const fab = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const opened = useRef(false);
@@ -74,6 +76,9 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
   useEffect(() => {
     body.current?.scrollTo({ top: body.current.scrollHeight });
   }, [turns, open]);
+  useEffect(() => {
+    body.current?.querySelector("[data-ask-open]")?.scrollIntoView({ block: "nearest" });
+  }, [shown]);
 
   const update = (i: number, patch: Partial<Turn>) =>
     alive.current && setTurns((prev) => prev.map((t, j) => (j === i ? { ...t, ...patch } : t)));
@@ -174,67 +179,90 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
           </>
         ) : (
           turns.map((t, i) => (
-            <div key={i} className={i > 0 ? "mt-4 pt-4 border-t border-[var(--line)]" : ""}>
-              <p className="text-[15.5px] leading-[1.7] text-[var(--ink)] font-bold whitespace-pre-wrap">{t.question}</p>
-              {t.error ? (
-                <p role="alert" className="mt-2 flex items-start gap-1.5 text-[15px] leading-[1.7] text-[var(--bad)]">
-                  <AlertTriangle size={16} className="mt-[4px] shrink-0" />
-                  {t.error}
-                </p>
-              ) : t.answer == null ? (
-                <div className="ask-skel" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </div>
-              ) : (
-                <>
-                  <p className="mt-2 text-[15px] leading-[1.75] text-[var(--ink)] whitespace-pre-wrap">{t.answer}</p>
-                  {!!t.citations?.length && (
-                    <ul className="mt-3 flex flex-col gap-2.5">
-                      {t.citations.map((c, k) => {
-                        const head = (
-                          <>
-                            <span className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--ink)]">
-                              {c.in_result && <Crosshair size={13} className="shrink-0" />}
-                              {sectionName(c.section)}
-                              <span className="font-normal text-[var(--ink-muted)] tabular-nums">{c.applicant_id}</span>
-                              {!c.in_result && (
-                                <span className="ml-0.5 px-2 py-px rounded-full border border-[var(--bad)] text-[var(--bad)] text-[11px]">
-                                  결과에 없음
-                                </span>
+            <div key={i} className={i > 0 ? "mt-4" : ""}>
+              <p className="ml-auto w-fit max-w-[84%] px-[14px] py-[9px] rounded-[16px_16px_4px_16px] bg-[var(--primary)] text-white text-[15px] leading-[1.6] whitespace-pre-wrap">
+                {t.question}
+              </p>
+              <div className="mt-3.5 flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className="mt-[2px] shrink-0 inline-flex items-center justify-center w-[28px] h-[28px] rounded-full border border-[var(--line-strong)] text-[var(--ink)]"
+                >
+                  <BotMessageSquare size={16} />
+                </span>
+                <div className="min-w-0 flex-1 pt-[3px]">
+                  {t.error ? (
+                    <p role="alert" className="flex items-start gap-1.5 text-[15px] leading-[1.7] text-[var(--bad)]">
+                      <AlertTriangle size={16} className="mt-[4px] shrink-0" />
+                      {t.error}
+                    </p>
+                  ) : t.answer == null ? (
+                    <span aria-hidden="true" className="inline-flex gap-[5px] py-[2px]">
+                      {[0, 150, 300].map((d) => (
+                        // 튀는 높이는 자기 높이의 25%라 점보다 큰 틀을 움직임
+                        <i
+                          key={d}
+                          style={{ animationDelay: `${d}ms` }}
+                          className="flex items-end h-[20px] animate-bounce motion-reduce:animate-none"
+                        >
+                          <b className="w-[7px] h-[7px] rounded-full bg-[var(--line-mid)]" />
+                        </i>
+                      ))}
+                    </span>
+                  ) : (
+                    <>
+                      <p className="text-[15px] leading-[1.7] text-[var(--ink)] whitespace-pre-wrap">{t.answer}</p>
+                      {!!t.citations?.length && (
+                        <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                          {t.citations.map((c, k) => {
+                            const key = `${i}-${k}`;
+                            return (
+                              <li key={k}>
+                                {/* 누르면 인용 문장을 펼치고, 결과에 있는 근거는 그 칸으로 감 */}
+                                <button
+                                  type="button"
+                                  aria-expanded={shown === key}
+                                  onClick={() => {
+                                    setMissing(null);
+                                    setShown(shown === key ? null : key);
+                                    if (shown !== key && c.in_result) showSource(c, () => setMissing(key));
+                                  }}
+                                  className={`inline-flex items-center gap-[5px] px-[10px] py-[5px] rounded-full border text-[12.5px] ${
+                                    c.in_result
+                                      ? `font-bold text-[var(--ink)] hover:border-[var(--ink)] ${shown === key ? "border-[var(--ink)]" : "border-[var(--line-strong)]"}`
+                                      : "border-[var(--bad)] text-[var(--bad)]"
+                                  }`}
+                                >
+                                  {c.in_result && <Crosshair size={12} className="shrink-0" />}
+                                  {sectionName(c.section)}
+                                  {!c.in_result && " 결과에 없음"}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {t.citations?.map(
+                        (c, k) =>
+                          shown === `${i}-${k}` && (
+                            <div
+                              key={k}
+                              data-ask-open
+                              className="mt-2 scroll-mb-3 px-3 py-[9px] rounded-lg border border-[var(--ink)] text-[13.5px] leading-[1.6] text-[var(--ink-muted)]"
+                            >
+                              {c.text}
+                              {missing === `${i}-${k}` && (
+                                <p role="status" className="mt-1 text-[12.5px]">
+                                  이 항목은 지금 화면에 표시되지 않습니다.
+                                </p>
                               )}
-                            </span>
-                            <span className="block mt-1.5 text-[14px] leading-[1.65] text-[var(--ink-muted)]">{c.text}</span>
-                          </>
-                        );
-                        const cls = "block w-full text-left px-3 py-2.5 rounded-lg border border-[var(--line-strong)]";
-                        const key = `${i}-${k}`;
-                        return (
-                          <li key={k}>
-                            {c.in_result ? (
-                              <button
-                                type="button"
-                                onClick={() => showSource(c, () => setMissing((m) => [...m, key]))}
-                                className={`${cls} hover:border-[var(--ink)]`}
-                              >
-                                {head}
-                              </button>
-                            ) : (
-                              <div className={cls}>{head}</div>
-                            )}
-                            {missing.includes(key) && (
-                              <p role="status" className="mt-1 text-[12.5px] text-[var(--ink-muted)]">
-                                이 항목은 지금 화면에 표시되지 않습니다.
-                              </p>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
+                            </div>
+                          ),
+                      )}
+                    </>
                   )}
-                </>
-              )}
+                </div>
+              </div>
             </div>
           ))
         )}
