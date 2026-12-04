@@ -1010,17 +1010,22 @@ function ReviewerGroups({
                 <Plus size={15} aria-hidden="true" /> 이 채용에 위원 추가
               </button>
             </header>
-            {stages.map((st) => {
-              const list = byStage.get(st)!;
-              const dates = [...new Set(list.map((r) => str(r.held_on)).filter(Boolean))].sort();
+            {/* 같은 전형이 여러 날이면 날짜마다 따로 묶음. 일자 없는 위원은 그 전형이 하루뿐이면 그 날에, 아니면 맨 뒤에 따로 */}
+            {stages.flatMap((st) => {
+              const all = byStage.get(st)!;
+              const days = new Set(all.map((r) => str(r.held_on)).filter(Boolean));
+              const only = days.size === 1 ? [...days][0] : "";
+              return [...groupBy(all, (r) => str(r.held_on) || only)].sort(([a], [b]) => (a || "9").localeCompare(b || "9"));
+            }).map(([date, list]) => {
+              const st = str(list[0].stage) || "전형 미정";
               const cols = [...ORIGINS, ""]
                 .map((o) => ({ o, people: list.filter((r) => (ORIGINS.includes(str(r.origin)) ? str(r.origin) : "") === o) }))
                 .filter((c) => c.people.length || (c.o && !query));
               return (
-                <div key={st} className="ref-stage">
+                <div key={`${st}|${date}`} className="ref-stage">
                   <div className="ref-stage-head">
                     <b>{st}</b>
-                    {dates.length ? <span className="date">{dates.join(", ")}</span> : null}
+                    {date ? <span className="date">{date}</span> : null}
                     <span className="cnt">
                       {cols.map((c) => `${c.o || "내부/외부 없음"} ${c.people.length}명`).join(" · ")}
                     </span>

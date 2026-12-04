@@ -533,56 +533,56 @@ export default function UploadForm() {
                 {/* 첨부 zip 은 사전스크리닝 검토와 함께 올라갈 때만 논문이 넘어감 */}
                 {files.essay && withPrelim && " 지원자 분석도 만들면 첨부 실적의 논문첨부·학술지 게재 폴더의 PDF를 분석 논문으로 넘깁니다."}
               </span>
-              {jobOn && (
-                <div className="two">
-                  <div className="field">
-                    <label htmlFor="prelim-track">직군 지정</label>
-                    <select className="input" id="prelim-track" value={track} onChange={(e) => setTrack(e.target.value)}>
-                      {JOB_TRACKS.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label id="prelim-mode">분석 수준 선택</label>
-                    <div className="stageseg" role="group" aria-labelledby="prelim-mode">
-                      {JOB_MODES.map((m) => (
-                        <button key={m.v} type="button" aria-pressed={mode === m.v} onClick={() => setMode(m.v)}>
-                          {m.t}
-                        </button>
-                      ))}
-                    </div>
-                    <span className="hint">{JOB_MODES.find((m) => m.v === mode)?.d}</span>
-                  </div>
-                  {(["essay", "origin"] as const).map(
-                    (s) =>
-                      files[s] &&
-                      sheets[s].length > 1 && (
-                        <div className="field" key={s}>
-                          <label htmlFor={`prelim-sheet-${s}`}>
-                            {s === "essay" ? "분석할 시트" : "지원정보 시트"} ({sheets[s].length}개 감지)
-                          </label>
-                          <select
-                            className="input"
-                            id={`prelim-sheet-${s}`}
-                            required
-                            value={sheet[s]}
-                            onChange={(e) => setSheet((prev) => ({ ...prev, [s]: e.target.value }))}
-                          >
-                            <option value="">시트 선택</option>
-                            {sheets[s].map((n) => (
-                              <option key={n} value={n}>
-                                {n}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      ),
-                  )}
+              {/* 직군 지정 칸은 처음부터 보이고 지원자 분석을 켜야 고를 수 있음 */}
+              <div className="two" style={jobOn ? undefined : { opacity: 0.45 }}>
+                <div className="field">
+                  <label htmlFor="prelim-track">직군 지정</label>
+                  <select className="input" id="prelim-track" disabled={!jobOn} value={track} onChange={(e) => setTrack(e.target.value)}>
+                    {JOB_TRACKS.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
+                <div className="field">
+                  <label id="prelim-mode">분석 수준 선택</label>
+                  <div className="stageseg" role="group" aria-labelledby="prelim-mode">
+                    {JOB_MODES.map((m) => (
+                      <button key={m.v} type="button" disabled={!jobOn} aria-pressed={mode === m.v} onClick={() => setMode(m.v)}>
+                        {m.t}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="hint">{JOB_MODES.find((m) => m.v === mode)?.d}</span>
+                </div>
+                {(["essay", "origin"] as const).map(
+                  (s) =>
+                    jobOn &&
+                    files[s] &&
+                    sheets[s].length > 1 && (
+                      <div className="field" key={s}>
+                        <label htmlFor={`prelim-sheet-${s}`}>
+                          {s === "essay" ? "분석할 시트" : "지원정보 시트"} ({sheets[s].length}개 감지)
+                        </label>
+                        <select
+                          className="input"
+                          id={`prelim-sheet-${s}`}
+                          required
+                          value={sheet[s]}
+                          onChange={(e) => setSheet((prev) => ({ ...prev, [s]: e.target.value }))}
+                        >
+                          <option value="">시트 선택</option>
+                          {sheets[s].map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ),
+                )}
+              </div>
             </section>
 
             <div className="run">
