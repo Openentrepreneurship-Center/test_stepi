@@ -50,8 +50,12 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .upload-cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
 .prelim .stack { display: grid; gap: 16px; }
 .prelim .sec-head { display: flex; justify-content: space-between; align-items: baseline; }
-.prelim .file-row { border: 1px solid var(--line); padding: 20px 24px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px 24px; align-items: center; }
+.prelim .file-row { border: 1px solid var(--line); padding: 20px 24px; display: grid; gap: 12px; }
 .prelim .file-row .name { display: flex; align-items: center; gap: 8px; font-size: 17.5px; font-weight: 600; }
+/* 이름 줄 오른쪽 끝에 양식 링크, 그 아래 한 줄은 형식·크기 제한과 규칙만 */
+.prelim .file-row .name .tpl-link { margin: 0 0 0 auto; white-space: nowrap; }
+.prelim .file-row .lim { margin-top: 4px; font-size: 14px; }
+.prelim .file-row .lim b::before { content: "|" / ""; margin: 0 8px 0 4px; font-weight: 400; color: var(--line-strong); }
 .prelim .drop { position: relative; min-height: 56px; padding: 4px 8px 4px 16px; border: 1px dashed var(--line-strong); display: flex; align-items: center; gap: 12px; color: var(--muted); }
 .prelim .drop.over { background: var(--surface); border-color: var(--navy); }
 .prelim .drop.filled { border: 0; background: var(--surface); color: var(--ink); }
@@ -343,7 +347,6 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 }
 @media (max-width: 820px) {
   .prelim .two, .prelim .bcard { grid-template-columns: 1fr; }
-  .prelim .file-row { grid-template-columns: 1fr; }
   .prelim .tabs button { padding: 0 12px; font-size: 15.5px; }
 }
 .prelim { display: grid; gap: 32px; align-content: start; }
