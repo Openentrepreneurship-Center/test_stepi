@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE, readSession, writeSession } from "./lib/auth";
+import { SESSION_COOKIE, readSession, verifySession, writeSession } from "./lib/auth";
 
 const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
-    return NextResponse.next();
-  }
   const token = req.cookies.get(SESSION_COOKIE)?.value ?? "";
   const secret = process.env.SESSION_SECRET ?? "";
+  if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+    // 로그인된 채 로그인 화면을 열면 가려던 화면으로 보냄. 우리 사이트 안 화면만. 까닭(reason)을 달고 온 것은 로그아웃이 덜 된 것이라 그대로 둠
+    if (pathname === "/login" && !req.nextUrl.searchParams.has("reason") && (await verifySession(token, secret))) {
+      const next = req.nextUrl.searchParams.get("next") || "/prelim";
+      const to = URL.canParse(next, req.nextUrl) ? new URL(next, req.nextUrl) : null;
+      const ok = to && to.origin === req.nextUrl.origin && !/^\/(login|api)(\/|$)/.test(to.pathname);
+      return NextResponse.redirect(ok ? to : new URL("/prelim", req.nextUrl));
+    }
+    return NextResponse.next();
+  }
   const s = await readSession(token, secret);
   if (!s || s.exp * 1000 < Date.now()) {
     const url = req.nextUrl.clone();
