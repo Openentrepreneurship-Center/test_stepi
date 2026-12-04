@@ -300,16 +300,13 @@ export default function UploadForm() {
 
               <div className="file-row">
                 <div>
-                  <div className="name">자기소개서</div>
-                  <div className="hint">.xlsx 파일</div>
-                  <div className="hint">채용 사이트에서 다운로드한 자기소개서 파일입니다. 시트 이름은 제한이 없습니다.</div>
-                  <a
-                    className="tpl-link"
-                    href="/templates/자기소개서 양식.xlsx"
-                    download="자기소개서 양식.xlsx"
-                  >
-                    양식 다운로드
-                  </a>
+                  <div className="name">
+                    자기소개서
+                    <a className="tpl-link" href="/templates/자기소개서 양식.xlsx" download="자기소개서 양식.xlsx">
+                      양식 다운로드
+                    </a>
+                  </div>
+                  <div className="hint lim">.xlsx 파일</div>
                 </div>
                 <DropBox
                   accept=".xlsx"
@@ -321,16 +318,15 @@ export default function UploadForm() {
 
               <div className="file-row">
                 <div>
-                  <div className="name">지원정보</div>
-                  <div className="hint">.xlsx 또는 .xlsm 파일</div>
-                  <div className="hint">지원자 학력·경력을 확인합니다. 업로드하지 않으면 제척 검토를 수행하지 않습니다.</div>
-                  <a
-                    className="tpl-link"
-                    href="/templates/지원정보 양식.xlsx"
-                    download="지원정보 양식.xlsx"
-                  >
-                    양식 다운로드
-                  </a>
+                  <div className="name">
+                    지원정보
+                    <a className="tpl-link" href="/templates/지원정보 양식.xlsx" download="지원정보 양식.xlsx">
+                      양식 다운로드
+                    </a>
+                  </div>
+                  <div className="hint lim">
+                    .xlsx 또는 .xlsm 파일 <b>업로드하지 않으면 제척 검토를 수행하지 않습니다.</b>
+                  </div>
                 </div>
                 <DropBox
                   accept=".xlsx,.xlsm"
@@ -342,21 +338,15 @@ export default function UploadForm() {
 
               <div className="file-row">
                 <div>
-                  <div className="name">첨부 실적</div>
-                  <div className="hint">.zip 파일 (pdf·docx·이미지)</div>
-                  <div className="hint">지원자 분석도 만들면 논문첨부·학술지 게재 폴더의 PDF를 분석 논문으로 넘깁니다.</div>
-                  {attachMaxGb !== null && (
-                    <div className="hint">
-                      첨부 실적은 최대 {attachMaxGb}GB까지 업로드할 수 있습니다.
-                    </div>
-                  )}
-                  <a
-                    className="tpl-link"
-                    href="/templates/첨부 실적 예시.zip"
-                    download="첨부 실적 예시.zip"
-                  >
-                    예시 zip 다운로드
-                  </a>
+                  <div className="name">
+                    첨부 실적
+                    <a className="tpl-link" href="/templates/첨부 실적 예시.zip" download="첨부 실적 예시.zip">
+                      예시 zip 다운로드
+                    </a>
+                  </div>
+                  <div className="hint lim">
+                    .zip 파일 (pdf·docx·이미지) {attachMaxGb !== null && <b>최대 {attachMaxGb}GB</b>}
+                  </div>
                 </div>
                 <DropBox
                   accept=".zip"
@@ -378,7 +368,6 @@ export default function UploadForm() {
                   <div className="name">
                     제척 기준 정보 <span className="tag opt">자동</span>
                   </div>
-                  <div className="hint">별도로 파일을 업로드하지 않아도 됩니다.</div>
                 </div>
                 <div className="refbox">
                   <span>
@@ -541,6 +530,8 @@ export default function UploadForm() {
                 {files.essay
                   ? "위 자기소개서·지원정보로 지원자 분석을 함께 만듭니다. 분석명은 저장명과 같습니다."
                   : "지원자 분석은 자기소개서가 있어야 만들 수 있습니다. 자기소개서를 올리면 켤 수 있습니다."}
+                {/* 첨부 zip 은 사전스크리닝 검토와 함께 올라갈 때만 논문이 넘어감 */}
+                {files.essay && withPrelim && " 지원자 분석도 만들면 첨부 실적의 논문첨부·학술지 게재 폴더의 PDF를 분석 논문으로 넘깁니다."}
               </span>
               {jobOn && (
                 <div className="two">
