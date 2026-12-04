@@ -31,7 +31,11 @@ export async function proxy(req: NextRequest) {
   // 활동이면 무활동 시간을 다시 셈: 주소창·새로고침으로 연 화면, 화면이 알린 조작(x-user-activity), /api/ 의 바꾸는 요청(일괄 PDF 등).
   // 화면 안 이동·자동 새로고침(router.refresh)·미리 받기·토큰 갱신은 세지 않음(화면 이동은 session-timer 가 알림)
   const action = req.method !== "GET" && pathname.startsWith("/api/") && pathname !== "/api/api-token";
-  if (action || req.headers.get("sec-fetch-dest") === "document" || req.headers.get("x-user-activity") === "1") {
+  // http 로 도는 곳(기관 내부망)은 브라우저가 sec-fetch 머리글을 보내지 않아 Accept 로 화면 요청을 알아봄(인쇄용 iframe 도 셈)
+  const dest = req.headers.get("sec-fetch-dest");
+  const page = dest === "document" || (dest === null && req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html"));
+  // 무활동 마감이 없는 세션(일괄 PDF 변환기)은 30분짜리로 바꿔 쓰지 않음
+  if (s.exp < s.abs && (action || page || req.headers.get("x-user-activity") === "1")) {
     await writeSession(res, secret, s.abs, s.account);
   }
   return res;
