@@ -214,7 +214,7 @@ export default function UploadForm() {
   // 치는 도중에는 빨간 안내를 숨김
   const [evalTyping, setEvalTyping] = useState(false);
   const evalShowBad = evalBad && !evalTyping;
-  // 지원정보를 올렸는데 섭외 회차를 하나도 안 고르면 지도교수 대조가 빠지므로 막음
+  // 지원정보를 올렸는데 섭외 회차를 안 고르면 전원과 대조되므로 고르게 함
   const needRound = withPrelim && !!files.origin && rounds.length > 0 && roundsOn.length === 0;
   const ready = ((withPrelim && !!(files.essay || files.attach || files.origin)) || jobOn) && !(withPrelim && evalBad) && !needRound;
 
@@ -506,7 +506,7 @@ export default function UploadForm() {
                     </span>
                   )}
                   <span className="hint">
-                    체크한 섭외 회차의 외부위원만 지원자 지도교수와 대조하고 제척(외부)의 외부위원 목록표에 보여 줍니다.
+                    선택한 섭외 회차의 위원만 지원자 지도교수와 대조하고, 그 회차의 외부위원을 제척(외부)의 외부위원 목록표에 보여 줍니다.
                   </span>
                 </div>
               )}
