@@ -20,7 +20,7 @@ const SECTION_NAMES: Record<string, string> = {
 };
 const sectionName = (s: string) =>
   s.startsWith("job_fit:") ? `직무 적합도 ${s.slice(8)}` : (SECTION_NAMES[s] ?? s);
-const norm = (s: string | null) => (s ?? "").replace(/\s+/g, " ").trim();
+const norm = (s: string | null) => (s ?? "").replace(/\s+/g, "");
 
 /** 근거가 있는 상세 화면 칸(data-ask)으로 탭을 옮기고 스크롤해 강조함. 같은 칸이 여럿이면 인용 문장이 든 칸.
  *  칸이 화면에 없으면(표시 설정으로 숨긴 면접 질문 등) missing 을 부름 */
