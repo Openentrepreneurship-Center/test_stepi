@@ -134,7 +134,9 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   if (!pref.read) return <NotUploaded kind="origin" />;
 
   const rows = pref.rows;
-  const done = rows.filter((r) => r.verdict).length;
+  // 보류는 판정 완료가 아님(요약·판정 진행과 같은 기준)
+  const settled = (r: PrelimPrefRow) => r.verdict?.value === "grant" || r.verdict?.value === "deny";
+  const done = rows.filter(settled).length;
   const press = (r: PrelimPrefRow, val: string) => {
     const next = r.verdict?.value === val ? null : val;
     setDrafts((d) => {
@@ -224,7 +226,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
         <Fold title="지원자별 상세 내역" hint={`대상자 ${rows.length}명 · 펼쳐서 판정합니다`} open={!!focusNo}>
           <div className="bcards">
             {rows.map((r) => (
-              <article className={`bcard ${r.verdict ? "done" : ""} ${focusNo === r.no ? "focus" : ""}`} key={r.no}>
+              <article className={`bcard ${settled(r) ? "done" : ""} ${focusNo === r.no ? "focus" : ""}`} key={r.no}>
                 <div className="b-side">
                   <h3>
                     <span className="mono">{shownNo(r.no)}</span>
