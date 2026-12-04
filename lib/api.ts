@@ -832,6 +832,10 @@ export interface PrelimCounts {
 /** 제척 기준 정보 탭의 표 세 가지 */
 export type PrelimRefKind = "staff" | "orgs" | "reviewers";
 export type PrelimRefRow = { id: number } & Record<string, string | number | null>;
+/** 섭외 회차(공고·직군·고용형태가 같은 묶음). count 는 외부위원 수 */
+export interface PrelimRound {
+  recruitment: string; job_group: string; employment: string; held_on: string | null; count: number;
+}
 export type PrelimRefSummary = Record<PrelimRefKind, { count: number; updated_at: string | null }>;
 /** 제척 기준 정보 엑셀 올리기 미리보기. 엑셀로는 추가·수정만 함 */
 export interface PrelimRefImportSheet {
@@ -1123,6 +1127,7 @@ export const prelim = {
   /** 제척 기준 정보(내부위원 학력정보, 섭외 심사위원 목록, 연구기관 목록). 검토 실행 때 서버가 이 표를 읽음 */
   reference: {
     summary: () => http<PrelimRefSummary>(`/prelim/reference/summary`),
+    rounds: () => http<{ items: PrelimRound[] }>(`/prelim/reference/rounds`),
     list: (kind: PrelimRefKind) => http<{ items: PrelimRefRow[] }>(`/prelim/reference/${kind}`),
     async create(kind: PrelimRefKind, body: Record<string, string | null>): Promise<PrelimRefRow> {
       const res = await apiFetch(`/prelim/reference/${kind}`, {
