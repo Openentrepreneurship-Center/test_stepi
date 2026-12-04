@@ -3,6 +3,7 @@
 import type { PrelimDegreeAiRow } from "@/lib/api";
 import { Dash, UpBtn, XBtn, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
+import { CriteriaLink } from "../guide/criteria";
 
 const REASON_CLS: Record<string, string> = { 연구책임자: "r-pi", 상급결재권자: "r-pi", 소속부서장: "r-hd", 동일학력: "r-dg", 지도교수: "r-dg" };
 const STEPI = "과학기술정책연구원";
@@ -96,15 +97,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <div className="guide">
-        <b>제척 기준</b>
-        <span className="hint lines">
-          평가기준일 <span className="mono">{derived.end}</span> 기준 최근 2년(<span className="mono">{derived.win}</span> 이후) 종료된 내부 과제의
-          연구책임자, 근무부서의 소속(상위)부서장, 학위별 학교·학과·지도교수가 모두 일치하는 동일학력 내부직원, 지원자의 지도교수인 내부직원을 평가에서 제척합니다.
-          <br />
-          참여과제·근무부서 확인 항목은 아래 연구 목록·인사기록 파일을 업로드하면 입력됩니다. 동일학력·지도교수는 제척 기준 정보와 대조한 결과입니다.
-        </span>
-      </div>
+      <CriteriaLink tab="inx" />
 
       <div className="panel">
         <header>
