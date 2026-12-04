@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { hasHangul, downloadUrl, type PrelimAttachItem, type PrelimResult, type PrelimVerdict } from "@/lib/api";
 import {
   browseZip,
@@ -94,18 +94,32 @@ export function Viewer({
   mode,
   onMode,
   onClose,
+  bar,
+  onStep,
 }: {
   ticket: string;
   item: PrelimAttachItem;
   mode: "hit" | "all";
   onMode: (m: "hit" | "all") => void;
   onClose: () => void;
+  /** 머리 아래 줄(판정 버튼·이전 다음 파일). 첨부 탭만 줌 */
+  bar?: ReactNode;
+  /** 좌우 방향키로 이전·다음 파일 */
+  onStep?: (d: -1 | 1) => void;
 }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      // 사유 칸에 쓰는 중이거나 Shift·Ctrl 등을 누른 방향키는 글자 이동·선택에 양보
+      const typing = e.target instanceof HTMLElement && e.target.closest("input, textarea");
+      if (!onStep || typing || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      onStep(e.key === "ArrowLeft" ? -1 : 1);
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, onStep]);
 
   let pages: number[];
   if (mode === "hit") pages = item.hits;
@@ -146,7 +160,9 @@ export function Viewer({
             </button>
           </div>
         </header>
-        <div className="vw-body">
+        {bar && <div className="vw-bar">{bar}</div>}
+        {/* 파일을 넘기면 맨 위부터 */}
+        <div className="vw-body" key={item.id}>
           {item.in_filename && (
             <div className="rulebox">파일명에 성명이 포함되어 있습니다: <b>{item.file}</b></div>
           )}
@@ -494,6 +510,16 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
     );
   }
 
+  // 팝업 이전·다음 파일: 표 순서(지원자별) 그대로, 마지막 파일 다음은 다음 지원자 첫 파일
+  const at = current ? attach.indexOf(current) : -1;
+  const mine = current ? attach.filter((x) => x.no === current.no) : [];
+  const step = (d: -1 | 1) => {
+    const n = attach[at + d];
+    if (!n || !viewing) return;
+    setViewing({ id: n.id, mode: viewing.mode });
+    setOpen((s) => new Set(s).add(n.no));
+  };
+
   return (
     <>
       <div className="guide">
@@ -659,7 +685,28 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       </div>
 
       {current && viewing && (
-        <Viewer ticket={ticket} item={current} mode={viewing.mode} onMode={(m) => setViewing({ id: current.id, mode: m })} onClose={() => setViewing(null)} />
+        <Viewer
+          ticket={ticket}
+          item={current}
+          mode={viewing.mode}
+          onMode={(m) => setViewing({ id: current.id, mode: m })}
+          onClose={() => setViewing(null)}
+          onStep={step}
+          bar={
+            <>
+              {judgeCell(current)}
+              <span className="vw-nav">
+                <button className="jbtn" type="button" aria-label="이전 파일" aria-disabled={!attach[at - 1]} onClick={() => step(-1)}>
+                  <ChevronLeft size={16} aria-hidden="true" />
+                </button>
+                {current.name} 파일 {mine.indexOf(current) + 1} / {mine.length}
+                <button className="jbtn" type="button" aria-label="다음 파일" aria-disabled={!attach[at + 1]} onClick={() => step(1)}>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </span>
+            </>
+          }
+        />
       )}
     </>
   );
