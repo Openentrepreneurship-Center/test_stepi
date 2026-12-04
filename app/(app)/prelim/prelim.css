@@ -166,7 +166,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .tipbox { position: absolute; left: -6px; bottom: calc(100% + 8px); z-index: 20; width: max-content; max-width: 320px; padding: 6px 10px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 400; line-height: 1.45; white-space: normal; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); pointer-events: none; animation: tipin .12s ease-out .15s both; }
 .prelim .tipbox::after { content: ""; position: absolute; left: 14px; top: 100%; border: 5px solid transparent; border-top-color: var(--ink); }
 @keyframes tipin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .prelim .tipbox { animation-duration: 0s; } }
+@media (prefers-reduced-motion: reduce) { .prelim .tipbox, .prelim .jump button::after { animation-duration: 0s; } }
 .prelim .badge.pok { gap: 4px; margin-right: 8px; }
 /* 한 지원자를 다 판정한 순간의 알림 줄 */
 .prelim .dtable tr.pnote-row td { padding: 0; }
@@ -292,13 +292,15 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .vw-head { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .prelim .vw-head h2 { font-size: 18px; font-weight: 600; word-break: break-all; }
 .prelim .vw-tools { display: flex; gap: 8px; align-items: center; }
-/* 긴 화면 이동 버튼: 오른쪽 아래 세로 넷, 이름은 왼쪽 말풍선(첨부 말줄임 말풍선과 같은 모양) */
+/* 긴 화면 이동 버튼: 오른쪽 아래 세로 넷, 이름은 왼쪽 말풍선(첨부 말줄임 말풍선과 같은 색, 글자는 조금 크게) */
+/* 맨 아래 줄 오른쪽 끝이 버튼에 가려 남지 않게 버튼 높이만큼 끝에 여백 */
+@media screen { .prelim.result:has(.jump) { padding-bottom: 180px; } }
 .prelim .jump { position: fixed; right: 16px; bottom: 24px; z-index: 30; display: flex; flex-direction: column; border: 1px solid var(--line-strong); background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
-.prelim .jump button { position: relative; display: grid; place-items: center; width: 36px; height: 34px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: #fff; color: var(--ink); }
+.prelim .jump button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: #fff; color: var(--ink); }
 .prelim .jump button:last-child { border-bottom: 0; }
 @media (hover: hover) { .prelim .jump button:hover { background: var(--surface); } }
 .prelim .jump button[aria-disabled=true] { color: #c6c6c6; background: #fff; cursor: default; }
-.prelim .jump button::after { content: attr(aria-label); display: none; position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; padding: 4px 8px; background: var(--ink); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; animation: tipin .12s ease-out .15s both; }
+.prelim .jump button::after { content: attr(aria-label); display: none; position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; padding: 6px 10px; background: var(--ink); color: #fff; font-size: 14.5px; white-space: nowrap; pointer-events: none; animation: tipin .12s ease-out .15s both; }
 /* 터치 기기는 탭한 뒤 :hover 가 남아 말풍선이 붙어 있으므로 마우스가 있을 때만 */
 .prelim .jump button:focus-visible::after { display: block; }
 @media (hover: hover) { .prelim .jump button:hover::after { display: block; } }
