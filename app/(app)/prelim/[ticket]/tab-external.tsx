@@ -3,6 +3,7 @@
 import type { PrelimCommittee } from "@/lib/api";
 import { Dash, Fold, OUT_STAGES, STAGES, XBtn, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
+import { CriteriaLink } from "../guide/criteria";
 
 function AdvisorTag({ c }: { c: PrelimCommittee }) {
   return (
@@ -94,17 +95,7 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <div className="guide">
-        <b>제척 기준</b>
-        <span className="hint lines">
-          평가기준일 <span className="mono">{derived.end}</span> 기준 최근 2년(<span className="mono">{derived.win}</span> 이후) 재직 이력이 있으면 해당
-          기관 소속 외부위원 섭외가 제한됩니다.
-          <br />
-          외부위원은 제척 기준 정보의 섭외 심사위원 목록에서 불러오며, 제한 기관 소속이면 표시합니다.
-          <br />
-          지원자의 지도교수가 섭외 심사위원 목록에 있으면 그 지원자를 제척으로 표시합니다.
-        </span>
-      </div>
+      <CriteriaLink tab="exx" />
 
       <div className="panel">
         <header>

@@ -6,6 +6,7 @@ import type { PrelimPrefFile, PrelimPrefRow } from "@/lib/api";
 import NotUploaded from "./not-uploaded";
 import { Fold, XBtn, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
+import { CriteriaLink } from "../guide/criteria";
 import { attachFileUrl, attachPageUrl } from "./tab-attach";
 
 export const PREF_LABEL: Record<string, string> = { grant: "가점 부여", deny: "가점 미부여", hold: "보류" };
@@ -151,14 +152,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <div className="guide">
-        <b>점검 기준</b>
-        <span className="hint lines">
-          지원정보 엑셀의 장애여부·보훈여부·저소득층여부·수료·인턴증 수여 기간 확인·이전지역/지역인재 중 하나라도 해당하는 지원자를 표시하였습니다.
-          <br />
-          첨부 실적(zip)의 가점 증빙 폴더의 파일을 확인한 후 <b>가점 부여 / 가점 미부여 / 보류</b>로 판정합니다.
-        </span>
-      </div>
+      <CriteriaLink tab="pref" />
 
       {pref.missing_cols.length > 0 && (
         <div className="rulebox" role="status" style={{ borderLeftColor: "var(--orange)" }}>

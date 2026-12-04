@@ -219,6 +219,14 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .guide { background: var(--surface); padding: 16px 24px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 15.5px; }
 .prelim .guide b { white-space: nowrap; }
 .prelim .guide .hint.lines { flex-basis: 100%; line-height: 1.7; }
+/* 점검 기준 안내(1-4): 항목 이름 | 설명 */
+.prelim .crit { margin: 0; border: 1px solid var(--line); }
+.prelim .crit > div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; padding: 18px 24px; border-top: 1px solid var(--line); }
+.prelim .crit > div:first-child { border-top: 0; }
+.prelim .crit dt { font-size: 17px; font-weight: 700; color: var(--ink); }
+.prelim .crit dd { margin: 0; font-size: 16.5px; line-height: 1.75; color: var(--ink); }
+.prelim .crit dd b { font-weight: 700; }
+@media (max-width: 820px) { .prelim .crit > div { grid-template-columns: 1fr; gap: 6px; } }
 .prelim .rulebox { border: 1px solid var(--line); background: var(--surface); padding: 14px 20px; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
 .prelim .rulebox b { color: var(--ink); }
 .prelim .warn-list { display: grid; gap: 8px; }

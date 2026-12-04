@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { CircleAlert, ShieldAlert, Trash2, Undo2 } from "lucide-react";
+import { CircleAlert, Pin, ShieldAlert, Trash2, Undo2 } from "lucide-react";
 import JobStatusBadge from "@/components/job-status-badge";
 import ListFilter from "@/components/list-filter";
 import { usePager } from "@/components/list-pager";
@@ -212,6 +212,9 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               <Link href="/prelim/new" className="btn-primary inline-block mt-6">
                 자기소개서 업로드
               </Link>
+              <Link href="/prelim/guide" className="block mt-4 text-[14px] font-semibold text-[var(--ink)] underline underline-offset-[3px]">
+                점검 기준 안내
+              </Link>
             </div>
           )
         ) : trashed ? (
@@ -277,6 +280,26 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               <div>판정 진행</div>
               <div>실행 시간</div>
             </div>
+            {/* 12/2 회의 1-4: 탭별 점검 기준을 모아 둔 고정 예시 항목. 필터·검색·쪽과 상관없이 맨 위, 건수에 안 셈 */}
+            <Link
+              href="/prelim/guide"
+              className={`${ROW_GRID} min-h-[72px] px-4 border-b border-[var(--line)] bg-[var(--bg-2)] hover:bg-[var(--line)] transition group`}
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)]">
+                  <Pin size={15} className="shrink-0 text-[var(--secondary)]" aria-hidden />
+                  점검 기준 안내
+                </div>
+                <div className="mt-0.5 text-[13px] text-[var(--ink-muted)] truncate">탭별 점검 기준을 모아 둔 예시 항목입니다. 검토 결과는 없습니다.</div>
+              </div>
+              <div className="flex justify-center">
+                <JobStatusBadge status="pending" label="예시" />
+              </div>
+              <div className={`${WIDE_ONLY} ${CELL}`}>-</div>
+              <div className={`${WIDE_ONLY} ${CELL}`}>-</div>
+              <div className={CELL}>-</div>
+              <div className={CELL}>-</div>
+            </Link>
             {rows.length === 0 && (
               <div className="py-10 px-4 text-center text-[14.5px] text-[var(--ink-muted)]">조건에 맞는 검토 작업이 없습니다.</div>
             )}

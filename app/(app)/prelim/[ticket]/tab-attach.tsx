@@ -15,6 +15,7 @@ import {
 } from "../attach-upload";
 import { Fold, XBtn, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
+import { CriteriaLink } from "../guide/criteria";
 
 export const pageLabel = (a: PrelimAttachItem) =>
   a.is_image ? "표지" : a.hits.length ? a.hits.map((n) => `${n}p`).join(", ") : "파일명";
@@ -522,16 +523,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <div className="guide">
-        <b>점검 기준</b>
-        <span className="hint lines">
-          첨부 실적(zip) 안의 pdf·docx·이미지 본문과 파일명에서 지원자 성명을 한글·영문·한자 표기로 검출합니다.
-          <br />
-          검출된 파일은 위배 후보이며, 원본을 확인해 <b>위배 확정 / 문제 없음(사유 입력) / 보류</b>로 판정합니다.
-          <br />
-          가림 처리·다중 성명 나열·동명이인·이미지 텍스트 미검출은 위배로 판단하지 않습니다.
-        </span>
-      </div>
+      <CriteriaLink tab="attach" />
 
       {unread.length > 0 && (
         <Fold title="확인하지 못한 파일" hint={`${unread.length}건 · 성명 검출 여부를 원본에서 직접 확인해 주십시오`} open>
