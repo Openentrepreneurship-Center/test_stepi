@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CircleAlert, ShieldAlert, Trash2, Undo2 } from "lucide-react";
 import JobStatusBadge from "@/components/job-status-badge";
 import ListFilter from "@/components/list-filter";
+import { usePager } from "@/components/list-pager";
 import PageHeader from "@/components/page-header";
 import { Bar, SkeletonTable } from "@/components/page-skeleton";
 import { failText, prelim, type JobStatus, type PrelimSummary } from "@/lib/api";
@@ -106,6 +107,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
   const shown = filter === "judge" && !waiting.length ? "all" : filter;
   const rows = hit.filter((r) => shown === "all" || (shown === "judge" ? judgeLeft(r) > 0 : statusOf(r) === shown));
   const failedN = all.filter((r) => statusOf(r) === "failed").length;
+  const { shown: pageRows, pager, reset } = usePager(rows);
 
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
@@ -149,7 +151,10 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             <button
               type="button"
               aria-pressed={shown === "judge"}
-              onClick={() => setFilter(shown === "judge" ? "all" : "judge")}
+              onClick={() => {
+                setFilter(shown === "judge" ? "all" : "judge");
+                reset();
+              }}
               className="ml-auto py-1.5 text-[14px] font-semibold text-[var(--ink)] underline underline-offset-[3px]"
             >
               {shown === "judge" ? "전체 보기" : "판정 대기만 보기"}
@@ -173,9 +178,15 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             {!!items?.length && <ListFilter
               filters={FILTERS.map(([id, label]) => ({ id, label, n: hit.filter((r) => id === "all" || statusOf(r) === id).length }))}
               value={shown}
-              onPick={setFilter}
+              onPick={(f) => {
+                setFilter(f);
+                reset();
+              }}
               q={q}
-              onQ={setQ}
+              onQ={(v) => {
+                setQ(v);
+                reset();
+              }}
               placeholder="공고명 검색"
             />}
           </div>
@@ -269,7 +280,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             {rows.length === 0 && (
               <div className="py-10 px-4 text-center text-[14.5px] text-[var(--ink-muted)]">조건에 맞는 검토 작업이 없습니다.</div>
             )}
-            {rows.map((r) => {
+            {pageRows.map((r) => {
               const vc = r.view_counts;
               return (
                 <Link
@@ -328,6 +339,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             })}
           </div>
         )}
+        {!trashed && !failed && pager}
         {items && !failed && total != null && total > items.length && (
           <p className="mt-3 text-[13.5px] text-[var(--ink-muted)]" role="status">
             최근 {items.length}건만 표시합니다(전체 {total}건).{!trashed && " 이전 검토는 검토 결과 주소로 열 수 있습니다."}
