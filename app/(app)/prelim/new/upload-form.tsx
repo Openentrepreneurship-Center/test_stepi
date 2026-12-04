@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { api, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary } from "@/lib/api";
+import { api, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound } from "@/lib/api";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
 import "../prelim.css";
 
@@ -13,6 +13,8 @@ type Slot = "essay" | "attach" | "origin";
 
 const TOGGLE_STYLE = { display: "flex", alignItems: "center", gap: 10, fontSize: 17.5, fontWeight: 600 } as const;
 const BOX_STYLE = { width: 20, height: 20, accentColor: "var(--navy)" } as const;
+
+const roundKey = (r: PrelimRound) => JSON.stringify([r.recruitment, r.job_group, r.employment]);
 
 const EMPTY_TEXT = "파일을 끌어다 놓거나 클릭하여 선택해 주십시오.";
 
@@ -128,6 +130,11 @@ export default function UploadForm() {
   const [error, setError] = useState<string | null>(null);
   const [ref, setRef] = useState<PrelimRefSummary | null>(null);
   const [attachMaxGb, setAttachMaxGb] = useState<number | null>(null);
+  // 지도교수와 대조할 섭외 회차(PRELIM-004). 고른 것이 없으면 값을 안 보내 서버가 전원을 봄
+  const [rounds, setRounds] = useState<PrelimRound[]>([]);
+  const [roundsOn, setRoundsOn] = useState<string[]>([]);
+  const [roundPage, setRoundPage] = useState(0);
+  const roundPages = Math.ceil(rounds.length / 5);
   // 고른 zip 을 기억해 두면 새로고침 뒤 다시 고르지 않고 이어 올림(PRELIM-002)
   const zipHandle = useRef<{ file: File; handle: ZipHandle } | null>(null);
   // 같은 파일로 지원자 분석도 만들기(PRELIM-003). 시트가 여럿이면 분석 쪽만 시트 이름이 필요함
@@ -148,6 +155,10 @@ export default function UploadForm() {
     prelim.reference
       .summary()
       .then((r) => alive && setRef(r))
+      .catch(() => {});
+    prelim.reference
+      .rounds()
+      .then((r) => alive && setRounds(r.items))
       .catch(() => {});
     // 첨부 상한은 서버 설정값(ATTACH_MAX_GB)을 그대로 보여 줌
     prelim.attach
@@ -187,7 +198,8 @@ export default function UploadForm() {
     return true;
   };
   const jobOn = withJob && !!files.essay;
-  const prelimIn = [files.essay, files.origin, files.attach, evalDate, saveName];
+  const roundsKey = [...roundsOn].sort().join("\n");
+  const prelimIn = [files.essay, files.origin, files.attach, evalDate, saveName, roundsKey];
   const jobIn = [files.essay, files.origin, saveName, track, mode, sheet.essay, sheet.origin];
   const same = (a: unknown[] | undefined, b: unknown[]) => !!a?.every((v, i) => v === b[i]);
   const jobSame = same(madeAt.jobIn, jobIn);
@@ -202,7 +214,9 @@ export default function UploadForm() {
   // 치는 도중에는 빨간 안내를 숨김
   const [evalTyping, setEvalTyping] = useState(false);
   const evalShowBad = evalBad && !evalTyping;
-  const ready = ((withPrelim && !!(files.essay || files.attach || files.origin)) || jobOn) && !(withPrelim && evalBad);
+  // 지원정보를 올렸는데 섭외 회차를 하나도 안 고르면 지도교수 대조가 빠지므로 막음
+  const needRound = withPrelim && !!files.origin && rounds.length > 0 && roundsOn.length === 0;
+  const ready = ((withPrelim && !!(files.essay || files.attach || files.origin)) || jobOn) && !(withPrelim && evalBad) && !needRound;
 
   // 올리는 중 새로고침·창 닫기는 묻고 떠남(서버에 생겨도 화면이 번호를 잃음)
   useEffect(() => {
@@ -230,6 +244,7 @@ export default function UploadForm() {
       if (evalIso) form.append("eval_date", evalIso);
       if (saveName.trim()) form.append("label", saveName.trim());
       if (jobId) form.append("job_id", jobId);
+      if (roundsOn.length) form.append("rounds", `[${roundsOn.join(",")}]`);
       const res = await prelim.run(form);
       // 엑셀 결과를 먼저 보도록 결과 화면으로 바로 넘어가고, zip 은 뒤에서 계속 올림
       if (files.attach) {
@@ -455,6 +470,57 @@ export default function UploadForm() {
                   <span className="hint">검토 결과를 구분하는 이름입니다.</span>
                 </div>
               </div>
+              {withPrelim && rounds.length > 0 && (
+                <div className="field">
+                  <div className="sec-head">
+                    <label>
+                      섭외 회차 <span className="hint">{rounds.length}개 중 {roundsOn.length}개 선택</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="btn link"
+                      style={{ visibility: roundsOn.length ? "visible" : "hidden" }}
+                      onClick={() => setRoundsOn([])}
+                    >
+                      선택 해제
+                    </button>
+                  </div>
+                  <div role="group" aria-label="섭외 회차" style={{ display: "grid", gap: 8 }}>
+                    {rounds.slice(roundPage * 5, roundPage * 5 + 5).map((r) => {
+                      const k = roundKey(r);
+                      return (
+                        <label key={k} style={{ ...TOGGLE_STYLE, fontSize: 15.5, fontWeight: 400, color: "var(--ink)" }}>
+                          <input
+                            type="checkbox"
+                            style={BOX_STYLE}
+                            checked={roundsOn.includes(k)}
+                            onChange={(e) =>
+                              setRoundsOn((prev) => (e.target.checked ? [...prev, k] : prev.filter((x) => x !== k)))
+                            }
+                          />
+                          {[r.held_on, r.recruitment, r.job_group, r.employment, `외부위원 ${r.count}명`]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {roundPages > 1 && (
+                    <span className="vw-nav" style={{ justifyContent: "flex-end" }}>
+                      <button className="jbtn" type="button" aria-label="이전 페이지" aria-disabled={roundPage === 0} onClick={() => setRoundPage((n) => Math.max(0, n - 1))}>
+                        <ChevronLeft size={16} aria-hidden="true" />
+                      </button>
+                      {roundPage + 1} / {roundPages}
+                      <button className="jbtn" type="button" aria-label="다음 페이지" aria-disabled={roundPage >= roundPages - 1} onClick={() => setRoundPage((n) => Math.min(roundPages - 1, n + 1))}>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </button>
+                    </span>
+                  )}
+                  <span className="hint">
+                    체크한 섭외 회차의 외부위원만 지원자 지도교수와 대조하고 제척(외부)의 외부위원 목록표에 보여 줍니다.
+                  </span>
+                </div>
+              )}
             </section>
 
             <section className="stack">
@@ -548,7 +614,9 @@ export default function UploadForm() {
                 {failMsg ||
                   (!withPrelim && !withJob
                     ? "사전스크리닝 검토나 지원자 분석 중 하나 이상을 켜 주십시오."
-                    : ready
+                    : needRound
+                      ? "섭외 회차를 하나 이상 선택해 주십시오."
+                      : ready
                       ? "검토할 파일이 준비되었습니다."
                       : withPrelim
                         ? "자기소개서·지원정보·첨부 실적 중 하나 이상을 업로드하면 검토를 실행할 수 있습니다."
