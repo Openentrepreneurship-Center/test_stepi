@@ -13,9 +13,9 @@ const EXPIRED_ENROLL = "등록 시간이 지났습니다.\n다시 로그인하�
 function LoginInner() {
   const router = useRouter();
   const params = useSearchParams();
-  // 우리 사이트 안 경로만 허용 (//, /\ 는 다른 사이트로 갈 수 있음)
+  // 우리 사이트 안 경로만 허용 (//, /\ 는 다른 사이트로 갈 수 있음. 탭·줄바꿈은 주소 해석 때 지워져 // 가 됨)
   const raw = params.get("next") ?? "";
-  const next = /^\/(?![/\\])/.test(raw) ? raw : "/prelim";
+  const next = /^\/(?![/\\])[^\t\n\r]*$/.test(raw) ? raw : "/prelim";
   // 자동 로그아웃·사용 중지로 왔으면 안내 줄을 까닭으로 바꿔 빨간 글씨로(proxy.ts, session-timer.tsx, lib/api.ts)
   const why = params.get("reason");
   const out = why === "idle" ? "30분 동안 사용하지 않아 로그아웃 되었습니다.\n다시 로그인해 주세요."
