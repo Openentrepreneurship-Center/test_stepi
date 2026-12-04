@@ -890,6 +890,7 @@ export interface PrelimAttachItem {
   boxes?: Record<string, number[][]>;
   in_filename?: boolean;
   ocr_limited?: boolean;
+  hand_mask?: boolean;
   suggested?: { value: PrelimVerdictValue; reason?: string | null } | null;
 }
 export interface PrelimInternalRow {

@@ -155,6 +155,29 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .dtable tbody:has(> tr > th.rhead) { border-top: 2px solid var(--line-mid); }
 .prelim .dtable tbody tr[data-jump]:hover, .prelim .dtable tbody tr[data-person]:hover { background: #fafafa; }
 .prelim .dtable td.mono { font-family: var(--mono); white-space: nowrap; }
+/* 첨부 실적: 지원자 줄(누르면 그 지원자 파일이 펼쳐짐)과 펼친 파일 줄 */
+.prelim .dtable tr.prow { cursor: pointer; }
+.prelim .dtable tr.prow td { font-weight: 600; }
+.prelim .dtable tr.prow:hover td { background: #fafafa; }
+.prelim .dtable tr.prow .hint, .prelim .dtable tr.prow .ptx { font-weight: 400; }
+.prelim .ptx { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 말줄임 칸 말풍선: 0.15초 뒤 살짝 올라오며 나타남(브라우저 기본 title 은 늦고 모양을 못 바꿈) */
+.prelim .ptip { position: relative; }
+.prelim .tipbox { position: absolute; left: -6px; bottom: calc(100% + 8px); z-index: 20; width: max-content; max-width: 320px; padding: 6px 10px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 400; line-height: 1.45; white-space: normal; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); pointer-events: none; animation: tipin .12s ease-out .15s both; }
+.prelim .tipbox::after { content: ""; position: absolute; left: 14px; top: 100%; border: 5px solid transparent; border-top-color: var(--ink); }
+@keyframes tipin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .prelim .tipbox { animation-duration: 0s; } }
+.prelim .badge.pok { gap: 4px; margin-right: 8px; }
+/* 한 지원자를 다 판정한 순간의 알림 줄 */
+.prelim .dtable tr.pnote-row td { padding: 0; }
+.prelim .pnote { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--green); color: #fff; font-weight: 600; }
+.prelim .pnote button { margin-left: auto; padding: 4px 12px; border: 0; background: #fff; color: var(--green); font-weight: 600; }
+.prelim .ptog { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; padding: 0; border: 0; background: none; font-weight: 600; white-space: nowrap; }
+/* 파일 줄 첫 칸은 지원자 이름(꺾쇠 16px + 간격) 아래로 들여 씀 */
+.prelim .dtable tr.psub td.pind { padding-left: 34px; }
+.prelim .ptog svg { transition: transform .15s; }
+.prelim .ptog[aria-expanded=true] svg { transform: rotate(90deg); }
+.prelim .dtable tr.psub td { background: var(--surface); }
 .prelim .dtable td.nm { white-space: nowrap; font-weight: 600; }
 .prelim .dtable input, .prelim .dtable select { width: 100%; min-width: 96px; height: 36px; border: 1px solid var(--line-strong); background: #fff; padding: 0 8px; font-size: 14.5px; }
 .prelim .dtable textarea { width: 100%; min-height: 56px; border: 1px solid var(--line-strong); background: #fff; padding: 6px 8px; font: inherit; font-size: 14.5px; line-height: 1.45; resize: vertical; }
@@ -162,6 +185,8 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .dtable input:focus, .prelim .dtable select:focus, .prelim .dtable textarea:focus { outline: 2px solid var(--navy); outline-offset: -2px; }
 .prelim .dtable tfoot td { background: var(--surface); font-size: 13.5px; color: var(--muted); }
 .prelim .jbtns { display: flex; gap: 4px; }
+/* 첨부 판정 칸이 좁으면 수기 마스킹 태그가 버튼 아래로 */
+.prelim .dtable tr.psub .jbtns { flex-wrap: wrap; }
 .prelim .jbtn { min-height: 32px; padding: 0 9px; font-size: 13.5px; border: 1px solid var(--line-strong); background: #fff; white-space: nowrap; }
 .prelim .jbtn:hover { background: var(--surface); }
 .prelim .jbtn.c[aria-pressed=true] { background: var(--red); border-color: var(--red); color: #fff; }
@@ -226,6 +251,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .tag.rtag.r-pi { background: var(--navy); color: #fff; }
 .prelim .tag.rtag.r-hd { background: var(--green); color: #fff; }
 .prelim .tag.rtag.r-dg { background: var(--orange); color: #fff; }
+.prelim .tag.rtag.r-hand { background: var(--ink); color: #fff; align-self: center; }
 .prelim .pill.srcpill.src-prev { background: var(--navy); color: #fff; }
 .prelim .pill.srcpill.src-same { background: var(--orange); color: #fff; }
 .prelim .nos { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
