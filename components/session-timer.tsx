@@ -9,9 +9,19 @@ const readCookie = () =>
   document.cookie.split("; ").find((c) => c.startsWith(SESSION_TIME_COOKIE + "="))?.slice(SESSION_TIME_COOKIE.length + 1) ?? "";
 
 let leaving = false;
+/**
+ * 로그인 화면으로 떠나는 동안 타이머를 멈춤. 손으로 로그아웃할 때도 먼저 불러, 쿠키가 없어진 것을 보고 떠난 화면을 next 로 달아 보내지 않게 함.
+ * 이동이 취소됐거나(업로드 중 나가기 취소) 뒤로 가기로 화면이 되살아나면 5초 뒤 타이머가 다시 닫음
+ */
+export const leave = () => {
+  leaving = true;
+  setTimeout(() => {
+    leaving = false;
+  }, 5000);
+};
 const toLogin = async (reason?: "idle" | "max") => {
   if (leaving) return;
-  leaving = true;
+  leave();
   await fetch("/api/logout", { method: "POST" }).catch(() => {});
   const q = new URLSearchParams({ next: window.location.pathname + window.location.search });
   if (reason) q.set("reason", reason);

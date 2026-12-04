@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
@@ -25,7 +25,8 @@ import StepiLogo from "./stepi-logo";
 import TalentSelectModal from "./talent-select-modal";
 import { Bar } from "./page-skeleton";
 import { useTalentSets, retryTalentSets, MAX_TALENT_SETS } from "@/lib/talent-selection";
-import { apiFetch, clearApiToken } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import { leave } from "@/components/session-timer";
 
 const STORAGE_KEY = "stepi-sidebar-collapsed";
 
@@ -45,7 +46,6 @@ type Feature = {
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [collapsedPref, setCollapsed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   // 768px 미만에서는 사이드바를 숨기고 메뉴 버튼으로 겹쳐 엶. 열려 있을 때는 접힌 아이콘 모양을 쓰지 않음
@@ -195,9 +195,10 @@ export default function Sidebar() {
   ];
 
   const logout = async () => {
-    await fetch("/api/logout", { method: "POST" });
-    clearApiToken();
-    router.replace("/login");
+    leave();
+    await fetch("/api/logout", { method: "POST" }).catch(() => {});
+    // 화면을 새로 받아 메모리의 토큰과 타이머 상태를 처음으로
+    window.location.assign("/login");
   };
 
   const widthClass = collapsed ? "md:w-16" : "md:w-64 lg:w-72";
