@@ -26,7 +26,8 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
   const num = (n: number | null) => (n ? "num" : "num zero");
   // 가산점 증빙 검토(B안): 지원정보로 고른 대상자가 있는 검토만 칸과 열을 보임
   const prefRows = derived.pref?.read ? derived.pref.rows : null;
-  const prefDone = prefRows?.filter((r) => r.verdict).length ?? 0;
+  // 보류는 판정 완료가 아님(서버 progress 와 같은 기준)
+  const prefDone = prefRows?.filter((r) => r.verdict?.value === "grant" || r.verdict?.value === "deny").length ?? 0;
 
   const cell = (n: number, cls: string, no: string, tab: Exclude<TabKey, "person" | "summary">) =>
     n ? (
@@ -117,7 +118,7 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
             <span className="chip">
               {kpi.attach_done} / {kpi.attach_total}
             </span>{" "}
-            미판정 <span className="chip">{kpi.attach_total - kpi.attach_done}</span>
+            보류·미판정 <span className="chip">{kpi.attach_total - kpi.attach_done}</span>
           </div>
           <button className="cta" type="button" onClick={() => go("attach")}>
             실적 파일 →
@@ -138,7 +139,7 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
               <span className="chip">
                 {prefDone} / {prefRows.length}
               </span>{" "}
-              미판정 <span className="chip">{prefRows.length - prefDone}</span>
+              보류·미판정 <span className="chip">{prefRows.length - prefDone}</span>
             </div>
             <button className="cta" type="button" onClick={() => go("pref")}>
               증빙 파일 →
