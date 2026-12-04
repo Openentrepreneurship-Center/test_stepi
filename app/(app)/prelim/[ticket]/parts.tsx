@@ -141,10 +141,10 @@ export function ScrollJump() {
   );
   return (
     <div className="jump" data-print-hide>
-      {btn("맨 위로", at.top, () => 0, <ChevronsUp size={18} aria-hidden="true" />)}
-      {btn("한 화면 위로", at.top, () => scrollY - page(), <ChevronUp size={18} aria-hidden="true" />)}
-      {btn("한 화면 아래로", at.end, () => scrollY + page(), <ChevronDown size={18} aria-hidden="true" />)}
-      {btn("맨 아래로", at.end, () => document.documentElement.scrollHeight, <ChevronsDown size={18} aria-hidden="true" />)}
+      {btn("맨 위로", at.top, () => 0, <ChevronsUp size={22} aria-hidden="true" />)}
+      {btn("한 화면 위로", at.top, () => scrollY - page(), <ChevronUp size={22} aria-hidden="true" />)}
+      {btn("한 화면 아래로", at.end, () => scrollY + page(), <ChevronDown size={22} aria-hidden="true" />)}
+      {btn("맨 아래로", at.end, () => document.documentElement.scrollHeight, <ChevronsDown size={22} aria-hidden="true" />)}
     </div>
   );
 }
