@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, ChevronRight, Loader2 } from "lucide-react";
 import { hasHangul, downloadUrl, type PrelimAttachItem, type PrelimResult, type PrelimVerdict } from "@/lib/api";
 import {
   browseZip,
@@ -40,6 +40,38 @@ export function attText(st: { value?: string; reason?: string | null }) {
   if (st.value === "hold") return { cls: "hd", t: "보류" };
   return { cls: "ok", t: `위배 아님(${st.reason || "사유 입력 필요"})` };
 }
+
+// 접힌 지원자 줄의 판정 합계. 판정 버튼과 같은 말
+const VERDICT_WORD: Record<string, string> = { confirm: "위배", dismiss: "문제 없음", hold: "보류", "": "미판정" };
+
+/** order 순서로 건수를 셈. ['a','b','a'], ['a','b'] → ['a 2', 'b 1'] */
+const tally = (xs: string[], order: string[]) =>
+  order.map((k) => [k, xs.filter((x) => x === k).length] as const).filter(([, c]) => c > 0).map(([k, c]) => `${k} ${c}`);
+
+/** 접힌 줄의 종류 이름만 한 줄로. 말줄임된 칸만 마우스를 올리면 전체를 말풍선으로 */
+const Kinds = ({ xs, w }: { xs: string[]; w: number }) => {
+  const t = [...new Set(xs)].join(", ");
+  const [tip, setTip] = useState(false);
+  return (
+    <div
+      className="ptip"
+      onMouseEnter={(e) => {
+        const el = e.currentTarget.firstElementChild as HTMLElement;
+        setTip(el.scrollWidth > el.clientWidth);
+      }}
+      onMouseLeave={() => setTip(false)}
+    >
+      <div className="ptx" style={{ maxWidth: w }}>
+        {t}
+      </div>
+      {tip && (
+        <span className="tipbox" role="tooltip">
+          {t}
+        </span>
+      )}
+    </div>
+  );
+};
 
 export const attachFileUrl = (ticket: string, id: string) =>
   downloadUrl(`/prelim/results/${encodeURIComponent(ticket)}/attach/${encodeURIComponent(id)}`);
@@ -350,6 +382,11 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
     const draft = drafts[a.id];
     return saved.value === "dismiss" && draft !== undefined ? { ...saved, reason: draft } : saved;
   };
+  // 판정 완료로 치는 건: 위배, 사유까지 저장된 문제 없음. 보류는 아직 끝나지 않은 것
+  const settled = (a: PrelimAttachItem) => {
+    const st = attachState(a, verdicts.attach);
+    return st.value === "confirm" || (st.value === "dismiss" && !!st.reason?.trim());
+  };
   const fileBtns = (a: PrelimAttachItem) => (
     <div className="jbtns">
       <button className="jbtn" type="button" onClick={() => setViewing({ id: a.id, mode: "hit" })}>
@@ -372,6 +409,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       flushReason(a.id);
       dropDraft(a.id);
       const next = st.value === val ? (a.suggested ? "none" : null) : val;
+      setLastNo(a.no);
       void judge("attach", a.id, next, next === "dismiss" ? (saved.reason ?? null) : null);
     };
     const jbtn = (val: "confirm" | "dismiss" | "hold", cls: string, label: string) => (
@@ -385,16 +423,18 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
           {jbtn("confirm", "c", "위배 확정")}
           {jbtn("dismiss", "d", "문제 없음")}
           {jbtn("hold", "h", "보류")}
+          {a.hand_mask && <span className="tag rtag r-hand">수기 마스킹</span>}
         </div>
-        <textarea
-          rows={2}
-          disabled={st.value !== "dismiss"}
-          value={st.value === "dismiss" ? (st.reason ?? "") : ""}
-          placeholder={st.value === "dismiss" ? "사유 입력(예: 가림 확인, 다중 성명 나열, 동명이인 확인)" : "문제 없음 선택 시 사유 입력"}
-          aria-label="문제 없음 사유"
-          onChange={(e) => typeReason(a.id, e.target.value, saved.reason ?? "")}
-          onBlur={() => flushReason(a.id)}
-        />
+        {st.value === "dismiss" && (
+          <textarea
+            rows={2}
+            value={st.reason ?? ""}
+            placeholder="사유 입력(예: 가림 확인, 다중 성명 나열, 동명이인 확인)"
+            aria-label="문제 없음 사유"
+            onChange={(e) => typeReason(a.id, e.target.value, saved.reason ?? "")}
+            onBlur={() => flushReason(a.id)}
+          />
+        )}
         {st.value === "dismiss" && saveState[a.id] && (
           <span className={`jsave ${saveState[a.id].s}`} role="status">
             {saveState[a.id].s === "typing"
@@ -416,6 +456,25 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
     else acc.push({ no: a.no, name: a.name, items: [a] });
     return acc;
   }, []);
+  // 지원자 줄은 처음에 접어 둠. 다른 탭에서 지원자를 골라 넘어오면 그 지원자만 펼침
+  const [open, setOpen] = useState<Set<string>>(() => new Set(focusNo ? [focusNo] : []));
+  const [seenFocus, setSeenFocus] = useState(focusNo);
+  // 마지막으로 판정한 지원자. 그 사람이 다 끝나면 그 줄 아래 알림
+  const [lastNo, setLastNo] = useState<string | null>(null);
+  const openNext = (from: string, to: string) => {
+    setLastNo(null);
+    setOpen((s) => {
+      const next = new Set(s);
+      next.delete(from);
+      next.add(to);
+      return next;
+    });
+    setTimeout(() => document.querySelector(`tr[data-no="${CSS.escape(to)}"]`)?.scrollIntoView({ block: "start" }), 0);
+  };
+  if (focusNo !== seenFocus) {
+    setSeenFocus(focusNo);
+    if (focusNo) setOpen((s) => new Set(s).add(focusNo));
+  }
 
   if (isPaused(status, up)) {
     return (
@@ -477,7 +536,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
 
       <div className="panel">
         <header>
-          <h2>검토 결과 요약표</h2>
+          <h2>지원자별 상세 내역</h2>
           <div className="hdtools">
             <span className="hint">
               {kpi.attach_total}건 중 {kpi.attach_done}건 판정
@@ -499,41 +558,94 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
             <table className="dtable">
               <thead>
                 <tr>
-                  <th style={{ width: 88 }}>수험번호</th>
-                  <th style={{ width: 76 }}>성명</th>
-                  <th style={{ width: 100 }}>실적 카테고리</th>
-                  <th>파일명 · 원본 확인</th>
+                  <th>수험번호·성명 / 파일명 · 원본 확인</th>
+                  <th style={{ width: 180 }}>실적 카테고리</th>
                   <th style={{ width: 140 }}>매칭 언어</th>
                   <th style={{ width: 90 }}>매칭 페이지</th>
-                  <th style={{ width: 220 }}>판정 내용</th>
+                  <th style={{ width: 290 }}>판정 내용</th>
                 </tr>
               </thead>
-              <tbody>
-                {attach.map((a) => {
-                  const t = attText(stateOf(a));
-                  return (
-                    <tr key={a.id} data-no={a.no} className={focusNo === a.no ? "focus" : undefined}>
-                      <td className="mono">{shownNo(a.no)}</td>
-                      <td className="nm">{a.name}</td>
-                      <td>{a.cat}</td>
+              {people.map((p, pi) => {
+                const on = open.has(p.no);
+                const all = p.items.every(settled);
+                const verdictSum = tally(p.items.map((a) => VERDICT_WORD[stateOf(a).value ?? ""]), Object.values(VERDICT_WORD)).join(" · ");
+                // 다음 지원자: 아래쪽부터 돌아 위쪽까지, 판정이 덜 끝난 첫 사람
+                const nextP =
+                  lastNo === p.no && all
+                    ? [...people.slice(pi + 1), ...people.slice(0, pi)].find((q) => !q.items.every(settled))
+                    : undefined;
+                const toggle = () =>
+                  setOpen((s) => {
+                    const next = new Set(s);
+                    if (on) next.delete(p.no);
+                    else next.add(p.no);
+                    return next;
+                  });
+                return (
+                  <tbody key={p.no}>
+                    <tr data-no={p.no} className={`prow ${focusNo === p.no ? "focus" : ""}`} onClick={() => !window.getSelection()?.toString() && toggle()}>
                       <td>
-                        <div className="fcell">
-                          <span className="fname2">{a.file}</span>
-                          {fileBtns(a)}
-                        </div>
+                        {/* 누르면 지원자 줄 onClick 으로 올라가 펼침 */}
+                        <button type="button" className="ptog" aria-expanded={on}>
+                          <ChevronRight size={16} aria-hidden="true" />
+                          <span className="mono">{shownNo(p.no)}</span>
+                          <span className="nm">{p.name}</span>
+                        </button>
+                        <span className="hint">· 위배 후보 {p.items.length}건</span>
                       </td>
-                      <td style={{ whiteSpace: "nowrap" }}>{langLabel(a)}</td>
-                      <td className="mono">{pageLabel(a)}</td>
                       <td>
-                        <span className={`jtext ${t.cls}`}>{t.t}</span>
+                        <Kinds xs={p.items.map((a) => a.cat)} w={160} />
+                      </td>
+                      <td>
+                        <Kinds xs={p.items.map((a) => a.lang)} w={120} />
+                      </td>
+                      <td />
+                      <td>
+                        {all && (
+                          <span className="badge ok pok">
+                            <Check size={14} aria-hidden="true" />
+                            판정 완료
+                          </span>
+                        )}
+                        <span className="hint">{verdictSum}</span>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
+                    {on &&
+                      p.items.map((a) => (
+                        <tr key={a.id} className="psub">
+                          <td className="pind">
+                            <div className="fcell">
+                              <span className="fname2">{a.file}</span>
+                              {fileBtns(a)}
+                            </div>
+                          </td>
+                          <td>{a.cat}</td>
+                          <td style={{ whiteSpace: "nowrap" }}>{langLabel(a)}</td>
+                          <td className="mono">{pageLabel(a)}</td>
+                          <td>{judgeCell(a)}</td>
+                        </tr>
+                      ))}
+                    {lastNo === p.no && all && (
+                      <tr className="pnote-row">
+                        <td colSpan={5}>
+                          <div className="pnote" role="status">
+                            <Check size={16} aria-hidden="true" />
+                            {shownNo(p.no)} {p.name} 판정을 마쳤습니다 ({verdictSum})
+                            {nextP && (
+                              <button type="button" onClick={() => openNext(p.no, nextP.no)}>
+                                다음 지원자 {shownNo(nextP.no)} {nextP.name} 열기
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                );
+              })}
               <tfoot>
                 <tr>
-                  <td colSpan={7}>
+                  <td colSpan={5}>
                     <div className="tf-in">
                       판정 내용 예시 · 위배 / 위배 아님(가림 확인) / 위배 아님(다중 성명 나열) / 위배 아님(텍스트 확인 결과 성명 미검출) / 위배 아님(동명이인
                       확인). 사유는 자유롭게 입력할 수 있습니다(글자 수 제한 없음).
@@ -545,44 +657,6 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
           </div>
         )}
       </div>
-
-      {people.length > 0 && (
-        <Fold title="지원자별 상세 내역" hint={`지원자 ${people.length}명 · 펼쳐서 판정합니다`} open={!!focusNo}>
-          <div className="bcards">
-            {people.map((p) => {
-              const done = p.items.filter((a) => stateOf(a).value).length;
-              return (
-                <article className={`bcard ${done === p.items.length ? "done" : ""} ${focusNo === p.no ? "focus" : ""}`} key={p.no}>
-                  <div className="b-side">
-                    <h3>
-                      <span className="mono">{shownNo(p.no)}</span>
-                      <small>{p.name}</small>
-                    </h3>
-                    <div className="b-type">
-                      위배 후보<span style={{ fontSize: 14, color: "var(--ink)" }}>{p.items.length}건 중 {done}건 판정</span>
-                    </div>
-                  </div>
-                  <div className="b-main">
-                    {p.items.map((a) => (
-                      <div className="vblock" key={a.id}>
-                        <div className="vhead">
-                          <b>{a.file}</b>
-                          <span className="pill">{a.cat}</span>
-                          <span>
-                            {langLabel(a)} · {pageLabel(a)}
-                          </span>
-                        </div>
-                        {fileBtns(a)}
-                        {judgeCell(a)}
-                      </div>
-                    ))}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </Fold>
-      )}
 
       {current && viewing && (
         <Viewer ticket={ticket} item={current} mode={viewing.mode} onMode={(m) => setViewing({ id: current.id, mode: m })} onClose={() => setViewing(null)} />
