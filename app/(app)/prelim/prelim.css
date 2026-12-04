@@ -292,6 +292,14 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .vw-head { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .prelim .vw-head h2 { font-size: 18px; font-weight: 600; word-break: break-all; }
 .prelim .vw-tools { display: flex; gap: 8px; align-items: center; }
+/* 팝업 판정 줄: 표의 판정 칸을 가로로 펼침 */
+.prelim .vw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 24px; border-bottom: 1px solid var(--line); }
+.prelim .vw-bar .jcell { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: 1; min-width: 0; }
+.prelim .vw-bar textarea { flex: 1 1 240px; height: 34px; padding: 6px 8px; border: 1px solid var(--line-strong); font: inherit; font-size: 14px; resize: vertical; }
+.prelim .vw-nav { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+.prelim .vw-nav .jbtn { display: inline-flex; align-items: center; }
+/* 끝 파일: 포커스가 팝업 밖으로 빠지지 않게 disabled 대신 aria-disabled */
+.prelim .vw-nav .jbtn[aria-disabled=true] { opacity: .4; cursor: not-allowed; background: #fff; }
 .prelim .seg2 { display: flex; }
 .prelim .seg2 button { min-height: 40px; padding: 0 14px; font-size: 14.5px; background: #fff; border: 1px solid var(--line-strong); margin-right: -1px; }
 .prelim .seg2 button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
