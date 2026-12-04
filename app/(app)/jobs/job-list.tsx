@@ -5,6 +5,7 @@ import { useState } from "react";
 import JobStatusBadge from "@/components/job-status-badge";
 import JobRowDeleteButton from "@/components/job-row-delete-button";
 import ListFilter from "@/components/list-filter";
+import { usePager } from "@/components/list-pager";
 import { failedLabel, type JobStatus, type JobSummary } from "@/lib/api";
 
 // 줄 높이는 글자 수와 관계없이 같게 둠. 좁은 화면(xl 미만)에서는 생성일, 시작 시간 칸을 숨김
@@ -49,6 +50,7 @@ export default function JobList({ jobs }: { jobs: JobSummary[] }) {
   const needle = q.trim().toLowerCase();
   const hit = jobs.filter((j) => !needle || nameOf(j).toLowerCase().includes(needle));
   const rows = hit.filter((j) => filter === "all" || j.status === filter);
+  const { shown, pager, reset } = usePager(rows);
 
   return (
     <section className="mt-8">
@@ -61,9 +63,15 @@ export default function JobList({ jobs }: { jobs: JobSummary[] }) {
         <ListFilter
           filters={FILTERS.map(([id, label]) => ({ id, label, n: hit.filter((j) => id === "all" || j.status === id).length }))}
           value={filter}
-          onPick={setFilter}
+          onPick={(f) => {
+            setFilter(f);
+            reset();
+          }}
           q={q}
-          onQ={setQ}
+          onQ={(v) => {
+            setQ(v);
+            reset();
+          }}
           placeholder="분석명 검색"
         />
       </div>
@@ -80,7 +88,7 @@ export default function JobList({ jobs }: { jobs: JobSummary[] }) {
         {rows.length === 0 && (
           <div className="py-10 px-4 text-center text-[14.5px] text-[var(--ink-muted)]">조건에 맞는 분석 작업이 없습니다.</div>
         )}
-        {rows.map((j) => {
+        {shown.map((j) => {
           const label = nameOf(j);
           const waiting = j.status === "running" || j.status === "pending";
           return (
@@ -140,6 +148,7 @@ export default function JobList({ jobs }: { jobs: JobSummary[] }) {
           );
         })}
       </div>
+      {pager}
     </section>
   );
 }
