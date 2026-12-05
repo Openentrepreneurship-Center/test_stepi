@@ -929,6 +929,8 @@ export interface PrelimDegreeAiRow extends PrelimDegreeRow {
 /** 지원자 지도교수가 내부위원(제척(내부)) 또는 직전 채용 섭외 위원(제척(외부))인 경우 */
 export interface PrelimAdvisorRow {
   id: string; no: string; name: string; advisor: string; rule: "내부위원" | "직전 채용 위원";
+  /** 제척(내부) 줄을 담당자가 동명이인으로 확인하면 dismiss */
+  verdict?: "dismiss" | null;
 }
 export interface PrelimExternalRow {
   id: string; no: string; name: string; org: string;
@@ -954,7 +956,7 @@ export interface PrelimCommittee {
   src: string[]; name: string; org: string; title: string; phone?: string; mail?: string;
   reasons?: string[];
   /** 섭외 회차. 날짜·전형은 그 값을 싣기 전에 저장한 명단이면 null */
-  rounds?: { date: string | null; recruitment: string | null; job_group: string | null; employment: string | null; stage: string | null }[];
+  rounds?: { date: string | null; recruitment: string | null; job_group: string | null; employment: string | null; stage: string | null; title?: string | null }[];
 }
 export interface PrelimOrgRow { org: string; people: number; count: number; within: number }
 export interface PrelimPersonRow {
@@ -1016,6 +1018,8 @@ export interface PrelimDerived {
     pending_count: number;
     internal: PrelimInternalRow[]; work: PrelimWorkRow[]; degree: PrelimDegreeRow[];
     advisor?: PrelimAdvisorRow[];
+    /** 제척(내부) 지도교수 줄 수. hit = 제척으로 세는 줄, dismissed = 불일치 확인한 줄 */
+    advisor_counts?: { hit: number; dismissed: number };
     /** api 재시작 전 응답에는 없고, 해당 기능 이전에 실행한 검토는 null */
     degree_ai?: PrelimDegreeAiRow[] | null;
     degree_ai_counts?: Record<PrelimAiRelation, number>;
@@ -1041,6 +1045,8 @@ export interface PrelimVerdicts {
   deg_ai?: Record<string, PrelimVerdict>;
   /** 가산점 증빙 검토 판정. 키는 지원자 번호 */
   pref?: Record<string, PrelimVerdict>;
+  /** 제척(내부) 지도교수 줄 불일치 확인 */
+  advisor?: Record<string, PrelimVerdict>;
 }
 export type PrelimUploadKind = "inx" | "work";
 export interface PrelimResult extends PrelimRunResponse {
@@ -1186,7 +1192,7 @@ export const prelim = {
   verdict: {
     /** value 가 null 이면 판정 취소. 화면은 응답의 verdicts·derived 로만 갱신함 */
     /** prev: 화면이 보고 있던 판정 값. 서버 값과 다르면 409 */
-    async put(ticket: string, body: { kind: "essay" | "attach" | "out" | "deg_ai" | "pref"; item_id: string; value: string | null; reason?: string | null; prev?: string | null }) {
+    async put(ticket: string, body: { kind: keyof PrelimVerdicts; item_id: string; value: string | null; reason?: string | null; prev?: string | null }) {
       const res = await apiFetch(`/prelim/results/${encodeURIComponent(ticket)}/verdicts`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },

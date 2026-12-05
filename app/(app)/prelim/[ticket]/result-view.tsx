@@ -107,7 +107,7 @@ export interface Ctx {
   go: (tab: TabKey, opts?: { focus?: string; person?: string }) => void;
   setStage: (s: PrelimStage) => void;
   judge: (
-    kind: "essay" | "attach" | "out" | "deg_ai" | "pref",
+    kind: keyof PrelimVerdicts,
     itemId: string,
     value: string | null,
     reason?: string | null,

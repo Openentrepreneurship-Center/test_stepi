@@ -27,7 +27,7 @@ function ComHead() {
         <th style={{ width: "29%" }}>섭외 회차</th>
         <th style={{ width: "8%" }}>성명</th>
         <th>소속</th>
-        <th style={{ width: "14%" }}>직급</th>
+        <th style={{ width: "14%" }}>직급(직위)</th>
         <th style={{ width: "15%" }}>구분</th>
       </tr>
     </thead>
@@ -38,15 +38,16 @@ const STAGE_ORDER: Record<string, number> = { 서류: 0, 필기: 1, 면접: 2 };
 
 /** 섭외 회차(날짜·공고·직군·고용형태·전형)마다 맨 앞 '섭외 회차' 칸을 합쳐 그 회차 위원을 나열. 최근 날짜 먼저, 날짜가 없는 옛 명단은 뒤에 */
 function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) {
-  const groups = new Map<string, { label: string; date: string; stage: string; rest: string; order: number; people: PrelimCommittee[] }>();
+  const groups = new Map<string, { label: string; date: string; stage: string; rest: string; order: number; people: { c: PrelimCommittee; title: string }[] }>();
   for (const c of list) {
     // 날짜를 싣기 전 API 응답이면 공고·직군(src)만
-    const rounds = c.rounds ?? c.src.map((s) => ({ date: null, recruitment: s, job_group: null, employment: null, stage: null }));
+    const rounds: NonNullable<PrelimCommittee["rounds"]> = c.rounds ?? c.src.map((s) => ({ date: null, recruitment: s, job_group: null, employment: null, stage: null }));
     for (const r of rounds) {
       const rest = [r.recruitment, r.job_group, r.employment].filter(Boolean).join(" ");
       const label = [r.date, rest, r.stage].filter(Boolean).join(" · ") || "섭외 심사위원";
       const g = groups.get(label) ?? { label, date: r.date ?? "", stage: r.stage ?? "", rest, order: STAGE_ORDER[r.stage ?? ""] ?? 3, people: [] };
-      if (!g.people.includes(c)) g.people.push(c);
+      // 직급은 그 회차에 적힌 값
+      if (!g.people.some((p) => p.c === c)) g.people.push({ c, title: r.title || c.title });
       groups.set(label, g);
     }
   }
@@ -57,7 +58,7 @@ function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) 
     const top = [g.date, g.stage].filter(Boolean).join(" ");
     return (
     <tbody key={g.label}>
-      {g.people.map((c, i) => (
+      {g.people.map(({ c, title }, i) => (
         <tr key={`${c.name}|${c.org}`}>
           {i === 0 && (
             <th className="rhead" rowSpan={g.people.length} scope="rowgroup">
@@ -70,7 +71,7 @@ function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) 
           )}
           <td className={full ? "nm" : "nm yes2"}>{c.name}</td>
           <td>{c.org}</td>
-          <td>{c.title}</td>
+          <td>{title}</td>
           <td>
             <AdvisorTag c={c} />
           </td>

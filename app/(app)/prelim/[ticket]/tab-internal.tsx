@@ -33,14 +33,14 @@ function AiRow({ d, cls, judge, busy }: { d: PrelimDegreeAiRow; cls?: string; ju
     <tr data-no={d.no} className={cls}>
       <td className="mono">{shownNo(d.no)}</td>
       <td className="nm">{d.name}</td>
-      <td>{d.deg}</td>
+      <td className="kw">{d.deg}</td>
       <td>{d.school}</td>
       <td style={{ whiteSpace: "pre-line" }}>{d.major || <span className="no2">빈 칸</span>}</td>
-      <td>{d.prof}</td>
+      <td className="kw">{d.prof}</td>
       <td className="nm">{d.staff}</td>
       <td style={{ whiteSpace: "pre-line" }}>{d.staffMajor || <span className="no2">빈 칸</span>}</td>
-      <td style={{ whiteSpace: "nowrap" }}>
-        <span className={`tag ${AI_CLS[d.relation] ?? "ai-unk"}`}>{d.label}</span>
+      <td>
+        <span className={`tag wrap ${AI_CLS[d.relation] ?? "ai-unk"}`}>{d.label}</span>
       </td>
       <td style={{ whiteSpace: "pre-line" }}>
         {d.why ?? d.reason}
@@ -75,22 +75,24 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
   const { derived, uploads, busy, upload, focusNo, exportUrl, judge } = ctx;
   const { staff_rows: rows, pending_count: pendingCnt, internal, work, degree } = derived.inx;
   const advisor = derived.inx.advisor ?? [];
+  // api 재시작 전 응답에는 없음. 그때는 저장이 거절되므로 불일치 확인 칸을 그리지 않음
+  const advisorCnt = derived.inx.advisor_counts;
   const ai = derived.inx.degree_ai;
   const aiCnt = derived.inx.degree_ai_counts;
   const aiShown = (ai ?? []).filter((d) => d.relation !== "different");
   const aiHead = (
     <tr>
-      <th style={{ width: 88 }}>수험번호</th>
-      <th style={{ width: 76 }}>성명</th>
-      <th style={{ width: 60 }}>학위</th>
-      <th style={{ minWidth: 120 }}>학교</th>
-      <th style={{ minWidth: 120 }}>지원자 학과(전공)</th>
-      <th style={{ width: 84 }}>지도교수</th>
-      <th style={{ width: 84 }}>내부직원</th>
-      <th style={{ minWidth: 120 }}>내부직원 학과(전공)</th>
-      <th style={{ width: 190 }}>AI 비교 결과</th>
-      <th style={{ minWidth: 240 }}>근거</th>
-      <th style={{ width: 150 }}>담당자 판정</th>
+      <th className="kw">수험번호</th>
+      <th className="kw">성명</th>
+      <th className="kw">학위</th>
+      <th>학교</th>
+      <th>지원자 학과(전공)</th>
+      <th className="kw">지도교수</th>
+      <th className="kw">내부직원</th>
+      <th>내부직원 학과(전공)</th>
+      <th style={{ width: 112 }}>AI 비교 결과</th>
+      <th>근거</th>
+      <th style={{ width: 92 }}>담당자 판정</th>
     </tr>
   );
   const fcls = (no: string) => (focusNo === no ? "focus" : undefined);
@@ -429,7 +431,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
             </span>
           </div>
           <div className="tblwrap">
-            <table className="dtable">
+            <table className="dtable fit">
               <thead>{aiHead}</thead>
               <tbody>
                 {aiShown.length ? (
@@ -455,7 +457,9 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
         <header>
           <h2>지도교수</h2>
           <div className="hdtools">
-            <span className="hint">지원자 지도교수가 내부직원 {advisor.length}건</span>
+            <span className="hint">
+              지원자 지도교수가 내부직원 {advisorCnt?.hit ?? advisor.length}건{advisorCnt?.dismissed ? ` · 불일치 확인 ${advisorCnt.dismissed}건` : ""}
+            </span>
           </div>
         </header>
         <div className="tblwrap">
@@ -467,6 +471,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                 <th style={{ width: 120 }}>지원자 지도교수</th>
                 <th style={{ width: 120 }}>일치 내부직원</th>
                 <th>일치 항목</th>
+                {advisorCnt && <th style={{ width: 120 }}>담당자 판정</th>}
               </tr>
             </thead>
             <tbody>
@@ -478,13 +483,26 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                     <td>{a.advisor}</td>
                     <td className="nm">{a.advisor}</td>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      <span className="yes2">지도교수 성명이 제척 기준 정보의 내부위원과 일치</span>
+                      <span className={a.verdict === "dismiss" ? "no2" : "yes2"}>지도교수 성명이 제척 기준 정보의 내부위원과 일치</span>
                     </td>
+                    {advisorCnt && (
+                      <td>
+                        <button
+                          type="button"
+                          className="jbtn d"
+                          aria-pressed={a.verdict === "dismiss"}
+                          disabled={busy === `advisor:${a.id}`}
+                          onClick={() => void judge("advisor", a.id, a.verdict === "dismiss" ? null : "dismiss")}
+                        >
+                          불일치 확인
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="no2">
+                  <td colSpan={6} className="no2">
                     지도교수가 내부직원인 지원자가 없습니다.
                   </td>
                 </tr>
@@ -492,9 +510,14 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="tf-in">
                     지원정보의 지도교수 성명을 제척 기준 정보의 내부위원 학력정보 성명과 비교합니다. 동명이인일 수 있으므로 소속을 확인해 주십시오.
+                    {advisorCnt && (
+                      <>
+                        {" "}동명이인이면 <b>불일치 확인</b>을 눌러 주십시오. 누른 행은 위 내부 제척위원 전체 목록과 건수에서 빠지며, 같은 버튼을 다시 누르면 취소됩니다.
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>
