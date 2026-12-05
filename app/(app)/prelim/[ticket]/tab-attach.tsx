@@ -579,7 +579,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                   <th>수험번호·성명 / 파일명 · 원본 확인</th>
                   <th style={{ width: 180 }}>실적 카테고리</th>
                   <th style={{ width: 140 }}>매칭 언어</th>
-                  <th style={{ width: 90 }}>매칭 페이지</th>
+                  <th style={{ width: 120 }}>매칭 페이지</th>
                   <th style={{ width: 290 }}>판정 내용</th>
                 </tr>
               </thead>
@@ -639,7 +639,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                           </td>
                           <td>{a.cat}</td>
                           <td style={{ whiteSpace: "nowrap" }}>{langLabel(a)}</td>
-                          <td className="mono">{pageLabel(a)}</td>
+                          <td className="mono" style={{ whiteSpace: "normal" }}>{pageLabel(a)}</td>
                           <td>{judgeCell(a)}</td>
                         </tr>
                       ))}
