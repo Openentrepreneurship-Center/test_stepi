@@ -193,7 +193,7 @@ export default async function ApplicantPrintPage({
               {applicant.applicant_id}
             </h1>
             <p className="mt-2 text-[12px] text-[var(--ink-soft)]">
-              출력 {printedAt} · 분석 {id}
+              출력 {printedAt}
             </p>
           </div>
           <div className="flex items-stretch">
@@ -263,7 +263,7 @@ export default async function ApplicantPrintPage({
             split
           >
             <div className="print-figure">
-              <TimelineBar education={sourceApplicant?.education} career={sourceApplicant?.career} />
+              <TimelineBar education={sourceApplicant?.education} career={sourceApplicant?.career} printMode />
             </div>
             <div className="print-timeline">
               <TimelineSection
