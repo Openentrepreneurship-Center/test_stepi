@@ -8,6 +8,7 @@ import PageHeader from "@/components/page-header";
 import { api, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound } from "@/lib/api";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
 import "../prelim.css";
+import { jobChoices, pickRounds } from "./round-pick";
 
 type Slot = "essay" | "attach" | "origin";
 
@@ -134,6 +135,7 @@ export default function UploadForm() {
   const [rounds, setRounds] = useState<PrelimRound[]>([]);
   const [roundsOn, setRoundsOn] = useState<string[]>([]);
   const [roundPage, setRoundPage] = useState(0);
+  const [roundJob, setRoundJob] = useState("");
   const roundPages = Math.ceil(rounds.length / 5);
   // 고른 zip 을 기억해 두면 새로고침 뒤 다시 고르지 않고 이어 올림(PRELIM-002)
   const zipHandle = useRef<{ file: File; handle: ZipHandle } | null>(null);
@@ -469,11 +471,33 @@ export default function UploadForm() {
                       type="button"
                       className="btn link"
                       style={{ visibility: roundsOn.length ? "visible" : "hidden" }}
-                      onClick={() => setRoundsOn([])}
+                      onClick={() => {
+                        setRoundsOn([]);
+                        setRoundJob("");
+                      }}
                     >
                       선택 해제
                     </button>
                   </div>
+                  <select
+                    className="input"
+                    aria-label="이번 공고 직군·고용형태"
+                    value={roundJob}
+                    onChange={(e) => {
+                      setRoundJob(e.target.value);
+                      if (!e.target.value) return;
+                      const [job, emp] = JSON.parse(e.target.value) as [string, string];
+                      setRoundsOn(pickRounds(rounds, job, emp).map(roundKey));
+                      setRoundPage(0);
+                    }}
+                  >
+                    <option value="">이번 공고 직군·고용형태 선택</option>
+                    {jobChoices(rounds).map((p) => (
+                      <option key={JSON.stringify(p)} value={JSON.stringify(p)}>
+                        {p.filter(Boolean).join(" · ")}
+                      </option>
+                    ))}
+                  </select>
                   <div role="group" aria-label="섭외 회차" style={{ display: "grid", gap: 8 }}>
                     {rounds.slice(roundPage * 5, roundPage * 5 + 5).map((r) => {
                       const k = roundKey(r);
@@ -483,9 +507,10 @@ export default function UploadForm() {
                             type="checkbox"
                             style={BOX_STYLE}
                             checked={roundsOn.includes(k)}
-                            onChange={(e) =>
-                              setRoundsOn((prev) => (e.target.checked ? [...prev, k] : prev.filter((x) => x !== k)))
-                            }
+                            onChange={(e) => {
+                              setRoundsOn((prev) => (e.target.checked ? [...prev, k] : prev.filter((x) => x !== k)));
+                              setRoundJob("");
+                            }}
                           />
                           {[r.held_on, r.recruitment, r.job_group, r.employment, `외부위원 ${r.count}명`]
                             .filter(Boolean)
@@ -507,6 +532,7 @@ export default function UploadForm() {
                   )}
                   <span className="hint">
                     선택한 섭외 회차의 위원만 지원자 지도교수와 대조하고, 그 회차의 외부위원을 제척(외부)의 외부위원 목록표에 보여 줍니다.
+                    이번 공고 직군·고용형태를 고르면 직전 공고와 고른 직군·고용형태의 최근 공고를 미리 선택하고, 그 회차에 정규직·계약직이 없으면 최근 정규직·계약직 공고도 선택합니다. 확인하고 고쳐 주십시오.
                   </span>
                 </div>
               )}
