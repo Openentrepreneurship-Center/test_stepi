@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BLABEL, Dash, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
 import { Viewer, attText, attachFileUrl, attachState, langLabel, pageLabel } from "./tab-attach";
-import { PrefCats, PrefFiles, PrefText, PrefViewer, type PrefOpen } from "./tab-preference";
+import { PrefCats, PrefFiles, PrefVerdict, PrefViewer, type PrefOpen } from "./tab-preference";
 
 function Sec({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -288,7 +288,7 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
                     <PrefFiles row={pref} onOpen={setPrefOpen} />
                   </td>
                   <td>
-                    <PrefText value={pref.verdict?.value} />
+                    <PrefVerdict row={pref} />
                     {pref.verdict?.reason && <div className="hint mt-1">{pref.verdict.reason}</div>}
                   </td>
                 </tr>

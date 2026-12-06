@@ -903,6 +903,9 @@ export interface PrelimInternalRow {
   dept?: string | null; dfrom?: string | null; dto?: string | null;
   pi: string | null; s: string | null; e: string | null; ap: string | null;
   flag: "yes" | "no" | null;
+  /** 과제명이 연구 목록과 같지 않은 줄의 비슷한 과제명 후보. picked 는 담당자가 확정한 후보 id */
+  cands?: { id: string; project: string; pi: string | null }[];
+  picked?: string | null;
 }
 export interface PrelimWorkRow {
   id: string; no: string; name: string; dept: string;
@@ -964,15 +967,18 @@ export interface PrelimPersonRow {
   essay_done: boolean; out: string | null;
   penalty?: boolean;
   /** 가산점 증빙 검토 대상자면 구분과 판정(grant·deny·hold, 미판정 null). 대상자 아니면 null */
-  pref?: { cats: string[]; verdict: string | null } | null;
+  pref?: { cats: string[]; verdict: string | null; auto?: boolean } | null;
 }
 /** 가산점 증빙 검토 한 줄(PRELIM-001) */
-export interface PrelimPrefFile { id: string; file: string; total: number; renderable: boolean }
+// read·hits: 글자를 읽었는지와 서류 낱말이 나온 구분. 이 기능 전에 검사한 파일에는 없음
+export interface PrelimPrefFile { id: string; file: string; total: number; renderable: boolean; read?: boolean; hits?: string[] }
 export interface PrelimPrefRow {
   no: string; name: string;
   cats: { cat: string; raw: string }[];
   folders: { folder: string; files: PrelimPrefFile[] }[];
   verdict: PrelimVerdict | null;
+  /** 자동 판정되지 않은 이유 */
+  auto_why?: string | null;
 }
 export interface PrelimPref {
   /** 지원정보 엑셀을 올렸는지. legacy 는 이 기능 전에 만든 검토 */
@@ -1036,7 +1042,8 @@ export interface PrelimDerived {
   pref?: PrelimPref;
   warnings: string[];
 }
-export interface PrelimVerdict { value: string; reason: string | null }
+/** auto: 담당자 판정이 없어 시스템이 자동 판정한 값(가산점) */
+export interface PrelimVerdict { value: string; reason: string | null; auto?: boolean }
 export interface PrelimVerdicts {
   essay: Record<string, PrelimVerdict>;
   attach: Record<string, PrelimVerdict>;
@@ -1047,6 +1054,8 @@ export interface PrelimVerdicts {
   pref?: Record<string, PrelimVerdict>;
   /** 제척(내부) 지도교수 줄 불일치 확인 */
   advisor?: Record<string, PrelimVerdict>;
+  /** 비슷한 과제명 후보 확정. 값은 후보 id */
+  proj?: Record<string, PrelimVerdict>;
 }
 export type PrelimUploadKind = "inx" | "work";
 export interface PrelimResult extends PrelimRunResponse {
