@@ -28,6 +28,7 @@ type Segment = {
   detail: string;
   start: number; // epoch ms
   end: number | null; // null = 종료일 미기재 (재직중·휴학), 차트 오른쪽 끝까지
+  studying?: boolean; // 졸업구분이 재학
 };
 
 /**
@@ -91,6 +92,7 @@ function toSegments(
       detail: [e.major, e.status].filter(Boolean).join(" · "),
       start,
       end: parseDate(e.end_date),
+      studying: typeof e.status === "string" && e.status.includes("재학"),
     });
   }
 
@@ -119,6 +121,9 @@ function toSegments(
 /** 트랙별 색: 같은 트랙 안에서 순서대로 진해짐 (겹쳐도 구분되도록) */
 const EDU_COLORS = ["#373282", "#4A46A8", "#6B67C4", "#8C89D6"];
 const CAR_COLORS = ["#ED911A", "#D97D00", "#B86A00", "#F5A733", "#FFC166"];
+/** PDF(12/2 회의): 경력은 노란색, 재학 중인 학력은 흐리게 대신 재학 색 */
+const PRINT_CAR_COLORS = ["#F5C518", "#D9A800", "#B88E00", "#E8B90F"];
+const STUDY_COLORS = ["#2F6B4F", "#4E8C6C"];
 
 /**
  * 얇은 막대의 최소 폭(%). 짧은 항목이 긴 축에서 실 조각이 되지 않게 함.
@@ -248,9 +253,11 @@ function renderWidths(
 export default function TimelineBar({
   education,
   career,
+  printMode = false,
 }: {
   education: EducationItem[] | null | undefined;
   career: CareerItem[] | null | undefined;
+  printMode?: boolean;
 }) {
   const { edu, car } = toSegments(education, career);
   const all = [...edu, ...car];
@@ -309,6 +316,19 @@ export default function TimelineBar({
     });
   };
 
+  // 종료일이 비어도 휴학·중퇴일 수 있어 졸업구분이나 앞으로의 졸업일로만 봄
+  const isStudying = (s: Segment) => !!s.studying || (s.end !== null && s.end > now);
+  const carColors = printMode ? PRINT_CAR_COLORS : CAR_COLORS;
+  let studyIdx = 0;
+  const eduBars = toBarSegs(edu, EDU_COLORS, "학력").map((b, i) =>
+    printMode && isStudying(edu[i]) ? { ...b, color: STUDY_COLORS[studyIdx++ % STUDY_COLORS.length], open: false } : b,
+  );
+  const fadedEdu = printMode && edu.some((s) => s.end === null && !isStudying(s));
+  const fadeNote =
+    printMode && !fadedEdu
+      ? car.some((s) => s.end === null) && "재직 중"
+      : all.some((s) => s.end === null) && "재직 또는 재학 중";
+
   return (
     <div className="mb-6">
       {/* 로딩 애니메이션 정의: 이 컴포넌트와 같은 파일에 둠.
@@ -362,21 +382,24 @@ export default function TimelineBar({
 
         {/* 세그먼트 레이어 + 커서 추적 tooltip (클라이언트) */}
         <TimelineTrack
-          career={toBarSegs(car, CAR_COLORS, "경력")}
-          education={toBarSegs(edu, EDU_COLORS, "학력")}
+          career={toBarSegs(car, carColors, "경력")}
+          education={eduBars}
         />
       </div>
 
       {/* 범례 */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3.5">
         {car.length > 0 && (
-          <Legend icon={<Briefcase size={13} />} label="경력" color={CAR_COLORS[0]} />
+          <Legend icon={<Briefcase size={13} />} label="경력" color={carColors[0]} />
         )}
-        {edu.length > 0 && (
+        {(printMode ? edu.some((s) => !isStudying(s)) : edu.length > 0) && (
           <Legend icon={<GraduationCap size={13} />} label="학력" color={EDU_COLORS[0]} />
         )}
-        {all.some((s) => s.end === null) && (
-          <span className="text-[13.5px] text-[var(--ink-soft)]">흐리게 표시된 끝부분은 재직 또는 재학 중임을 의미합니다.</span>
+        {printMode && edu.some(isStudying) && (
+          <Legend icon={<GraduationCap size={13} />} label="재학" color={STUDY_COLORS[0]} />
+        )}
+        {fadeNote && (
+          <span className="text-[13.5px] text-[var(--ink-soft)]">흐리게 표시된 끝부분은 {fadeNote}임을 의미합니다.</span>
         )}
       </div>
     </div>
