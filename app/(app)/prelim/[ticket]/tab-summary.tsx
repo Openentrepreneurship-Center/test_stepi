@@ -276,7 +276,7 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
                               }
                             }}
                           >
-                            <PrefText value={p.pref.verdict} />
+                            <PrefText value={p.pref.verdict} auto={p.pref.auto} />
                           </span>
                         ) : (
                           <span className="cell none" aria-label="없음" />

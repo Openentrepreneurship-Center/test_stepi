@@ -15,8 +15,24 @@ const PREF_BTN: [string, string][] = [["grant", "d"], ["deny", "c"], ["hold", "h
 // 한 번에 그리는 쪽 수. 넘으면 원본 다운로드 안내
 const MAX_PAGES = 30;
 
-export function PrefText({ value }: { value?: string | null }) {
-  return value ? <span className={`jtext ${PREF_CLS[value]}`}>{PREF_LABEL[value]}</span> : <span className="jtext non">미판정</span>;
+export function PrefText({ value, auto }: { value?: string | null; auto?: boolean }) {
+  if (!value) return <span className="jtext non">미판정</span>;
+  return (
+    <>
+      <span className={`jtext ${PREF_CLS[value]}`}>{PREF_LABEL[value]}</span>
+      {auto && <span className="tag opt ml-1">자동</span>}
+    </>
+  );
+}
+
+/** 판정 글과 그 아래 한 줄: 자동 판정되지 않은 이유 */
+export function PrefVerdict({ row }: { row: PrelimPrefRow }) {
+  return (
+    <>
+      <PrefText value={row.verdict?.value} auto={row.verdict?.auto} />
+      {!row.verdict && row.auto_why && <div className="hint mt-1">{row.auto_why}</div>}
+    </>
+  );
 }
 
 export function PrefCats({ row }: { row: PrelimPrefRow }) {
@@ -45,7 +61,11 @@ export function PrefFiles({ row, onOpen, attach }: { row: PrelimPrefRow; onOpen:
           <b className="block mb-1 text-[14px] font-semibold text-[var(--ink-muted)]">{g.folder}</b>
           {g.files.map((f) => (
             <div className="fcell" key={f.id}>
-              <span className="fname2">{f.file}</span>
+              <span className="fname2">
+                {f.file}
+                {f.read === false && <span className="tag opt ml-1">판독 불가</span>}
+                {!!f.hits?.length && <span className="tag opt ml-1">{f.hits.join(", ")} 서류 낱말 확인</span>}
+              </span>
               <div className="jbtns">
                 <button className="jbtn" type="button" onClick={() => onOpen({ file: f, folder: g.folder, row })}>
                   원본 보기
@@ -138,7 +158,8 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   const settled = (r: PrelimPrefRow) => r.verdict?.value === "grant" || r.verdict?.value === "deny";
   const done = rows.filter(settled).length;
   const press = (r: PrelimPrefRow, val: string) => {
-    const next = r.verdict?.value === val ? null : val;
+    // 자동 판정된 값을 누르면 담당자 판정으로 저장함(지우지 않음)
+    const next = r.verdict?.value === val && !r.verdict.auto ? null : val;
     setDrafts((d) => {
       const rest = { ...d };
       delete rest[r.no];
@@ -148,7 +169,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   };
   const saveReason = (r: PrelimPrefRow) => {
     const text = drafts[r.no];
-    if (text === undefined || !r.verdict || text === (r.verdict.reason ?? "")) return;
+    if (text === undefined || !r.verdict || r.verdict.auto || text === (r.verdict.reason ?? "")) return;
     void judge("pref", r.no, r.verdict.value, text || null);
   };
 
@@ -202,7 +223,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                       <PrefFiles row={r} onOpen={setOpen} attach={status} />
                     </td>
                     <td>
-                      <PrefText value={r.verdict?.value} />
+                      <PrefVerdict row={r} />
                     </td>
                   </tr>
                 ))
@@ -269,14 +290,16 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                     </div>
                     <textarea
                       rows={2}
-                      disabled={!r.verdict}
-                      value={r.verdict ? (drafts[r.no] ?? r.verdict.reason ?? "") : ""}
-                      placeholder={r.verdict ? "사유 입력(예: 저소득층 증빙 없음)" : "판정 선택 시 사유 입력"}
+                      disabled={!r.verdict || r.verdict.auto}
+                      value={r.verdict && !r.verdict.auto ? (drafts[r.no] ?? r.verdict.reason ?? "") : ""}
+                      placeholder={r.verdict && !r.verdict.auto ? "사유 입력(예: 저소득층 증빙 없음)" : "판정 선택 시 사유 입력"}
                       aria-label="판정 사유"
                       onChange={(e) => setDrafts((d) => ({ ...d, [r.no]: e.target.value }))}
                       onBlur={() => saveReason(r)}
                     />
-                    <PrefText value={r.verdict?.value} />
+                    <div>
+                      <PrefVerdict row={r} />
+                    </div>
                   </div>
                 </div>
               </article>

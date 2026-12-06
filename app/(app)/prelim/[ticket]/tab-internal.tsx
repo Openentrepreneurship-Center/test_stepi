@@ -221,7 +221,33 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                 <tr key={f.id} data-no={f.no} className={fcls(f.no)}>
                   <td className="mono">{shownNo(f.no)}</td>
                   <td className="nm">{f.name}</td>
-                  <td>{f.project}</td>
+                  <td>
+                    {f.project}
+                    {!!f.cands?.length && (
+                      <div className="grid gap-1 mt-2">
+                        <span className="hint">비슷한 과제명 후보 · 확정하면 연구책임자가 입력됩니다</span>
+                        {f.cands.map((c) => (
+                          <div className="fcell" key={c.id}>
+                            <span className="fname2">
+                              {c.project}
+                              {c.pi ? ` · ${c.pi}` : ""}
+                            </span>
+                            <div className="jbtns">
+                              <button
+                                type="button"
+                                className="jbtn c"
+                                aria-pressed={f.picked === c.id}
+                                disabled={busy === `proj:${f.id}`}
+                                onClick={() => void judge("proj", f.id, f.picked === c.id ? null : c.id)}
+                              >
+                                확정
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </td>
                   <td className="mono">
                     <Dash v={f.from ?? (f.kind === "내부참여" ? f.dfrom : null)} />
                   </td>
