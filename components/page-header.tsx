@@ -29,7 +29,8 @@ export default function PageHeader({ eyebrow, icon: Icon, title, description, wi
       )}
 
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pb-5">
-        <div className="min-w-0 flex-1">
+        {/* 옆 상자가 넓으면 제목을 짓누르지 않고 상자가 아래 줄로 내려가게 함 */}
+        <div className="min-w-[min(240px,100%)] flex-1">
           {eyebrow && (
             <div className="flex items-center gap-2.5 mb-3">
               <span className="h-4 w-[3px] rounded-full bg-[var(--secondary)]" />
@@ -50,7 +51,7 @@ export default function PageHeader({ eyebrow, icon: Icon, title, description, wi
           )}
         </div>
 
-        {aside && <div className="shrink-0 flex flex-col items-end gap-3">{aside}</div>}
+        {aside && <div className="shrink-0 max-w-full flex flex-col items-end gap-3">{aside}</div>}
       </div>
 
       {/* 시그니처 베이스라인: 풀폭 골드 라인 */}

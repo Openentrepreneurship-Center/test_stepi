@@ -13,16 +13,14 @@ export default function Loading() {
         title="분석 보고"
         description={<Bar className="h-5 w-[min(420px,80%)] mt-1.5" />}
         aside={
-          <div aria-hidden="true" className="w-[min(280px,80vw)] panel-soft">
-            <div className="flex flex-col gap-3.5">
-              {["상태", "진행", "생성 일시"].map((label) => (
-                <div key={label} className="border-b border-[var(--line)] pb-3 flex items-center justify-between gap-3">
-                  <span className="text-[13px] text-[var(--ink-muted)]">{label}</span>
-                  <Bar className="h-5 w-20" />
-                </div>
-              ))}
-              <Bar className="h-8 w-full" />
-            </div>
+          <div aria-hidden="true" className="panel-soft !py-3.5 !px-5 flex flex-wrap items-center gap-x-7 gap-y-3">
+            {["상태", "진행", "생성 일시"].map((label) => (
+              <div key={label} className="flex items-center gap-3">
+                <span className="text-[13px] text-[var(--ink-muted)]">{label}</span>
+                <Bar className="h-5 w-20" />
+              </div>
+            ))}
+            <Bar className="h-8 w-16" />
           </div>
         }
       />
