@@ -35,7 +35,7 @@ const SESSION_RE = /^(\d+)-(\d+)(?::([a-z0-9._-]{3,32}))?\.([A-Za-z0-9_-]+)$/;
 export const SESSION_COOKIE = "polaris_session";
 /** 화면이 남은 시간을 세는 쿠키 <무활동 마감>.<최대 마감>.<쓴 시각>. 비밀이 아니라 JS 가 읽음 */
 export const SESSION_TIME_COOKIE = "polaris_session_t";
-export const SESSION_IDLE_SECONDS = 30 * 60;
+export const SESSION_IDLE_SECONDS = 2 * 60 * 60;
 export const SESSION_MAX_SECONDS = 8 * 60 * 60;
 
 // https 가 없는 기관 내부망 대비. 기본은 켜짐
@@ -67,7 +67,7 @@ export async function verifySession(token: string, secret: string): Promise<bool
   return !!s && s.exp * 1000 >= Date.now();
 }
 
-/** 세션을 새로 씀(로그인, 활동). 무활동 마감은 지금부터 30분이고 최대 마감을 넘지 않음. maxAge 가 없어 브라우저를 닫으면 사라짐 */
+/** 세션을 새로 씀(로그인, 활동). 무활동 마감은 지금부터 SESSION_IDLE_SECONDS 뒤이고 최대 마감을 넘지 않음. maxAge 가 없어 브라우저를 닫으면 사라짐 */
 export async function writeSession(res: NextResponse, secret: string, abs: number, account?: string | null): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   const exp = Math.min(now + SESSION_IDLE_SECONDS, abs);
