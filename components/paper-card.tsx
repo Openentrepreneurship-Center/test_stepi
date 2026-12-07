@@ -117,7 +117,7 @@ export default function PaperCard({
       ) : !isAnalyzed ? (
         <div className="px-5 py-8 text-[13px] text-[var(--ink-muted)] text-center">
           {file.status === "extract_fail" || file.status === "analysis_fail"
-            ? `처리 실패: ${file.error_message ?? "원인 미상"}`
+            ? "논문 분석에 실패하였습니다."
             : file.status === "analyzed"
               ? "분석 결과를 불러오지 못하였습니다."
               : "분석 진행 중"}

@@ -535,20 +535,20 @@ function Card({
 }) {
   return (
     <section className={`panel ${className ?? ""}`} data-ask={ask}>
-      <div className="flex items-start justify-between gap-4 pb-3.5 mb-4 border-b border-[var(--line)]">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
+      <div className="pb-3.5 mb-4 border-b border-[var(--line)]">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex flex-wrap items-center gap-2.5">
             <span className="mark" />
             <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">{title}</h2>
             {badge}
           </div>
-          {desc && (
-            <p className="mt-1.5 text-[17px] text-[var(--ink-muted)] leading-[1.6] break-keep whitespace-pre-line">
-              {desc}
-            </p>
-          )}
+          {action && <div className="flex items-center gap-3 shrink-0">{action}</div>}
         </div>
-        {action && <div className="flex items-center gap-3 shrink-0">{action}</div>}
+        {desc && (
+          <p className="mt-1.5 text-[17px] text-[var(--ink-muted)] leading-[1.6] break-keep whitespace-pre-line">
+            {desc}
+          </p>
+        )}
       </div>
       {children}
     </section>
@@ -630,7 +630,7 @@ function HeaderStat({
         {label}
       </div>
       <div
-        className={`h-[31px] leading-none truncate max-w-[180px] ${
+        className={`h-[31px] leading-none truncate max-w-[280px] ${
           muted
             ? "text-[18px] font-bold text-[var(--ink-muted)]"
             : accent
@@ -646,7 +646,7 @@ function HeaderStat({
         {value}
         {unit && <span className="text-[13px] font-semibold text-[var(--ink-muted)] ml-1">{unit}</span>}
       </div>
-      <div className="mt-1.5 min-h-[18px] text-[12px] text-[var(--ink-muted)] truncate max-w-[180px]">{sub}</div>
+      <div className="mt-1.5 min-h-[18px] text-[12px] text-[var(--ink-muted)] truncate max-w-[280px]">{sub}</div>
     </div>
   );
 }
