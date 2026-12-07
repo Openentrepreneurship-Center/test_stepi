@@ -34,7 +34,7 @@ export async function proxy(req: NextRequest) {
   // http 로 도는 곳(기관 내부망)은 브라우저가 sec-fetch 머리글을 보내지 않아 Accept 로 화면 요청을 알아봄(인쇄용 iframe 도 셈)
   const dest = req.headers.get("sec-fetch-dest");
   const page = dest === "document" || (dest === null && req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html"));
-  // 무활동 마감이 없는 세션(일괄 PDF 변환기)은 30분짜리로 바꿔 쓰지 않음
+  // 무활동 마감이 없는 세션(일괄 PDF 변환기)은 무활동 마감이 있는 것으로 바꿔 쓰지 않음
   if (s.exp < s.abs && (action || page || req.headers.get("x-user-activity") === "1")) {
     await writeSession(res, secret, s.abs, s.account);
   }
