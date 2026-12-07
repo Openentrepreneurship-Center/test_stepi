@@ -743,6 +743,7 @@ export const api = {
       sheet_name?: string;
       info_sheet_name?: string;
       limit?: number;
+      eval_date?: string;
     },
   ) => {
     const fd = new FormData();
@@ -754,6 +755,7 @@ export const api = {
     if (extra?.sheet_name) fd.append("sheet_name", extra.sheet_name);
     if (extra?.info_sheet_name) fd.append("info_sheet_name", extra.info_sheet_name);
     if (extra?.limit !== undefined) fd.append("limit", String(extra.limit));
+    if (extra?.eval_date) fd.append("eval_date", extra.eval_date);
     const res = await apiFetch(`/analysis-jobs/from-excel`, {
       method: "POST",
       body: fd,

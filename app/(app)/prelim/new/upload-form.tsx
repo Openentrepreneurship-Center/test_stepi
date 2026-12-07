@@ -206,7 +206,9 @@ export default function UploadForm() {
   const jobOn = withJob && !!files.essay;
   const roundsKey = [...roundsOn].sort().join("\n");
   const prelimIn = [files.essay, files.origin, files.attach, evalDate, saveName, roundsKey];
-  const jobIn = [files.essay, files.origin, saveName, track, mode, sheet.essay, sheet.origin];
+  const evalIso = toIsoDate(evalDate);
+  // 평가기준일은 인재상 기준일로도 씀. 검토 체크를 껐다 켜도 같은 분석을 다시 씀
+  const jobIn = [files.essay, files.origin, saveName, track, mode, sheet.essay, sheet.origin, evalIso];
   const same = (a: unknown[] | undefined, b: unknown[]) => !!a?.every((v, i) => v === b[i]);
   const jobSame = same(madeAt.jobIn, jobIn);
   // 첨부가 있으면 분석 입력을 고쳤을 때 검토도 다시 만듦(새 분석 번호를 실어야 논문 PDF 가 넘어감)
@@ -215,7 +217,6 @@ export default function UploadForm() {
     jobId: jobSame ? madeAt.jobId : undefined,
   };
   const failMsg = [error, jobError && `지원자 분석은 만들지 못하였습니다. ${jobError}`].filter(Boolean).join(" ");
-  const evalIso = toIsoDate(evalDate);
   const evalBad = evalDate.trim() !== "" && evalIso === null;
   // 치는 도중에는 빨간 안내를 숨김
   const [evalTyping, setEvalTyping] = useState(false);
@@ -287,6 +288,7 @@ export default function UploadForm() {
               info_file: files.origin ?? undefined,
               sheet_name: sheet.essay || undefined,
               info_sheet_name: (files.origin && sheet.origin) || undefined,
+              eval_date: evalIso ?? undefined,
             })
             .then((r) => r.job_id))
         : undefined,
