@@ -311,8 +311,9 @@ export default function UploadForm() {
             <section className="stack">
               <div className="sec-head">
                 <h2>1. 검토 파일</h2>
-                <a className="tpl-all" href="/templates/양식 모음.zip" download="양식 모음.zip" title="양식 다운로드" aria-label="양식 다운로드">
-                  <Download size={20} aria-hidden="true" />
+                <a className="tpl-all" href="/templates/양식 모음.zip" download="양식 모음.zip" >
+                  <Download size={18} aria-hidden="true" />
+                  양식 다운로드
                 </a>
               </div>
 
