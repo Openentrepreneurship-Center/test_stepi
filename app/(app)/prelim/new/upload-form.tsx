@@ -223,6 +223,18 @@ export default function UploadForm() {
   // 오늘 날짜는 브라우저에서만 읽음(서버와 시간대가 다르면 처음 그린 글자가 어긋남)
   const today = useSyncExternalStore(noSub, () => new Date().toLocaleDateString("sv-SE"), () => null);
   const base = evalIso ?? today;
+  // 직군·고용형태를 고른 상태면 평가기준일 앞 회차로 다시 고름. 손으로 고친 체크는 roundJob 을 비워 두므로 그대로 둠
+  const repick = (jobKey: string, date: string | null) => {
+    if (!jobKey) return;
+    const [job, emp] = JSON.parse(jobKey) as [string, string];
+    setRoundsOn(pickRounds(rounds, job, emp, date ?? undefined).map(roundKey));
+    setRoundPage(0);
+  };
+  const changeEval = (v: string) => {
+    setEvalDate(v);
+    const iso = v.trim() ? toIsoDate(v) : today;
+    if (iso) repick(roundJob, iso);
+  };
   const win = evalBad || !base ? null : minus2y(base);
   // 지원정보를 올렸는데 섭외 회차를 안 고르면 전원과 대조되므로 고르게 함
   const needRound = withPrelim && !!files.origin && rounds.length > 0 && roundsOn.length === 0;
@@ -436,7 +448,7 @@ export default function UploadForm() {
                       inputMode="numeric"
                       placeholder="예: 2026-09-30"
                       value={evalDate}
-                      onChange={(e) => setEvalDate(e.target.value)}
+                      onChange={(e) => changeEval(e.target.value)}
                       onFocus={() => setEvalTyping(true)}
                       onBlur={() => {
                         setEvalTyping(false);
@@ -467,7 +479,7 @@ export default function UploadForm() {
                       tabIndex={-1}
                       aria-hidden
                       className="picker"
-                      onChange={(e) => setEvalDate(e.target.value)}
+                      onChange={(e) => changeEval(e.target.value)}
                     />
                   </div>
                   <span className="hint" style={evalShowBad ? { color: "var(--red-text)" } : undefined}>
@@ -514,10 +526,7 @@ export default function UploadForm() {
                     value={roundJob}
                     onChange={(e) => {
                       setRoundJob(e.target.value);
-                      if (!e.target.value) return;
-                      const [job, emp] = JSON.parse(e.target.value) as [string, string];
-                      setRoundsOn(pickRounds(rounds, job, emp).map(roundKey));
-                      setRoundPage(0);
+                      repick(e.target.value, base);
                     }}
                   >
                     <option value="">이번 공고 직군·고용형태 선택</option>

@@ -18,9 +18,9 @@ export function jobChoices(rounds: PrelimRound[]): [string, string][] {
 }
 
 /** 직전 공고, 같은 직군·고용형태 최근 공고, 그 회차에 정규직·계약직이 없으면 최근 정규직·계약직 공고. 고른 공고의 회차를 모두 돌려줌.
- * 일자나 공고 이름이 빈 회차는 고르지 않음 */
-export function pickRounds(rounds: PrelimRound[], job: string, employment: string): PrelimRound[] {
-  const list = rounds.filter((r) => r.held_on && r.recruitment).sort((a, b) => b.held_on!.localeCompare(a.held_on!));
+ * 일자나 공고 이름이 빈 회차, 평가기준일(before) 당일·이후 회차는 고르지 않음 */
+export function pickRounds(rounds: PrelimRound[], job: string, employment: string, before?: string): PrelimRound[] {
+  const list = rounds.filter((r) => r.held_on && r.recruitment && (!before || r.held_on < before)).sort((a, b) => b.held_on!.localeCompare(a.held_on!));
   if (!list.length) return [];
   const picked = new Set([notice(list[0])]);
   const same = list.find((r) => !picked.has(notice(r)) && splitJobs(r.job_group).includes(job) && normEmp(r.employment) === normEmp(employment));
