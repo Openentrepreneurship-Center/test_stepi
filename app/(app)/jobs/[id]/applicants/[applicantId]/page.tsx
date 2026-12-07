@@ -255,7 +255,7 @@ export default async function ApplicantDetailPage({
                 {coreData.length > 0 ? (
                   <Card
                     title="핵심인재 유사도"
-                    desc={`합격자 자기소개서와 비슷한 정도를 나타냅니다.\n${baselineNote(hasBaseline, baselineFailed)}`}
+                    desc="합격자 자기소개서와 비슷한 정도를 나타냅니다."
                     action={
                       <FeedbackButtons
                         jobId={id}
@@ -267,6 +267,10 @@ export default async function ApplicantDetailPage({
                     }
                   >
                     <RadarCard data={coreData} color="#373282" baseline={coreBaseline} />
+                    {/* 설명을 도형 아래에 두어 옆 직무 적합도와 설명 줄 수·도형 높이를 맞춤 */}
+                    <p className="mt-1.5 text-center text-[14px] text-[var(--ink-muted)]">
+                      {baselineNote(hasBaseline, baselineFailed)}
+                    </p>
                   </Card>
                 ) : (
                   <Card title="핵심인재 유사도" desc="합격자 자기소개서와 비슷한 정도를 나타냅니다.">
