@@ -21,6 +21,9 @@ const SECTION_NAMES: Record<string, string> = {
 const sectionName = (s: string) =>
   s.startsWith("job_fit:") ? `직무 적합도 ${s.slice(8)}` : (SECTION_NAMES[s] ?? s);
 const norm = (s: string | null) => (s ?? "").replace(/\s+/g, "");
+// 근거 칸 강조를 지우기까지(ms, 12/7 김준영 "5초쯤")
+const HIT_MS = 5000;
+let hitTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** 근거가 있는 상세 화면 칸(data-ask)으로 탭을 옮기고 스크롤해 강조함. 같은 칸이 여럿이면 인용 문장이 든 칸.
  *  칸이 화면에 없으면(표시 설정으로 숨긴 면접 질문 등) missing 을 부름 */
@@ -31,6 +34,9 @@ function showSource(c: AskCitation, missing: () => void) {
   const quote = norm(c.text);
   let tries = 0;
   const go = () => {
+    // 앞 근거 강조는 새 칸을 찾지 못해도 지움
+    document.querySelectorAll(".ask-hit").forEach((e) => e.classList.remove("ask-hit"));
+    clearTimeout(hitTimer);
     const els = [...document.querySelectorAll<HTMLElement>(`[data-ask="${CSS.escape(c.section)}"]`)];
     const el = els.find((e) => norm(e.textContent).includes(quote)) ?? els[0];
     // 탭을 옮긴 화면이 그려질 때까지 기다림(숨은 탭 안 칸은 offsetParent 가 없음)
@@ -39,8 +45,8 @@ function showSource(c: AskCitation, missing: () => void) {
       else missing();
       return;
     }
-    document.querySelectorAll(".ask-hit").forEach((e) => e.classList.remove("ask-hit"));
     el.classList.add("ask-hit");
+    hitTimer = setTimeout(() => el.classList.remove("ask-hit"), HIT_MS);
     // 카드가 화면 아래쪽을 차지하므로 강조 칸을 위쪽(140px)에 둠
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 140, behavior: calm ? "auto" : "smooth" });
@@ -197,18 +203,11 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
                       {t.error}
                     </p>
                   ) : t.answer == null ? (
-                    <span aria-hidden="true" className="inline-flex gap-[5px] py-[2px]">
-                      {[0, 150, 300].map((d) => (
-                        // 튀는 높이는 자기 높이의 25%라 점보다 큰 틀을 움직임
-                        <i
-                          key={d}
-                          style={{ animationDelay: `${d}ms` }}
-                          className="flex items-end h-[20px] animate-bounce motion-reduce:animate-none"
-                        >
-                          <b className="w-[7px] h-[7px] rounded-full bg-[var(--line-mid)]" />
-                        </i>
-                      ))}
-                    </span>
+                    <div className="ask-skel" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </div>
                   ) : (
                     <>
                       <p className="text-[15px] leading-[1.7] text-[var(--ink)] whitespace-pre-wrap">{t.answer}</p>
