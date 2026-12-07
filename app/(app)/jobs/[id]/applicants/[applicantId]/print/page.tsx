@@ -411,13 +411,14 @@ export default async function ApplicantPrintPage({
                       {boldQuotes(q.question, q.quotes)}
                     </p>
                     {(q.intent || q.topic_tag) && (
-                      <div className="mt-1.5 text-[12.5px] leading-[1.6] flex items-center gap-2">
+                      <div className="mt-1.5 text-[12.5px] leading-[1.6] flex items-start gap-2">
                         {q.topic_tag && (
                           <span className="shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] font-bold text-black">
                             {q.topic_tag}
                           </span>
                         )}
-                        {q.intent && <span className="line-clamp-1 text-black">{q.intent}</span>}
+                        {/* 의도는 줄 수를 고정하지 않음(기관 요청, 고정 틀의 예외) */}
+                        {q.intent && <span className="text-black">{q.intent}</span>}
                       </div>
                     )}
                   </div>
