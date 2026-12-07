@@ -2,21 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { api, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound } from "@/lib/api";
+import { api, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
 import "../prelim.css";
+import { EXTRAS, minus2y, uploadExtras } from "./extras";
 import { jobChoices, pickRounds } from "./round-pick";
 
-type Slot = "essay" | "attach" | "origin";
+type Slot = "essay" | "attach" | "origin" | PrelimUploadKind;
 
 const TOGGLE_STYLE = { display: "flex", alignItems: "center", gap: 10, fontSize: 17.5, fontWeight: 600 } as const;
 const BOX_STYLE = { width: 20, height: 20, accentColor: "var(--navy)" } as const;
 
 const roundKey = (r: PrelimRound) => JSON.stringify([r.recruitment, r.job_group, r.employment]);
 
+const noSub = () => () => {};
 const EMPTY_TEXT = "파일을 끌어다 놓거나 클릭하여 선택해 주십시오.";
 
 // 평가기준일 범위는 백엔드와 같게
@@ -123,6 +125,8 @@ export default function UploadForm() {
     essay: null,
     attach: null,
     origin: null,
+    inx: null,
+    work: null,
   });
   const [evalDate, setEvalDate] = useState("");
   const pickerRef = useRef<HTMLInputElement>(null);
@@ -147,8 +151,8 @@ export default function UploadForm() {
   const [mode, setMode] = useState<JobMode>("full");
   const [sheets, setSheets] = useState<Record<"essay" | "origin", string[]>>({ essay: [], origin: [] });
   const [sheet, setSheet] = useState<Record<"essay" | "origin", string>>({ essay: "", origin: "" });
-  // 한쪽만 만들어졌을 때 그 번호와 그때 입력. 만든 쪽이 쓰는 입력이 그대로면 다시 실행할 때 없는 쪽만 보냄
-  const [madeAt, setMadeAt] = useState<{ ticket?: string; jobId?: string; prelimIn?: unknown[]; jobIn?: unknown[] }>({});
+  // 한쪽만 만들어졌을 때 그 번호와 그때 입력, 그 검토에 이미 올린 연구 목록·인사기록(ups). 다시 실행하면 없는 쪽만 보냄
+  const [madeAt, setMadeAt] = useState<{ ticket?: string; jobId?: string; prelimIn?: unknown[]; jobIn?: unknown[]; ups?: Partial<Record<PrelimUploadKind, File>> }>({});
   const [jobError, setJobError] = useState<string | null>(null);
 
   // 내부위원·섭외 심사위원·연구기관은 제척 기준 정보 탭에서 읽는다는 안내용 건수
@@ -216,6 +220,10 @@ export default function UploadForm() {
   // 치는 도중에는 빨간 안내를 숨김
   const [evalTyping, setEvalTyping] = useState(false);
   const evalShowBad = evalBad && !evalTyping;
+  // 오늘 날짜는 브라우저에서만 읽음(서버와 시간대가 다르면 처음 그린 글자가 어긋남)
+  const today = useSyncExternalStore(noSub, () => new Date().toLocaleDateString("sv-SE"), () => null);
+  const base = evalIso ?? today;
+  const win = evalBad || !base ? null : minus2y(base);
   // 지원정보를 올렸는데 섭외 회차를 안 고르면 전원과 대조되므로 고르게 함
   const needRound = withPrelim && !!files.origin && rounds.length > 0 && roundsOn.length === 0;
   const ready = ((withPrelim && !!(files.essay || files.attach || files.origin)) || jobOn) && !(withPrelim && evalBad) && !needRound;
@@ -274,14 +282,19 @@ export default function UploadForm() {
     const jobId = j.status === "fulfilled" ? j.value : undefined;
     const [p] = await Promise.allSettled([withPrelim ? (made.ticket ?? runPrelim(jobId)) : undefined]);
     const ticket = p.status === "fulfilled" ? p.value : undefined;
+    const ups = ticket
+      ? await uploadExtras(ticket, files, ticket === made.ticket ? (madeAt.ups ?? {}) : {}, prelim.upload.put)
+      : { done: {}, fails: [] };
+    const upMsg = ups.fails.map((f) => `${f.label} 파일을 올리지 못하였습니다. ${failReason(f.reason)}`).join(" ");
     if (p.status === "rejected") setError(failText(p.reason, "사전스크리닝 실행에 실패하였습니다."));
+    else if (upMsg) setError(upMsg);
     if (j.status === "rejected") setJobError(failText(j.reason, "업로드에 실패하였습니다."));
-    if (p.status === "fulfilled" && j.status === "fulfilled") {
+    if (p.status === "fulfilled" && j.status === "fulfilled" && !upMsg) {
       if (ticket) router.push(`/prelim/${encodeURIComponent(ticket)}${jobId ? `?job=${encodeURIComponent(jobId)}` : ""}`);
       else if (jobId) router.push(`/jobs/${encodeURIComponent(jobId)}`);
       return;
     }
-    setMadeAt({ ticket, jobId, prelimIn, jobIn });
+    setMadeAt({ ticket, jobId, prelimIn, jobIn, ups: ups.done });
     setRunning(false);
   }
 
@@ -298,15 +311,15 @@ export default function UploadForm() {
             <section className="stack">
               <div className="sec-head">
                 <h2>1. 검토 파일</h2>
+                <a className="tpl-all" href="/templates/양식 모음.zip" download="양식 모음.zip" title="양식 다운로드" aria-label="양식 다운로드">
+                  <Download size={20} aria-hidden="true" />
+                </a>
               </div>
 
               <div className="file-row">
                 <div>
                   <div className="name">
                     자기소개서
-                    <a className="tpl-link" href="/templates/자기소개서 양식.xlsx" download="자기소개서 양식.xlsx">
-                      양식 다운로드
-                    </a>
                   </div>
                   <div className="hint lim">.xlsx 파일</div>
                 </div>
@@ -322,9 +335,6 @@ export default function UploadForm() {
                 <div>
                   <div className="name">
                     지원정보
-                    <a className="tpl-link" href="/templates/지원정보 양식.xlsx" download="지원정보 양식.xlsx">
-                      양식 다운로드
-                    </a>
                   </div>
                   <div className="hint lim">
                     .xlsx 또는 .xlsm 파일 <b>업로드하지 않으면 제척 검토를 수행하지 않습니다.</b>
@@ -342,9 +352,6 @@ export default function UploadForm() {
                 <div>
                   <div className="name">
                     첨부 실적
-                    <a className="tpl-link" href="/templates/첨부 실적 예시.zip" download="첨부 실적 예시.zip">
-                      예시 zip 다운로드
-                    </a>
                   </div>
                   <div className="hint lim">
                     .zip 파일 (pdf·docx·이미지) {attachMaxGb !== null && <b>최대 {attachMaxGb}GB</b>}
@@ -364,6 +371,27 @@ export default function UploadForm() {
                   }
                 />
               </div>
+
+              {EXTRAS.map(([kind, label, title]) => (
+                <div className="file-row" key={kind}>
+                  <div>
+                    <div className="name">
+                      {title} <span className="tag opt">선택</span>
+                    </div>
+                    <div className="hint lim">
+                      {label} .xlsx 또는 .csv 파일{" "}
+                      {kind === "inx" && withPrelim && win && <b>연구 종료일 기준 {win} (평가기준일 2년 전)</b>}
+                    </div>
+                  </div>
+                  <DropBox
+                    accept=".xlsx,.csv"
+                    label={`${label} 파일 선택`}
+                    file={withPrelim ? files[kind] : null}
+                    onPick={pick(kind, label)}
+                    disabled={!withPrelim}
+                  />
+                </div>
+              ))}
 
               <div className="file-row">
                 <div>
