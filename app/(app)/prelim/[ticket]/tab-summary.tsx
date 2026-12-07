@@ -68,15 +68,15 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
             </button>
           </div>
           <p>
-            자기소개서 위배 {kpi.essay_total}건 · 첨부 실적 위배 후보 {kpi.attach_total}건 · 제척(내부) {kpi.internal_total}건 ·
+            자기소개서 {kpi.essay_total}건 · 첨부 실적 {kpi.attach_total}건 · 제척(내부) {kpi.internal_total}건 ·
             제척(외부) {kpi.external_total}건
           </p>
         </div>
         <div className="pring">
           <div className="t">
-            판정 완료
+            완료
             <b>
-              {progress.done} / {progress.total}건
+              {progress.done} / {progress.total}
             </b>
           </div>
         </div>
@@ -207,7 +207,6 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
           <header id="matrix">
             <h2>사전스크리닝 검토 해당 지원자</h2>
             <div className="hdtools">
-              <span className="hint">지원자를 선택하면 개인별 화면으로, 숫자를 선택하면 해당 검토 화면으로 이동합니다.</span>
               <XBtn href={exportUrl("summary")} title="전체 엑셀 다운로드" />
             </div>
           </header>
@@ -299,7 +298,6 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
         <div className="panel">
           <header>
             <h2>제척 외부기관</h2>
-            <span className="hint">지원자 수 · 최근 2년</span>
           </header>
           <div className="bars">
             {s.org_bars.map(([org, n]) => (
@@ -361,10 +359,6 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
                 : "제척(내부) 화면에서 연구 목록·인사기록 파일을 업로드하면 내부 제척위원이 표시됩니다."}
             </div>
           )}
-          <div className="note">
-            제척 외부위원은 2년 이내 재직 지원자가 있는 기관 소속 섭외 심사위원과 지원자의 지도교수인 섭외 심사위원, 내부 제척위원은 참여과제 연구책임자·소속(상위)부서장·동일학력
-            내부직원과 지원자의 지도교수인 내부직원입니다.
-          </div>
         </div>
       </section>
     </>

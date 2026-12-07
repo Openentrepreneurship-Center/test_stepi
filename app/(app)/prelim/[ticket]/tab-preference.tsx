@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import type { PrelimPrefFile, PrelimPrefRow } from "@/lib/api";
 import NotUploaded from "./not-uploaded";
 import { Fold, XBtn, shownNo } from "./parts";
@@ -101,10 +101,10 @@ export function PrefViewer({ ticket, open, onClose }: { ticket: string; open: Pr
             <a className="btn quiet sm" href={attachFileUrl(ticket, file.id)} style={{ textDecoration: "none" }}>
               다운로드
             </a>
-            <button className="btn sm" type="button" onClick={onClose}>
-              닫기
-            </button>
           </div>
+          <button className="ref-close vw-x" type="button" onClick={onClose} aria-label="닫기" title="닫기">
+            <X size={20} aria-hidden="true" />
+          </button>
         </header>
         <div className="vw-body">
           {!file.renderable && (
@@ -229,16 +229,6 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                 ))
               )}
             </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={5}>
-                  <div className="tf-in">
-                    해당 없음으로 보는 값 · 빈칸, &apos;-&apos;, &apos;해당없음&apos;, &apos;비대상&apos;, &apos;아니오&apos;
-                    {!derived.old_rules && <>, &apos;해당사항없음&apos;, &apos;미해당&apos;, &apos;비해당&apos;, &apos;아니요&apos;, &apos;아님&apos;, &apos;없음&apos;, &apos;N&apos;, &apos;No&apos;, &apos;N/A&apos;, &apos;X&apos;, &apos;0&apos;</>}. 그 밖의 값이 입력되어 있으면 대상자입니다.
-                  </div>
-                </td>
-              </tr>
-            </tfoot>
           </table>
         </div>
       </div>

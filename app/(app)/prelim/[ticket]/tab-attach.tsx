@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { hasHangul, downloadUrl, type PrelimAttachItem, type PrelimResult, type PrelimVerdict } from "@/lib/api";
 import {
   browseZip,
@@ -165,10 +165,10 @@ export function Viewer({
             <a className="btn quiet sm" href={attachFileUrl(ticket, item.id)} style={{ textDecoration: "none" }}>
               다운로드
             </a>
-            <button className="btn sm" type="button" onClick={onClose}>
-              닫기
-            </button>
           </div>
+          <button className="ref-close vw-x" type="button" onClick={onClose} aria-label="닫기" title="닫기">
+            <X size={20} aria-hidden="true" />
+          </button>
         </header>
         {bar && <div className="vw-bar">{bar}</div>}
         {/* 파일을 넘기면 맨 위부터 */}
@@ -387,6 +387,8 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
         if (sent.current[id] !== text) return; // 그사이 더 고쳤으면 그 저장 결과를 따름
         delete sent.current[id];
         if (!timers.current[id]) markSave(id, ok ? "saved" : "error");
+        const item = attach.find((x) => x.id === id);
+        if (ok && text.trim() && item) closeIfDone(item);
         // 입력이 멈춘 뒤에만 비움. 성공이면 서버 값과 같고, 실패면 서버 값으로 되돌아감
         if (!timers.current[id]) dropDraft(id);
       });
@@ -428,7 +430,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       </a>
     </div>
   );
-  const judgeCell = (a: PrelimAttachItem) => {
+  const judgeCell = (a: PrelimAttachItem, inViewer = false) => {
     const saved = attachState(a, verdicts.attach);
     const st = stateOf(a);
     const t = attText(st);
@@ -438,7 +440,17 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       dropDraft(a.id);
       const next = st.value === val ? (a.suggested ? "none" : null) : val;
       setLastNo(a.no);
-      void judge("attach", a.id, next, next === "dismiss" ? (saved.reason ?? null) : null);
+      void judge("attach", a.id, next, next === "dismiss" ? (saved.reason ?? null) : null).then((ok) => {
+        // 보기 창 안에서 한 판정은 창 뒤 표를 움직이지 않음
+        if (!ok || inViewer) return;
+        // 위배를 하나라도 확정하면 그 지원자를 접고 아래쪽부터 판정이 덜 끝난 지원자를 펼침(12/7 기관 요청)
+        if (next === "confirm") {
+          const i = people.findIndex((p) => p.no === a.no);
+          const to = [...people.slice(i + 1), ...people.slice(0, i)].find((q) => !q.items.every((x) => settledRef.current(x)));
+          if (to) openNext(a.no, to.no);
+          else close(a.no);
+        } else closeIfDone(a);
+      });
     };
     const jbtn = (val: "confirm" | "dismiss" | "hold", cls: string, label: string) => (
       <button className={`jbtn ${cls}`} type="button" aria-pressed={st.value === val} onClick={() => press(val)}>
@@ -460,7 +472,10 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
             placeholder="사유 입력(예: 가림 확인, 다중 성명 나열, 동명이인 확인)"
             aria-label="문제 없음 사유"
             onChange={(e) => typeReason(a.id, e.target.value, saved.reason ?? "")}
-            onBlur={() => flushReason(a.id)}
+            onBlur={() => {
+              flushReason(a.id);
+              if (!inViewer) closeIfDone(a);
+            }}
           />
         )}
         {st.value === "dismiss" && saveState[a.id] && (
@@ -489,6 +504,30 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
   const [seenFocus, setSeenFocus] = useState(focusNo);
   // 마지막으로 판정한 지원자. 그 사람이 다 끝나면 그 줄 아래 알림
   const [lastNo, setLastNo] = useState<string | null>(null);
+  // 지원자 후보를 모두 판정하면 그 지원자 줄을 한 번만 접음. 다시 펼친 줄은 그대로 둠
+  const closed = useRef(new Set<string>());
+  const close = (no: string) =>
+    setOpen((s) => {
+      const next = new Set(s);
+      next.delete(no);
+      return next;
+    });
+  const closeOnce = (no: string) => {
+    if (closed.current.has(no)) return;
+    closed.current.add(no);
+    close(no);
+  };
+  // 타이머·저장 응답 뒤에는 그때의 판정으로 봐야 함(보류로 바꿨거나 저장이 실패했으면 접지 않음)
+  const settledRef = useRef(settled);
+  useEffect(() => {
+    settledRef.current = settled;
+  });
+  // 그 지원자 후보가 모두 끝났으면 한 번 접음. 누른 곳이 접히는 줄에 밀리지 않게 클릭이 끝난 뒤 보고, 사유를 쓰는 중이면 접지 않음
+  const closeIfDone = (a: PrelimAttachItem) =>
+    setTimeout(() => {
+      if (!document.hasFocus() || document.activeElement?.tagName === "TEXTAREA") return;
+      if (attach.every((x) => x.no !== a.no || settledRef.current(x))) closeOnce(a.no);
+    }, 300);
   const openNext = (from: string, to: string) => {
     setLastNo(null);
     setOpen((s) => {
@@ -537,7 +576,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       <CriteriaLink tab="attach" />
 
       {unread.length > 0 && (
-        <Fold title="확인하지 못한 파일" hint={`${unread.length}건 · 성명 검출 여부를 원본에서 직접 확인해 주십시오`} open>
+        <Fold title="확인하지 못한 파일" hint={`${unread.length}건`} open>
           <div className="tblwrap">
             <table className="dtable">
               <thead>
@@ -586,7 +625,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
           <h2>지원자별 상세 내역</h2>
           <div className="hdtools">
             <span className="hint">
-              {kpi.attach_total}건 중 {kpi.attach_done}건 판정
+              {kpi.attach_done}/{kpi.attach_total}
             </span>
             <XBtn href={exportUrl("attach")} title="전체 엑셀 다운로드" />
             <XBtn href={exportUrl("attach-v")} cap="위배" title="위배 확정 엑셀 다운로드" />
@@ -690,16 +729,6 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                   </tbody>
                 );
               })}
-              <tfoot>
-                <tr>
-                  <td colSpan={5}>
-                    <div className="tf-in">
-                      판정 내용 예시 · 위배 / 위배 아님(가림 확인) / 위배 아님(다중 성명 나열) / 위배 아님(텍스트 확인 결과 성명 미검출) / 위배 아님(동명이인
-                      확인). 사유는 자유롭게 입력할 수 있습니다(글자 수 제한 없음).
-                    </div>
-                  </td>
-                </tr>
-              </tfoot>
             </table>
           </div>
         )}
@@ -715,7 +744,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
           onStep={step}
           bar={
             <>
-              {judgeCell(current)}
+              {judgeCell(current, true)}
               <span className="vw-nav">
                 <button className="jbtn" type="button" aria-label="이전 파일" aria-disabled={!attach[at - 1]} onClick={() => step(-1)}>
                   <ChevronLeft size={16} aria-hidden="true" />

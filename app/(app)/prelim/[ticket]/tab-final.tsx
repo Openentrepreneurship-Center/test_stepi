@@ -105,7 +105,7 @@ export default function FinalTab({ ctx, final }: { ctx: Ctx; final: PrelimFinal 
           <span className="hint">아직 위배 확정된 지원자가 없습니다.</span>
         )}
         <span className="hint rest">
-          위배 확정이 있는 지원자는 감점됩니다 · 보류·미판정 {final.pending}건 남음
+          위배 확정자 감점 필요 · 보류·미판정 {final.pending}건
         </span>
       </div>
     </div>

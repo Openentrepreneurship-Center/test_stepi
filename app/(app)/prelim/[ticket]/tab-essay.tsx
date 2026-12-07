@@ -75,9 +75,6 @@ export default function EssayTab({ ctx }: { ctx: Ctx }) {
             </button>
           </span>
         )}
-        <span className="hint" style={{ marginLeft: "auto" }}>
-          노란색으로 표시된 구절이 위배로 판단된 부분입니다
-        </span>
       </div>
 
       <div className="panel">
@@ -85,7 +82,7 @@ export default function EssayTab({ ctx }: { ctx: Ctx }) {
           <h2>검토 결과 요약표</h2>
           <div className="hdtools">
             <span className="hint">
-              {picked.length ? `${essay.length}건 · 지원자 ${people.length}명` : `${kpi.essay_total}건 · 지원자 ${kpi.essay_people}명`}
+              {picked.length ? `${essay.length}건` : `${kpi.essay_total}건`}
             </span>
             <XBtn href={exportUrl("essay")} title="전체 엑셀 다운로드" />
             <XBtn href={exportUrl("essay-v")} cap="위배" title="위배 확정 엑셀 다운로드" />
@@ -122,7 +119,7 @@ export default function EssayTab({ ctx }: { ctx: Ctx }) {
         </div>
       </div>
 
-      <Fold title="지원자별 상세 내역" hint={`지원자 ${people.length}명 · 펼쳐서 판정합니다`} open={!!focusNo}>
+      <Fold title="지원자별 상세 내역" hint={`지원자 ${people.length}명`} open={!!focusNo}>
       <div className="bcards">
         {people.map((p) => {
           const mine = essay.filter((b) => b.no === p.no);

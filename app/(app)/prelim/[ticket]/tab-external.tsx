@@ -43,7 +43,8 @@ function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) 
     // 날짜를 싣기 전 API 응답이면 공고·직군(src)만
     const rounds: NonNullable<PrelimCommittee["rounds"]> = c.rounds ?? c.src.map((s) => ({ date: null, recruitment: s, job_group: null, employment: null, stage: null }));
     for (const r of rounds) {
-      const rest = [r.recruitment, r.job_group, r.employment].filter(Boolean).join(" ");
+      const head = [r.recruitment, r.job_group].filter(Boolean).join(" ");
+      const rest = head && r.employment ? `${head}(${r.employment})` : head || r.employment || "";
       const label = [r.date, rest, r.stage].filter(Boolean).join(" · ") || "섭외 심사위원";
       const g = groups.get(label) ?? { label, date: r.date ?? "", stage: r.stage ?? "", rest, order: STAGE_ORDER[r.stage ?? ""] ?? 3, people: [] };
       // 직급은 그 회차에 적힌 값
@@ -63,10 +64,7 @@ function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) 
           {i === 0 && (
             <th className="rhead" rowSpan={g.people.length} scope="rowgroup">
               <b>{top || g.rest || "섭외 심사위원"}</b>
-              <span className="hint">
-                {top && g.rest ? `${g.rest} · ` : ""}
-                {g.people.length}명
-              </span>
+              {top && g.rest && <span className="hint">{g.rest}</span>}
             </th>
           )}
           <td className={full ? "nm" : "nm yes2"}>{c.name}</td>
@@ -91,7 +89,6 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
   const uploaded = com.length > 0;
   const dropped = derived.summary_fixed.dropped_count;
   const detail = derived.exx_detail;
-  const peopleCount = detail.filter((f) => f.first).length;
   const advisor = derived.exx_advisor ?? [];
 
   return (
@@ -112,17 +109,17 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
             <XBtn href={exportUrl("exx-org")} title="제척 외부기관·위원 총괄 엑셀 다운로드" />
           </div>
         </header>
-        <div className="guide" style={{ background: "#fff", borderBottom: "1px solid var(--line)" }}>
-          <span className="hint">
-            총괄 · <b>{stage}전형</b> 기준 제척대상 기관 {cur.limited_org_count}개(2년 이내 재직 지원자가 있는 기관) · 제척 외부위원 {restricted.length}명.
-            위원은 제척 기준 정보의 섭외 심사위원 목록에서 불러옵니다.
-            {dropped ? ` 탈락 처리 ${dropped}명${cur.gone_orgs.length ? ` · 이 전형에서 제외된 기관: ${cur.gone_orgs.join(", ")}` : ""}` : ""}
-          </span>
-        </div>
+        {!!dropped && (
+          <div className="guide" style={{ background: "#fff", borderBottom: "1px solid var(--line)" }}>
+            <span className="hint">
+              탈락 처리 {dropped}명{cur.gone_orgs.length ? ` · 이 전형에서 제외된 기관: ${cur.gone_orgs.join(", ")}` : ""}
+            </span>
+          </div>
+        )}
         <div className="two" style={{ padding: "20px 24px", alignItems: "start", gridTemplateColumns: "minmax(0,1fr)" }}>
           <div style={{ maxWidth: 720 }}>
             <div className="hint" style={{ marginBottom: 8 }}>
-              <b style={{ color: "var(--ink)" }}>제척대상 기관명</b> · 지원자 경력 기준 {cur.limited_org_count}개
+              <b style={{ color: "var(--ink)" }}>제척대상 기관명</b> {cur.limited_org_count}개
             </div>
             <div className="tblwrap">
               <table className="dtable">
@@ -157,7 +154,7 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
           </div>
           <div>
             <div className="hint" style={{ marginBottom: 8 }}>
-              <b style={{ color: "var(--ink)" }}>제척 외부위원명</b> · 직전공고·동일직군 최근공고 섭외 인원 {restricted.length}명
+              <b style={{ color: "var(--ink)" }}>제척 외부위원명</b> 직전·동일직군(최근) {restricted.length}명
             </div>
             <div className="tblwrap">
               <table className="dtable">
@@ -214,18 +211,6 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
                 </tr>
               )}
             </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={4}>
-                  <div className="tf-in">
-                    {derived.summary_fixed.committee_source === "current"
-                      ? "이 검토는 섭외 심사위원 목록을 저장하기 전에 만들어져 지금 제척 기준 정보의 섭외 심사위원 목록과 비교한 결과입니다."
-                      : "검토 실행 시점의 섭외 심사위원 목록과 비교한 결과입니다."}{" "}
-                    동명이인일 수 있으므로 소속을 확인해 주십시오.
-                  </div>
-                </td>
-              </tr>
-            </tfoot>
           </table>
         </div>
       </div>
@@ -242,21 +227,11 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
             <XBtn href={exportUrl("exx-com")} title="외부위원 목록 엑셀 다운로드" />
           </div>
         </header>
-        <div className="guide" style={{ background: "#fff", borderBottom: "1px solid var(--line)" }}>
-          <span className="hint upfmt">
-            제척 기준 정보 화면의 섭외 심사위원 목록입니다. 위원 정보는 제척 기준 정보 화면에서 수정해 주십시오.
-          </span>
-        </div>
         {uploaded ? (
           <div className="tblwrap">
             <table className="dtable">
               <ComHead />
               <ComGroups list={restricted} full />
-              <tfoot>
-                <tr>
-                  <td colSpan={5}><div className="tf-in">직전공고·동일직군 최근공고에 섭외된 위원은 모두 제척 외부위원입니다.</div></td>
-                </tr>
-              </tfoot>
             </table>
           </div>
         ) : (
@@ -268,7 +243,7 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
 
       <Fold
         title="지원자별 상세 내역"
-        hint={`${detail.length}건 · 지원자 ${peopleCount}명`}
+        hint={`${detail.length}건`}
         open={!!focusNo}
         tools={
           <>
@@ -336,15 +311,6 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
                 );
               })}
             </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={7}>
-                  <div className="tf-in">
-                    서류·필기 탈락을 누르면 다음 전형의 외부위원 및 기관 목록에서 해당 지원자가 제외됩니다. 같은 버튼을 다시 누르면 탈락 처리가 취소됩니다.
-                  </div>
-                </td>
-              </tr>
-            </tfoot>
           </table>
         </div>
       </Fold>
