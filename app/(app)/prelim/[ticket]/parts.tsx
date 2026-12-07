@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronsDown, ChevronsUp, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronsDown, ChevronsUp, ChevronUp, TableProperties } from "lucide-react";
 import type { PrelimUploadKind } from "@/lib/api";
 
 /** 하단 상세표 접기. 처음엔 접힘, 요약에서 특정 지원자로 이동해 왔으면 펼침 */
@@ -108,14 +108,20 @@ export function UpBtn({
   );
 }
 
-/** 긴 화면 오른쪽 아래 이동 버튼 넷(12/2 회의). 한 단계는 한 화면(Page Down 처럼 보이는 높이의 90%) */
+/** 지금 탭의 '지원자별 상세 내역' 구역(접는 구역이거나 일반 구역) */
+const detailPanel = () =>
+  [...document.querySelectorAll<HTMLElement>(".prelim .panel")].find(
+    (el) => el.querySelector(":scope > summary > h2, :scope > header > h2")?.textContent === "지원자별 상세 내역",
+  );
+
+/** 긴 화면 오른쪽 아래 이동 버튼(12/2 회의, 상세 내역 이동은 12/7). 한 단계는 한 화면(Page Down 처럼 보이는 높이의 90%) */
 export function ScrollJump() {
-  const [at, setAt] = useState({ top: true, end: false, long: false });
+  const [at, setAt] = useState({ top: true, end: false, long: false, detail: false });
   useEffect(() => {
     const read = () => {
       const h = document.documentElement.scrollHeight;
-      const n = { top: scrollY < 4, end: scrollY + innerHeight >= h - 4, long: h > innerHeight * 2 };
-      setAt((p) => (p.top === n.top && p.end === n.end && p.long === n.long ? p : n));
+      const n = { top: scrollY < 4, end: scrollY + innerHeight >= h - 4, long: h > innerHeight * 2, detail: !!detailPanel() };
+      setAt((p) => (p.top === n.top && p.end === n.end && p.long === n.long && p.detail === n.detail ? p : n));
     };
     read();
     // 탭을 바꾸거나 표를 펼쳐 길이가 바뀌어도 다시 잼
@@ -130,21 +136,35 @@ export function ScrollJump() {
     };
   }, []);
   if (!at.long) return null;
-  const go = (top: number) => scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  // 맨 위·맨 아래·상세 내역은 바로 옮김(12/7 기관 요청: 부드러운 스크롤이 느림), 한 화면씩은 부드럽게
+  const go = (top: number, now?: boolean) =>
+    scrollTo({ top, behavior: now || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   // 위에 붙는 탭 줄이 가리는 높이는 빼야 건너뛰는 줄이 없음
-  const page = () => (innerHeight - ((document.querySelector(".prelim .tabs") as HTMLElement | null)?.offsetHeight ?? 0)) * 0.9;
+  const tabsH = () => (document.querySelector(".prelim .tabs") as HTMLElement | null)?.offsetHeight ?? 0;
+  const page = () => (innerHeight - tabsH()) * 0.9;
+  const toDetail = () => {
+    const el = detailPanel();
+    if (!el) return;
+    if (el instanceof HTMLDetailsElement) el.open = true;
+    go(el.getBoundingClientRect().top + scrollY - tabsH(), true);
+  };
   // 끝에서도 disabled 로 하지 않음: 누른 버튼이 꺼지면 키보드 포커스가 사라짐
-  const btn = (label: string, off: boolean, top: () => number, icon: ReactNode) => (
-    <button type="button" aria-label={label} aria-disabled={off} onClick={() => !off && go(top())}>
+  const btn = (label: string, off: boolean, top: () => number, icon: ReactNode, now?: boolean) => (
+    <button type="button" aria-label={label} aria-disabled={off} onClick={() => !off && go(top(), now)}>
       {icon}
     </button>
   );
   return (
     <div className="jump" data-print-hide>
-      {btn("맨 위로", at.top, () => 0, <ChevronsUp size={22} aria-hidden="true" />)}
+      {at.detail && (
+        <button type="button" aria-label="상세 내역 탭 이동" onClick={toDetail}>
+          <TableProperties size={20} aria-hidden="true" />
+        </button>
+      )}
+      {btn("맨 위로", at.top, () => 0, <ChevronsUp size={22} aria-hidden="true" />, true)}
       {btn("한 화면 위로", at.top, () => scrollY - page(), <ChevronUp size={22} aria-hidden="true" />)}
       {btn("한 화면 아래로", at.end, () => scrollY + page(), <ChevronDown size={22} aria-hidden="true" />)}
-      {btn("맨 아래로", at.end, () => document.documentElement.scrollHeight, <ChevronsDown size={22} aria-hidden="true" />)}
+      {btn("맨 아래로", at.end, () => document.documentElement.scrollHeight, <ChevronsDown size={22} aria-hidden="true" />, true)}
     </div>
   );
 }

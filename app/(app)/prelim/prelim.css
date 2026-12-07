@@ -195,7 +195,6 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .dtable textarea { width: 100%; min-height: 56px; border: 1px solid var(--line-strong); background: #fff; padding: 6px 8px; font: inherit; font-size: 14.5px; line-height: 1.45; resize: vertical; }
 .prelim .dtable textarea:disabled { background: var(--surface); color: var(--muted); }
 .prelim .dtable input:focus, .prelim .dtable select:focus, .prelim .dtable textarea:focus { outline: 2px solid var(--navy); outline-offset: -2px; }
-.prelim .dtable tfoot td { background: var(--surface); font-size: 13.5px; color: var(--muted); }
 .prelim .jbtns { display: flex; gap: 4px; }
 /* 첨부 판정 칸이 좁으면 수기 마스킹 태그가 버튼 아래로 */
 .prelim .dtable tr.psub .jbtns { flex-wrap: wrap; }
@@ -309,12 +308,13 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .fname2 { word-break: break-all; }
 .prelim .vw { position: fixed; inset: 0; background: rgba(27, 26, 64, .32); display: grid; place-items: center; padding: 32px; z-index: 50; }
 .prelim .vw-box { background: #fff; width: min(980px, 100%); max-height: 88vh; display: flex; flex-direction: column; border: 1px solid var(--line-strong); }
-.prelim .vw-head { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.prelim .vw-head { position: relative; padding: 18px 64px 18px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .prelim .vw-head h2 { font-size: 18px; font-weight: 600; word-break: break-all; }
 .prelim .vw-tools { display: flex; gap: 8px; align-items: center; }
+.prelim .vw-x { position: absolute; top: 8px; right: 8px; }
 /* 긴 화면 이동 버튼: 오른쪽 아래 세로 넷, 이름은 왼쪽 말풍선(첨부 말줄임 말풍선과 같은 색, 글자는 조금 크게) */
 /* 맨 아래 줄 오른쪽 끝이 버튼에 가려 남지 않게 버튼 높이만큼 끝에 여백 */
-@media screen { .prelim.result:has(.jump) { padding-bottom: 180px; } }
+@media screen { .prelim.result:has(.jump) { padding-bottom: 260px; } }
 .prelim .jump { position: fixed; right: 16px; bottom: 24px; z-index: 30; display: flex; flex-direction: column; border: 1px solid var(--line-strong); background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .prelim .jump button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: #fff; color: var(--ink); }
 .prelim .jump button:last-child { border-bottom: 0; }
@@ -611,11 +611,10 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .tag.ai-diff { background: var(--surface); color: var(--muted); }
 
 /* 결과 화면 다듬기 공통 정리. 제척 기준 정보 화면과 같이 쓰는 규칙이라 결과 화면에만 적용함 */
-/* 넓은 표는 표 안에서만 가로 스크롤, 꼬리 안내 줄은 표를 옆으로 넘겨도 상자 폭 안에서 줄바꿈 */
+/* 넓은 표는 표 안에서만 가로 스크롤 */
 .prelim.result, .prelim.result > div { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1440px) { .prelim.result .panel .two { grid-template-columns: minmax(0, 1fr) !important; } }
 .prelim.result .tblwrap { container-type: inline-size; }
-.prelim.result tfoot .tf-in { position: sticky; left: 16px; display: block; max-width: calc(100cqw - 32px); white-space: normal; }
 /* 글자 크기 6단계(13.5·14.5·15.5·17.5·22·30). :where 로 원래 규칙과 같은 우선순위에서 값만 바꿈 */
 .prelim:where(.result) h2, .prelim:where(.result) .bcard .b-side h3 { font-size: 22px; }
 .prelim:where(.result) .matrix .go, .prelim:where(.result) .quote, .prelim:where(.result) .vw-head h2 { font-size: 17.5px; }
