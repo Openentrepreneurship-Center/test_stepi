@@ -21,7 +21,9 @@ export const pageLabel = (a: PrelimAttachItem) =>
   a.is_image ? "표지" : a.hits.length ? a.hits.map((n) => `${n}p`).join(", ") : "파일명";
 const IMAGE_RE = /\.(jpe?g|png|bmp|tiff?|gif)$/i;
 /** 쪽 그림을 보여 줄 수 있는 형식(pdf, 이미지). docx·hwp 는 발췌 문장만 */
-export const canRender = (a: PrelimAttachItem) => /\.pdf$/i.test(a.file) || IMAGE_RE.test(a.file);
+export const canRender = (a: { file: string }) => /\.pdf$/i.test(a.file) || IMAGE_RE.test(a.file);
+/** 확인하지 못한 파일 가운데 보관된 것(원본 보기·다운로드용) */
+type UnreadFile = { id: string; no: string; name: string; cat: string; file: string; path: string; total: number };
 export const attachPageUrl = (ticket: string, id: string, n: number) =>
   downloadUrl(`/prelim/results/${encodeURIComponent(ticket)}/attach/${encodeURIComponent(id)}/page/${n}`);
 export const langLabel = (a: PrelimAttachItem) => `${a.lang}(${a.match})`;
@@ -97,6 +99,7 @@ export function Viewer({
   onClose,
   bar,
   onStep,
+  unread,
 }: {
   ticket: string;
   item: PrelimAttachItem;
@@ -107,6 +110,8 @@ export function Viewer({
   bar?: ReactNode;
   /** 좌우 방향키로 이전·다음 파일 */
   onStep?: (d: -1 | 1) => void;
+  /** 확인하지 못한 파일의 사유. 주면 매칭 대신 사유를 보이고 모든 쪽을 보여 줌 */
+  unread?: string;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -125,7 +130,8 @@ export function Viewer({
   let pages: number[];
   if (mode === "hit") pages = item.hits;
   else {
-    const upto = Math.min(item.total, 8);
+    // 확인하지 못한 파일은 시스템이 못 본 쪽을 담당자가 봐야 하므로 가산점 보기 창과 같은 30쪽까지
+    const upto = Math.min(item.total, unread === undefined ? 8 : 30);
     pages = Array.from({ length: upto }, (_, i) => i + 1);
     item.hits.forEach((h) => {
       if (!pages.includes(h)) pages.push(h);
@@ -141,18 +147,21 @@ export function Viewer({
           <div>
             <h2 id="vw-title">{item.file}</h2>
             <div className="hint">
-              수험번호 <span className="mono">{shownNo(item.no)}</span> · {item.name} · {item.cat} · 매칭 {pageLabel(item)} ({item.lang})
+              수험번호 <span className="mono">{shownNo(item.no)}</span> · {item.name} · {item.cat} ·{" "}
+              {unread ?? `매칭 ${pageLabel(item)} (${item.lang})`}
             </div>
           </div>
           <div className="vw-tools">
-            <div className="seg2">
-              <button type="button" aria-pressed={mode === "hit"} onClick={() => onMode("hit")}>
-                해당 페이지 보기
-              </button>
-              <button type="button" aria-pressed={mode === "all"} onClick={() => onMode("all")}>
-                전체 보기
-              </button>
-            </div>
+            {unread === undefined && (
+              <div className="seg2">
+                <button type="button" aria-pressed={mode === "hit"} onClick={() => onMode("hit")}>
+                  해당 페이지 보기
+                </button>
+                <button type="button" aria-pressed={mode === "all"} onClick={() => onMode("all")}>
+                  전체 보기
+                </button>
+              </div>
+            )}
             <a className="btn quiet sm" href={attachFileUrl(ticket, item.id)} style={{ textDecoration: "none" }}>
               다운로드
             </a>
@@ -329,6 +338,8 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
   const up = useAttachUpload(ticket);
   // 열지 못했거나 일부만 확인한 파일. '경로 (이유)' 글
   const unread = (status === "done" && (data.view as { attach_unreadable?: string[] }).attach_unreadable) || [];
+  const unreadFiles = (data.view as { attach_unread_files?: UnreadFile[] }).attach_unread_files || [];
+  const [peek, setPeek] = useState<{ f: UnreadFile; why: string } | null>(null);
 
   // 사유는 입력 즉시 화면에 반영하고, 입력이 멈추거나 칸을 벗어나면 저장함
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -533,16 +544,34 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                 <tr>
                   <th>파일</th>
                   <th style={{ width: 420 }}>사유</th>
+                  <th style={{ width: 200 }}>원본 확인</th>
                 </tr>
               </thead>
               <tbody>
                 {unread.map((u, n) => {
                   const i = u.endsWith(")") ? u.lastIndexOf(" (") : -1;
                   const why = i < 0 ? "" : u.slice(i + 2, -1);
+                  const shown = hasHangul(why) ? why : "열지 못함";
+                  const path = i < 0 ? u : u.slice(0, i);
+                  const f = unreadFiles.find((x) => x.path === path || x.path === u);
                   return (
                     <tr key={n}>
-                      <td style={{ wordBreak: "break-all" }}>{i < 0 ? u : u.slice(0, i)}</td>
-                      <td>{hasHangul(why) ? why : "열지 못함"}</td>
+                      <td style={{ wordBreak: "break-all" }}>{path}</td>
+                      <td>{shown}</td>
+                      <td>
+                        {f && (
+                          <div className="jbtns">
+                            {f.total > 0 && canRender(f) && (
+                              <button className="jbtn" type="button" onClick={() => setPeek({ f, why: shown })}>
+                                전체 보기
+                              </button>
+                            )}
+                            <a className="jbtn" href={attachFileUrl(ticket, f.id)} style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", color: "inherit" }}>
+                              다운로드
+                            </a>
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -698,6 +727,16 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
               </span>
             </>
           }
+        />
+      )}
+      {peek && (
+        <Viewer
+          ticket={ticket}
+          item={{ ...peek.f, lang: "", match: "", hits: [], snip: "" }}
+          mode="all"
+          onMode={() => {}}
+          onClose={() => setPeek(null)}
+          unread={peek.why}
         />
       )}
     </>
