@@ -87,7 +87,7 @@ export default async function JobDetailPage({
         title="분석 보고"
         description={(status.request_id || "").replace(/^excel:/, "") || undefined}
         aside={
-          <div className="w-[min(280px,80vw)] panel-soft flex flex-col gap-3.5">
+          <div className="panel-soft !py-3.5 !px-5 max-w-full flex flex-wrap items-center gap-x-7 gap-y-3">
             <Stat label="상태" valueNode={<JobStatusBadge status={status.status} />} />
             <Stat
               label="진행"
@@ -109,13 +109,12 @@ export default async function JobDetailPage({
                     day: "2-digit",
                     hour: "2-digit",
                     minute: "2-digit",
+                    timeZone: "Asia/Seoul",
                   })}
                 </span>
               }
             />
-            <div className="pt-1 border-t border-[var(--line)]">
-              <JobControlButtons jobId={id} status={status.status} />
-            </div>
+            <JobControlButtons jobId={id} status={status.status} />
           </div>
         }
       />
@@ -316,9 +315,9 @@ function Stat({
   sub?: string;
 }) {
   return (
-    <div className="border-b border-[var(--line)] pb-3 flex items-baseline justify-between gap-3">
+    <div className="flex items-baseline gap-3">
       <div className="text-[13px] text-[var(--ink-muted)]">{label}</div>
-      <div className="text-right">
+      <div>
         {valueNode}
         {sub && <div className="text-[12px] text-[var(--bad)] mt-1">{sub}</div>}
       </div>
