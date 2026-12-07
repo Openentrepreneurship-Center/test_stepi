@@ -263,7 +263,7 @@ export default async function ApplicantPrintPage({
             split
           >
             <div className="print-figure">
-              <TimelineBar education={sourceApplicant?.education} career={sourceApplicant?.career} printMode />
+              <TimelineBar education={sourceApplicant?.education} career={sourceApplicant?.career} />
             </div>
             <div className="print-timeline">
               <TimelineSection
