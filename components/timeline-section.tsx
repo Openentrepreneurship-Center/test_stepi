@@ -1,5 +1,3 @@
-import { GraduationCap, Briefcase } from "lucide-react";
-
 type EducationItem = {
   kind: string;
   school?: string;
@@ -35,6 +33,12 @@ function yearOf(s?: string): string {
 }
 
 function rangeLabel(start?: string, end?: string): string {
+  // 경력은 백엔드가 기간 한 칸("2017.03 ~ 2019.02")을 start_date 에 통째로 넣어 보냄(timeline-bar.tsx 와 같음)
+  if (!end && start?.includes("~")) {
+    const [a, b] = start.split("~").map((x) => x.trim());
+    start = a;
+    end = b || "현재";
+  }
   const s = yearOf(start);
   const e = end && !/재직|현재/.test(end) ? yearOf(end) : end || "";
   if (!s && !e) return "";
@@ -83,13 +87,14 @@ export default function TimelineSection({
       {/* 좌측 세로선 */}
       <div className="absolute left-2 top-1 bottom-1 w-px bg-[var(--line)]" />
       {shown.map((entry, i) => {
-        const Icon = entry.type === "edu" ? GraduationCap : Briefcase;
         const isLast = i === shown.length - 1;
         return (
           <div key={i} className={`print-row relative ${isLast ? "" : "pb-5"}`}>
-            <div className="absolute -left-[22px] top-[3px] w-4 h-4 rounded-full bg-[var(--bg)] border-2 border-[var(--ink-muted)] flex items-center justify-center">
-              <Icon size={9} strokeWidth={2} className="text-[var(--ink-muted)]" />
-            </div>
+            {/* 위 막대와 같은 색 점: 경력 노랑, 학력 남색 */}
+            <div
+              className="absolute -left-[24.5px] top-[7px] h-2.5 w-2.5 rounded-full ring-[3px] ring-[var(--bg)]"
+              style={{ background: entry.type === "edu" ? "#373282" : "#F5C000" }}
+            />
             {entry.type === "edu" ? <EduRow item={entry.data} /> : <CarRow item={entry.data} />}
           </div>
         );
@@ -134,7 +139,8 @@ function CarRow({ item }: { item: CareerItem }) {
     <div>
       <div className="flex items-baseline gap-2 flex-wrap">
         <span className="text-[16px] text-[var(--ink)] font-medium">{main}</span>
-        {item.period && (
+        {/* 재직기간 칸이 비면 백엔드가 재직일자를 그대로 넣어 오른쪽 기간과 겹침 */}
+        {item.period && item.period !== item.start_date && (
           <span className="text-[13px] text-[var(--ink-soft)]">({item.period})</span>
         )}
         {range && (

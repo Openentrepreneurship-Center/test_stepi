@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 /**
  * 연혁 바의 세그먼트 레이어 + 커서를 따라다니는 tooltip.
@@ -18,6 +18,8 @@ import { useState } from "react";
  */
 export type BarSeg = {
   label: string;
+  /** 막대에 label 이 안 들어가면 대신 쓰는 짧은 이름 */
+  short: string;
   detail: string;
   /** 표시용 기간 문자열 (예: "2017.03 – 2021.02"), 서버에서 포맷 완료 */
   period: string;
@@ -25,14 +27,16 @@ export type BarSeg = {
   width: number; // %
   /** 세로 몇 번째 줄인가 (0 = 맨 위). 기간이 겹치는 항목만 아래로 내려감 */
   lane: number;
-  color: string;
-  /** 종료일 미기재 (재직중·휴학) */
+  /** 막대 배경(단색 또는 빗금)과 그 위 글자색 */
+  fill: string;
+  ink: string;
+  /** 종료일만 비어 있는 학력(휴학·중퇴 등): 끝을 흐리게 */
   open: boolean;
 };
 
 /** 레인 한 겹의 높이(px)와 그 안에 놓이는 막대 높이. 겹침이 잦으면 여기만 줄이면 됨 */
 const LANE_H = 28;
-const BAR_H = 20;
+const BAR_H = 22;
 
 type Hover = {
   key: string;
@@ -85,13 +89,12 @@ export default function TimelineTrack({
       data-timeline-root
       onMouseLeave={() => setHover(null)}
     >
+      {/* 한쪽이 비면 줄 자체를 빼야 "데이터가 있는데 안 나오나?" 로 읽히지 않음 */}
       {career.length > 0 && (
-        <Row segs={career} track="c" onMove={onMove} onFocus={onFocus} onBlur={onBlur} activeKey={hover?.key} />
+        <Row name="경력" segs={career} track="c" onMove={onMove} onFocus={onFocus} onBlur={onBlur} activeKey={hover?.key} />
       )}
-      {/* 학력도 경력과 같게 방어함. 없으면 22px 빈 줄만 남아
-          "데이터가 있는데 안 나오나?" 로 읽힘 */}
       {education.length > 0 && (
-        <Row segs={education} track="e" onMove={onMove} onFocus={onFocus} onBlur={onBlur} activeKey={hover?.key} />
+        <Row name="학력" segs={education} track="e" onMove={onMove} onFocus={onFocus} onBlur={onBlur} activeKey={hover?.key} />
       )}
 
       {/* tooltip: top/left 고정, transform 만 움직임 */}
@@ -129,6 +132,7 @@ export default function TimelineTrack({
 
 /** 트랙 한 겹: 세그먼트를 절대배치로 얹음 */
 function Row({
+  name,
   segs,
   track,
   onMove,
@@ -136,6 +140,7 @@ function Row({
   onBlur,
   activeKey,
 }: {
+  name: string;
   segs: BarSeg[];
   track: string;
   onMove: (
@@ -149,12 +154,36 @@ function Row({
   onBlur: () => void;
   activeKey?: string;
 }) {
-  // 트랙 높이는 실제로 쓰인 레인 수만큼 늘어남. 겹침이 없으면 예전과 똑같은 22px
+  // 트랙 높이는 실제로 쓰인 레인 수만큼 늘어남
   const laneCount = segs.reduce((n, s) => Math.max(n, s.lane + 1), 1);
   const pad = (LANE_H - BAR_H) / 2;
 
+  // 막대 안 이름: 전체(0) → 짧은 이름(1) → 빈칸(2) 순으로 들어갈 때까지 줄임. 폭이 바뀌면 처음부터 다시 잼
+  const area = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<number[]>([]);
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    const ctx = document.createElement("canvas").getContext("2d");
+    const measure = () => {
+      const bars = el.querySelectorAll<HTMLElement>("[data-bar-text]");
+      if (!ctx || !bars[0]) return;
+      ctx.font = `600 12px ${getComputedStyle(bars[0]).fontFamily}`;
+      // 좌우 여백 7px 씩을 뺀 안쪽 폭에 글자가 들어가는지
+      const fits = (t: string, i: number) => ctx.measureText(t).width <= bars[i].clientWidth - 14;
+      setFit(segs.map((sg, i) => (fits(sg.label, i) ? 0 : fits(sg.short, i) ? 1 : 2)));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    // 웹 글꼴이 늦게 오면 대체 글꼴 폭으로 잰 것이라 다시 잼
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [segs]);
+
   return (
-    <div className="relative" style={{ height: laneCount * LANE_H }}>
+    <div className="grid grid-cols-[40px_1fr] gap-x-2.5">
+      <div className="pt-[7px] text-[13px] font-semibold text-[var(--ink-muted)]">{name}</div>
+    <div ref={area} className="relative" style={{ height: laneCount * LANE_H + 2 }}>
       {segs.map((s, i) => {
         const key = `${track}-${i}`;
         const isActive = activeKey === key;
@@ -193,22 +222,22 @@ function Row({
             >
               {/* 막대 본체: 커서가 올라간 동안 떠오른 채 유지 */}
               <div
-                className={`h-full w-full rounded-[6px] transition-[transform,box-shadow] duration-150 ease-out
-                            ${
-                              isActive
-                                ? "-translate-y-[2px] scale-y-[1.18] shadow-[0_2px_8px_rgba(27,26,64,0.28)]"
-                                : ""
-                            }`}
+                data-bar-text
+                className={`h-full w-full overflow-hidden text-ellipsis whitespace-nowrap rounded-[5px] px-[7px] text-[12px] font-semibold leading-[22px]
+                            transition-[transform,box-shadow] duration-150 ease-out
+                            ${isActive ? "-translate-y-[2px] shadow-[0_2px_8px_rgba(27,26,64,0.28)]" : ""}`}
                 style={{
-                  background: s.open
-                    ? `linear-gradient(to right, ${s.color} 55%, ${s.color}22)`
-                    : s.color,
+                  background: s.open ? `linear-gradient(to right, ${s.fill} 55%, ${s.fill}33)` : s.fill,
+                  color: s.ink,
                 }}
-              />
+              >
+                {[s.label, s.short, ""][fit[i] ?? 2]}
+              </div>
             </div>
           </div>
         );
       })}
+    </div>
     </div>
   );
 }
