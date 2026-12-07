@@ -1,4 +1,3 @@
-import { GraduationCap, Briefcase } from "lucide-react";
 import { serverNow } from "@/lib/server-now";
 import TimelineTrack, { type BarSeg } from "@/components/timeline-track";
 
@@ -25,9 +24,15 @@ type CareerItem = {
 /** 바 하나를 그리는 데 필요한 최소 정보로 정규화한 형태 */
 type Segment = {
   label: string;
+  /** 막대에 전체 이름이 안 들어갈 때 쓸 짧은 이름(학위·직위) */
+  short: string;
+  org: string;
   detail: string;
   start: number; // epoch ms
   end: number | null; // null = 종료일 미기재 (재직중·휴학), 차트 오른쪽 끝까지
+  studying?: boolean; // 졸업구분이 재학
+  badEnd?: boolean; // 종료일이 적혀 있으나 읽지 못함(오타). 재직·재학으로 보지 않음
+  status?: string;
 };
 
 /**
@@ -67,11 +72,11 @@ function ymLabel(ms: number): string {
 /**
  * 눈금 연도 목록.
  * 전체 기간이 4년인 지원자와 25년인 지원자가 같이 있으므로 간격을 자동 조정함.
- * (10년 미만 1년 / 25년 미만 5년 / 그 이상 10년 단위)
+ * (8년 미만 1년 / 20년 미만 2년 / 그 이상 5년 단위)
  */
 function tickYears(startY: number, endY: number): number[] {
   const span = endY - startY;
-  const step = span < 10 ? 1 : span < 25 ? 5 : 10;
+  const step = span < 8 ? 1 : span < 20 ? 2 : 5;
   const first = Math.ceil(startY / step) * step;
   const out: number[] = [];
   for (let y = first; y <= endY; y += step) out.push(y);
@@ -86,11 +91,17 @@ function toSegments(
   for (const e of education || []) {
     const start = parseDate(e.start_date);
     if (start === null) continue; // 날짜 없으면 바에서 제외 (아래 목록에는 그대로 남음)
+    const status = typeof e.status === "string" ? e.status : undefined;
     edu.push({
       label: [e.school || e.kind, e.degree].filter(Boolean).join(" "),
+      short: e.degree || e.kind || e.school || "",
+      org: e.school || e.kind,
       detail: [e.major, e.status].filter(Boolean).join(" · "),
       start,
       end: parseDate(e.end_date),
+      badEnd: !!e.end_date && parseDate(e.end_date) === null,
+      studying: !!status?.includes("재학"),
+      status,
     });
   }
 
@@ -105,9 +116,12 @@ function toSegments(
     if (start === null) continue;
     car.push({
       label: [c.company, c.title].filter(Boolean).join(" "),
+      short: c.title || c.company,
+      org: c.company,
       detail: [c.department, c.employment_type].filter(Boolean).join(" · "),
       start,
       end: parseDate(rawEnd),
+      badEnd: !!rawEnd && parseDate(rawEnd) === null,
     });
   }
 
@@ -116,9 +130,28 @@ function toSegments(
   return { edu, car };
 }
 
-/** 트랙별 색: 같은 트랙 안에서 순서대로 진해짐 (겹쳐도 구분되도록) */
-const EDU_COLORS = ["#373282", "#4A46A8", "#6B67C4", "#8C89D6"];
-const CAR_COLORS = ["#ED911A", "#D97D00", "#B86A00", "#F5A733", "#FFC166"];
+/** 12/2 회의·12/3 시안 G2 Z: 경력 노랑, 학력 남색, 지금 다니는 것(재직·재학)은 같은 색 빗금 */
+const FILL = {
+  car: "#F5C000",
+  job: "repeating-linear-gradient(135deg, #F5C000 0 5px, #D9A800 5px 10px)",
+  edu: "#373282",
+  study: "repeating-linear-gradient(135deg, #373282 0 5px, #5A55A8 5px 10px)",
+} as const;
+const INK = { car: "#1B1A40", job: "#1B1A40", edu: "#FFFFFF", study: "#FFFFFF" } as const;
+type Kind = keyof typeof FILL;
+
+const monthOf = (ms: number) => {
+  const d = new Date(ms);
+  return d.getFullYear() * 12 + d.getMonth();
+};
+/** 겹친 기간은 한 번만 센 달 수(오늘까지) */
+function monthsCovered(segs: Segment[], now: number): number {
+  const seen = new Set<number>();
+  for (const s of segs) for (let k = monthOf(s.start); k <= monthOf(Math.min(s.end ?? now, now)); k += 1) seen.add(k);
+  return seen.size;
+}
+const lengthLabel = (n: number) =>
+  [Math.floor(n / 12) && `${Math.floor(n / 12)}년`, n % 12 && `${n % 12}개월`].filter(Boolean).join(" ") || "1개월 미만";
 
 /**
  * 얇은 막대의 최소 폭(%). 짧은 항목이 긴 축에서 실 조각이 되지 않게 함.
@@ -258,27 +291,30 @@ export default function TimelineBar({
   // 날짜를 하나도 못 읽었으면 바를 그리지 않음 (아래 목록만 남음)
   if (all.length === 0) return null;
 
-  // 축 시작 = 지원자별 가장 이른 날짜 / 축 끝 = 항상 현재 시각.
-  // 끝을 고정하면 지원자끼리 "언제까지 이력이 이어졌는지"를 같은 기준으로 비교할 수 있음
+  // 축 시작 = 지원자별 가장 이른 날짜 / 축 끝 = 현재 시각.
+  // 앞날의 졸업·계약 종료일은 축을 늘리지 않음. 늘리면 지원자마다 축 끝이 달라 비교가 안 됨
   const min = Math.min(...all.map((s) => s.start));
   const now = serverNow();
-  const knownEnds = all.map((s) => s.end).filter((v): v is number => v !== null);
-  const max = Math.max(now, ...all.map((s) => s.start), ...knownEnds);
+  const max = Math.max(now, ...all.map((s) => s.start));
   const span = Math.max(max - min, 365 * 24 * 60 * 60 * 1000);
 
   // 좌우 끝에 붙지 않도록 3% 여백
-  const pos = (ms: number) => ((ms - min) / span) * 94 + 3;
+  const pos = (ms: number) => ((Math.min(ms, max) - min) / span) * 94 + 3;
 
   const years = tickYears(
     new Date(min).getFullYear(),
     new Date(min + span).getFullYear(),
   );
 
+  // 지금 다니는 것: 종료일이 없거나 앞날. 학력은 종료일만 빈 휴학·중퇴가 있어 졸업구분이나 앞날 졸업일로만 봄
+  const working = (s: Segment) => !s.badEnd && s.start <= now && (s.end === null || s.end > now);
+  const studying = (s: Segment) => !!s.studying || (s.end !== null && s.end > now);
+
   /**
    * 클라이언트로 넘길 형태로 변환: 여기서 위치·폭·기간 문자열을 전부 확정함.
    * 클라이언트는 날짜를 모르고, 넘겨받은 %와 문자열만 그림
    */
-  const toBarSegs = (segs: Segment[], colors: string[], track: string): BarSeg[] => {
+  const toBarSegs = (segs: Segment[], kindOf: (s: Segment) => Kind, track: string): BarSeg[] => {
     // 겹침 판정은 실제 날짜로만 함. 화면 좌표는 그 뒤에 계산함
     const lanes = assignLanes(segs, max);
     warnIfLanesWrong(track, segs, lanes, max);
@@ -293,9 +329,11 @@ export default function TimelineBar({
     return segs.map((s, i) => {
       // 종료일이 시작일보다 빠른 입력 오류. Math.max 로 눌러버리면 작은 막대가 되어
       // 마우스를 올리기 전까지 이상한 줄 모름. 그래서 tooltip 기간 옆에 표시함
-      const reversed = s.end !== null && s.end < s.start;
+      const reversed = (s.end !== null && s.end < s.start) || !!s.badEnd;
+      const kind = kindOf(s);
       return {
         label: s.label,
+        short: s.short,
         detail: s.detail,
         period:
           `${ymLabel(s.start)} ~ ${s.end === null ? "현재" : ymLabel(s.end)}` +
@@ -303,11 +341,43 @@ export default function TimelineBar({
         left: boxes[i].left,
         width: widths[i],
         lane: lanes[i],
-        color: colors[i % colors.length],
-        open: s.end === null,
+        fill: FILL[kind],
+        ink: INK[kind],
+        // 종료일만 빈 휴학·중퇴 학력은 지금 다니는 것이 아니라 끝을 흐리게만 함
+        open: kind === "edu" && s.end === null,
       };
     });
   };
+
+  const carBars = toBarSegs(car, (s) => (working(s) ? "job" : "car"), "경력");
+  const eduBars = toBarSegs(edu, (s) => (studying(s) ? "study" : "edu"), "학력");
+
+  // 숫자 칸
+  const carMonths = monthsCovered(car.filter((s) => !s.badEnd), now);
+  // 종료일만 빈 수료·휴학은 언제 끝났는지 몰라 학업 기간에 넣지 않음
+  const eduKnown = edu.filter((s) => s.end !== null || studying(s));
+  const eduMonths = monthsCovered(eduKnown, now);
+  const lastEdu = edu[edu.length - 1];
+  const current = car.filter(working).sort((a, b) => b.start - a.start)[0];
+  const lastEnd = car.reduce<number | null>((m, s) => (s.end !== null && (m === null || s.end > m) ? s.end : m), null);
+  const kpis: [string, string, string][] = [
+    ["총 경력", carMonths ? lengthLabel(carMonths) : "없음", car.length ? `${new Set(car.map((s) => s.org)).size}곳` : "기재된 경력 없음"],
+    ["학업 기간", eduMonths ? lengthLabel(eduMonths) : "없음", eduKnown.length ? `${eduKnown.length}개 과정` : ""],
+    [
+      "최종 학력",
+      lastEdu ? [lastEdu.short, lastEdu.status ?? (studying(lastEdu) ? "재학" : "")].filter(Boolean).join(" ") : "없음",
+      lastEdu?.org ?? "",
+    ],
+    [
+      "현재 소속",
+      current ? current.org : "없음",
+      current
+        ? [current.short !== current.org && current.short, `${ymLabel(current.start)}부터`].filter(Boolean).join(" · ")
+        : lastEnd !== null
+          ? `마지막 경력 ${ymLabel(lastEnd)} 종료`
+          : "기재된 경력 없음",
+    ],
+  ];
 
   return (
     <div className="mb-6">
@@ -324,78 +394,66 @@ export default function TimelineBar({
         }
       `}</style>
 
-      {/* 연도 눈금 */}
-      <div className="relative h-[18px] mb-2.5">
-        {years.map((y) => {
-          const left = pos(new Date(y, 0, 1).getTime());
-          if (left < 0 || left > 100) return null;
-          return (
-            <span
-              key={y}
-              className="absolute top-0 -translate-x-1/2 text-[13px] tabular-nums text-[var(--ink-muted)]"
-              style={{ left: `${left}%` }}
-            >
-              {y}
-            </span>
-          );
-        })}
+      <div className="grid grid-cols-4 rounded-lg border border-[var(--line)] mb-5">
+        {kpis.map(([k, v, sub], i) => (
+          <div key={k} className={`min-w-0 px-4 py-3 ${i ? "border-l border-[var(--line)]" : ""}`}>
+            <div className="text-[13px] text-[var(--ink-muted)]">{k}</div>
+            <div className="mt-0.5 truncate text-[20px] font-bold tabular-nums text-[var(--p-900)]" title={v}>{v}</div>
+            <div className="mt-0.5 truncate text-[12.5px] text-[var(--ink-muted)]" title={sub}>{sub || "\u00a0"}</div>
+          </div>
+        ))}
       </div>
 
-      {/* 바 본체: 시각적으로 한 줄, 위=경력 아래=학력.
-          배경·격자선은 별도 레이어에서 clip 하고, 세그먼트 레이어는 clip 하지 않음
-          (hover tooltip 이 바 밖으로 나올 수 있어야 함) */}
-      <div className="relative">
-        {/* 배경 + 연도 세로 격자 (여기만 overflow-hidden) */}
-        <div className="absolute inset-0 rounded-md bg-[var(--line)]/40 overflow-hidden">
+      {/* 연도 눈금: 왼쪽은 줄 이름 칸(40px + 간격 10px) */}
+      <div className="grid grid-cols-[40px_1fr] gap-x-2.5 mb-1.5">
+        <div />
+        <div className="relative h-[18px]">
           {years.map((y) => {
             const left = pos(new Date(y, 0, 1).getTime());
             if (left < 0 || left > 100) return null;
             return (
-              <div
+              <span
                 key={y}
-                className="absolute top-0 bottom-0 w-px bg-[var(--line)]"
+                className="absolute top-0 -translate-x-1/2 text-[12.5px] tabular-nums text-[var(--ink-muted)]"
                 style={{ left: `${left}%` }}
-              />
+              >
+                {y}
+              </span>
             );
           })}
         </div>
+      </div>
 
-        {/* 세그먼트 레이어 + 커서 추적 tooltip (클라이언트) */}
-        <TimelineTrack
-          career={toBarSegs(car, CAR_COLORS, "경력")}
-          education={toBarSegs(edu, EDU_COLORS, "학력")}
-        />
+      {/* 연도 세로 격자는 막대 칸에만. 세그먼트 레이어는 clip 하지 않음(tooltip 이 밖으로 나와야 함) */}
+      <div className="relative">
+        <div className="absolute top-0 bottom-0 left-[50px] right-0 overflow-hidden pointer-events-none">
+          {years.map((y) => {
+            const left = pos(new Date(y, 0, 1).getTime());
+            if (left < 0 || left > 100) return null;
+            return <div key={y} className="absolute top-0 bottom-0 w-px bg-[var(--line)]" style={{ left: `${left}%` }} />;
+          })}
+        </div>
+        <TimelineTrack career={carBars} education={eduBars} />
       </div>
 
       {/* 범례 */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3.5">
-        {car.length > 0 && (
-          <Legend icon={<Briefcase size={13} />} label="경력" color={CAR_COLORS[0]} />
-        )}
-        {edu.length > 0 && (
-          <Legend icon={<GraduationCap size={13} />} label="학력" color={EDU_COLORS[0]} />
-        )}
-        {all.some((s) => s.end === null) && (
-          <span className="text-[13.5px] text-[var(--ink-soft)]">흐리게 표시된 끝부분은 재직 또는 재학 중임을 의미합니다.</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3">
+        {car.some((s) => !working(s)) && <Legend label="경력" fill={FILL.car} />}
+        {car.some(working) && <Legend label="재직" fill={FILL.job} />}
+        {edu.some((s) => !studying(s)) && <Legend label="학력" fill={FILL.edu} />}
+        {edu.some(studying) && <Legend label="재학" fill={FILL.study} />}
+        {edu.some((s) => s.end === null && !studying(s)) && (
+          <span className="text-[13px] text-[var(--ink-soft)]">흐리게 표시된 끝부분은 종료일이 기재되지 않은 학력입니다.</span>
         )}
       </div>
     </div>
   );
 }
 
-function Legend({
-  icon,
-  label,
-  color,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  color: string;
-}) {
+function Legend({ label, fill }: { label: string; fill: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[var(--ink-muted)]">
-      <span className="h-2.5 w-2.5 rounded-[2px]" style={{ background: color }} />
-      {icon}
+    <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+      <span className="h-2.5 w-3.5 rounded-[2px]" style={{ background: fill }} />
       {label}
     </span>
   );
