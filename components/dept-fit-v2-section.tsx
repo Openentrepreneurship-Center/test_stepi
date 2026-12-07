@@ -101,9 +101,9 @@ export default function DeptFitV2Section({
           <button
             onClick={onRecompute}
             disabled={enqueuing}
-            className="text-[12px] text-[var(--ink-muted)] hover:text-[var(--ink)] inline-flex items-center gap-1"
+            className="h-8 px-2.5 text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)] transition disabled:opacity-50"
           >
-            {enqueuing ? <Loader2 size={11} className="animate-spin" /> : <RefreshCw size={11} />}
+            {enqueuing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} strokeWidth={1.8} />}
             수동 재계산
           </button>
         </div>
@@ -122,10 +122,10 @@ export default function DeptFitV2Section({
           onClick={onRecompute}
           disabled={enqueuing}
           data-print-hide
-          className="text-[12px] text-[var(--ink-muted)] hover:text-[var(--ink)] inline-flex items-center gap-1"
+          className="h-8 px-2.5 text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)] transition disabled:opacity-50"
           title="강제 재계산"
         >
-          {enqueuing ? <Loader2 size={11} className="animate-spin" /> : <RefreshCw size={11} />}
+          {enqueuing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} strokeWidth={1.8} />}
           재계산
         </button>
       }

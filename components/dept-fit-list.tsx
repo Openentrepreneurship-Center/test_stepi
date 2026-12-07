@@ -16,13 +16,13 @@ export default function DeptFitList({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between gap-4 mb-4">
         <p className="text-[15px] text-[var(--ink-muted)]">
           자기소개서와 논문 분석을 종합한 7개 연구부서별 적합도입니다.{" "}
           {computedAt && (
             <>
               <span className="mx-1">·</span>
-              {new Date(computedAt).toLocaleString("ko-KR")}
+              {new Date(computedAt).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" })}
             </>
           )}
         </p>
