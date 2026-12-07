@@ -50,7 +50,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .upload-cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
 .prelim .stack { display: grid; gap: 16px; }
 .prelim .sec-head { display: flex; justify-content: space-between; align-items: baseline; }
-.prelim .sec-head .tpl-all { display: inline-flex; padding: 8px; border: 1px solid var(--line-strong); color: var(--navy); }
+.prelim .sec-head .tpl-all { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line-strong); color: var(--navy); font-size: 14px; font-weight: 600; }
 .prelim .sec-head .tpl-all:hover { background: var(--surface); }
 .prelim .file-row { border: 1px solid var(--line); padding: 20px 24px; display: grid; gap: 12px; }
 .prelim .file-row .name { display: flex; align-items: center; gap: 8px; font-size: 17.5px; font-weight: 600; }
