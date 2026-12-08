@@ -47,10 +47,11 @@ export default function SessionTimer() {
   }, [pathname]);
 
   useEffect(() => {
-    // 이 컴퓨터 시계 − 서버 시계. 화면을 연 요청이 방금 쓴 쿠키로 한 번만 잼(숨은 탭은 타이머가 늦게 돌아 늦게 본 시간을 차이로 잴 수 있음)
-    let skew: number | null = null;
+    // 이 컴퓨터 시계 − 서버 시계. 쿠키를 늦게 볼수록 크게 재이므로(숨은 탭, 화면이 늦게 뜬 때) 새 쿠키마다 재어 가장 작은 값을 씀
+    let skew = Infinity;
+    let seenAt = 0;
     let last: { exp: number; max: boolean } | null = null;
-    const left = (exp: number) => Math.ceil(exp + skew! - Date.now() / 1000);
+    const left = (exp: number) => Math.ceil(exp + skew - Date.now() / 1000);
     const tick = () => {
       // 인쇄 화면은 PDF 변환기도 여는데, 거기서 로그아웃하면 남은 지원자 PDF 가 모두 실패함
       if (window.location.pathname.endsWith("/print")) return;
@@ -62,7 +63,10 @@ export default function SessionTimer() {
         return;
       }
       const [exp, abs, at] = raw.split(".").map(Number);
-      skew ??= Date.now() / 1000 - at;
+      if (at !== seenAt) {
+        seenAt = at;
+        skew = Math.min(skew, Date.now() / 1000 - at);
+      }
       last = { exp, max: exp >= abs };
       setRest(left(exp));
       if (left(exp) <= 0) void toLogin(last.max ? "max" : "idle");
