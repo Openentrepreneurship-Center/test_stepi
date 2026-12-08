@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE, readSession, verifySession, writeSession } from "./lib/auth";
+import { SESSION_COOKIE, SESSION_TIME_COOKIE, readSession, secureCookie, verifySession, writeSession } from "./lib/auth";
 
 const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout"];
 
@@ -35,8 +35,10 @@ export async function proxy(req: NextRequest) {
   const dest = req.headers.get("sec-fetch-dest");
   const page = dest === "document" || (dest === null && req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html"));
   // 무활동 마감이 없는 세션(일괄 PDF 변환기)은 무활동 마감이 있는 것으로 바꿔 쓰지 않음
-  if (s.exp < s.abs && (action || page || req.headers.get("x-user-activity") === "1")) {
-    await writeSession(res, secret, s.abs, s.account);
+  if (action || page || req.headers.get("x-user-activity") === "1") {
+    if (s.exp < s.abs) await writeSession(res, secret, s.abs, s.account);
+    // 최대 마감에 닿은 세션도 화면이 남은 시간을 바로 세도록 쓴 시각만 새로 씀
+    else res.cookies.set(SESSION_TIME_COOKIE, `${s.exp}.${s.abs}.${Math.floor(Date.now() / 1000)}`, { sameSite: "lax", secure: secureCookie(), path: "/" });
   }
   return res;
 }
