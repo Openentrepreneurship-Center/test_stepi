@@ -17,7 +17,6 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .lead { margin: 12px 0 0; font-size: 17.5px; line-height: 1.5; color: var(--muted); }
 .prelim .hint { font-size: 13.5px; color: var(--muted); }
 .prelim .hint b { font-weight: 600; color: var(--ink); }
-.prelim .hint.upfmt { font-size: 15px; line-height: 1.6; }
 .prelim .hint.sheets { line-height: 1.55; font-weight: 600; color: var(--ink); }
 .prelim .hint.sheets .one { padding-left: 9px; font-weight: 400; color: var(--navy); }
 .prelim .hint.sheets .one.note { color: var(--muted); }
@@ -617,7 +616,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 /* 글자 크기 6단계(13.5·14.5·15.5·17.5·22·30). :where 로 원래 규칙과 같은 우선순위에서 값만 바꿈 */
 .prelim:where(.result) h2, .prelim:where(.result) .bcard .b-side h3 { font-size: 22px; }
 .prelim:where(.result) .matrix .go, .prelim:where(.result) .quote, .prelim:where(.result) .vw-head h2 { font-size: 17.5px; }
-.prelim:where(.result) .hint.upfmt, .prelim:where(.result) .tabs button, .prelim:where(.result) .vhead b, .prelim:where(.result) .pg .line { font-size: 15.5px; }
+.prelim:where(.result) .tabs button, .prelim:where(.result) .vhead b, .prelim:where(.result) .pg .line { font-size: 15.5px; }
 .prelim:where(.result) .jsave, .prelim:where(.result) .jb, .prelim:where(.result) .dtable .sub { font-size: 13.5px; }
 /* 버튼 높이: 표·패널 안 32, 쪽 머리 44. 엑셀 버튼은 아이콘 옆 글자. 한 줄에 놓인 버튼은 같은 높이 */
 .prelim.result :is(.jbtn, .outbtn, .dec .btn, .seg2 button, .stageseg button, .essay-types button) { min-height: 32px; height: 32px; padding: 0 10px; font-size: 13.5px; border-radius: 0; }
