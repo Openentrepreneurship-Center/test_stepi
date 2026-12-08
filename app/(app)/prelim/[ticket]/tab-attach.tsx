@@ -573,7 +573,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <CriteriaLink tab="attach" />
+      <CriteriaLink tab="attach" ticket={ctx.ticket} />
 
       {unread.length > 0 && (
         <Fold title="확인하지 못한 파일" hint={`${unread.length}건`} open>
