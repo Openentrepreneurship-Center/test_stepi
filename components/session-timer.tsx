@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Clock } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { SESSION_TIME_COOKIE } from "@/lib/auth";
 import { touchSession } from "@/lib/api";
@@ -35,6 +36,7 @@ const toLogin = async (reason?: "idle" | "max") => {
 export default function SessionTimer() {
   const pathname = usePathname();
   const first = useRef(true);
+  const [rest, setRest] = useState<number | null>(null);
 
   useEffect(() => {
     if (first.current) {
@@ -62,6 +64,7 @@ export default function SessionTimer() {
       const [exp, abs, at] = raw.split(".").map(Number);
       skew ??= Date.now() / 1000 - at;
       last = { exp, max: exp >= abs };
+      setRest(left(exp));
       if (left(exp) <= 0) void toLogin(last.max ? "max" : "idle");
     };
     tick();
@@ -69,5 +72,13 @@ export default function SessionTimer() {
     return () => clearInterval(id);
   }, []);
 
-  return null;
+  if (rest === null || pathname.endsWith("/print")) return null;
+  const s = Math.max(0, rest);
+  const hms = [s / 3600, (s % 3600) / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, "0")).join(":");
+  return (
+    <div className="absolute top-2 right-4 inline-flex items-center gap-1.5 text-[12.5px] text-[var(--ink-muted)] print:hidden">
+      <Clock size={13} />
+      로그인 유지 <span className="font-semibold tabular-nums text-[var(--ink)]">{hms}</span>
+    </div>
+  );
 }
