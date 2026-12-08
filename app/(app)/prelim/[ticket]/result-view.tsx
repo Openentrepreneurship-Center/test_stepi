@@ -29,6 +29,7 @@ import ExternalTab from "./tab-external";
 import FinalTab from "./tab-final";
 import NotUploaded, { notUploadedKind } from "./not-uploaded";
 import PersonView from "./person-view";
+import { CriteriaLink } from "../guide/criteria";
 
 export type TabKey = "summary" | "essay" | "attach" | "pref" | "inx" | "exx" | "final" | "person";
 
@@ -70,30 +71,6 @@ const FILE_LABELS: [string, string][] = [
   ["raw_xlsm", "지원정보"],
   ["reference", "제척 기준 정보"],
 ];
-
-/** 경고문을 문장 단위로 나눔. 괄호 안이나 파일 이름 안의 마침표는 문장 끝으로 보지 않음 */
-function splitSentences(text: string): string[] {
-  const out: string[] = [];
-  let buf = "";
-  let depth = 0;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    buf += ch;
-    if (ch === "(") depth++;
-    else if (ch === ")") depth = Math.max(0, depth - 1);
-    else if (ch === "." && depth === 0 && !/\S/.test(text[i + 1] ?? "")) {
-      out.push(buf.trim());
-      buf = "";
-    }
-  }
-  if (buf.trim()) out.push(buf.trim());
-  return out.length ? out : [text];
-}
-
-/** 경고문의 굵게 표시를 반영함 */
-function withBold(text: string) {
-  return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
-}
 
 export interface Ctx {
   ticket: string;
@@ -427,7 +404,6 @@ export default function ResultView({ ticket }: { ticket: string }) {
   const files = FILE_LABELS.filter(([k]) =>
     k === "attach" ? data.attach_status !== "none" : !!data.files_used?.[k],
   ).map(([, label]) => label);
-  const warnings = [...(data.counts.skipped ?? []), ...derived.warnings];
   const ctx: Ctx = {
     ticket,
     data,
@@ -537,23 +513,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
             {notice}
           </div>
         )}
-        {warnings.length > 0 && tab === "summary" && (
-          <div className="rulebox warn-list">
-            {warnings.map((w, i) => {
-              const [first, ...rest] = splitSentences(w);
-              return (
-                <div key={i} className="warn">
-                  <div>{withBold(first)}</div>
-                  {rest.map((t, j) => (
-                    <div key={j} className="cont">
-                      {withBold(t)}
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {tab === "summary" && <CriteriaLink ticket={ticket} />}
 
         <div ref={paneRef} style={{ display: "grid", gap: 24 }}>
           {(tab === "summary" || (tab === "final" && !derived.final)) && <SummaryTab ctx={ctx} />}

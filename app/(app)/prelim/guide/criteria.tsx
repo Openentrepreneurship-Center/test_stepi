@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ShieldAlert } from "lucide-react";
 import PageHeader from "@/components/page-header";
+import { isNotFound, prelim } from "@/lib/api";
 import "../prelim.css";
 
 // 12/2 회의 1-4: 자기소개서 위배를 뺀 탭의 점검 기준 설명은 검토 현황 맨 위 예시 항목 한 곳에 모음
@@ -62,31 +63,97 @@ const CRITERIA: [CriteriaTab, string, [string, ReactNode][]][] = [
   ],
 ];
 
-/** 결과 탭 오른쪽 위 작은 링크. 누르면 예시 항목의 같은 탭 */
-export function CriteriaLink({ tab }: { tab: CriteriaTab }) {
+/** 결과 탭 오른쪽 위 작은 링크. 누르면 예시 항목의 같은 탭. 요약 탭은 검토 번호를 넘겨 그 검토의 알림을 같이 봄 */
+export function CriteriaLink({ tab, ticket }: { tab?: CriteriaTab; ticket?: string }) {
+  const q = new URLSearchParams();
+  if (tab) q.set("tab", tab);
+  if (ticket) q.set("ticket", ticket);
   return (
     <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: -12 }}>
-      <Link className="tpl-link" style={{ marginTop: 0 }} href={`/prelim/guide?tab=${tab}`}>
+      <Link className="tpl-link" style={{ marginTop: 0 }} href={`/prelim/guide?${q}`}>
         점검 기준 보기
       </Link>
     </div>
   );
 }
 
-export default function CriteriaView({ initial }: { initial: CriteriaTab }) {
+/** 경고문을 문장 단위로 나눔. 괄호 안이나 파일 이름 안의 마침표는 문장 끝으로 보지 않음 */
+function splitSentences(text: string): string[] {
+  const out: string[] = [];
+  let buf = "";
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    buf += ch;
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if (ch === "." && depth === 0 && !/\S/.test(text[i + 1] ?? "")) {
+      out.push(buf.trim());
+      buf = "";
+    }
+  }
+  if (buf.trim()) out.push(buf.trim());
+  return out.length ? out : [text];
+}
+
+/** 경고문의 굵게 표시를 반영함 */
+function withBold(text: string) {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+}
+
+export default function CriteriaView({ initial, ticket }: { initial: CriteriaTab; ticket?: string }) {
   const [tab, setTab] = useState(initial);
   const [, , rows] = CRITERIA.find(([k]) => k === tab)!;
+  // 요약 탭에서 왔으면 그 검토의 알림(쓴 제척 기준 정보·검사하지 못한 것)을 맨 위에 보임. 못 불러오면 그 사실을 알림
+  const [review, setReview] = useState<{ label: string | null; warnings: string[] } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!ticket) return;
+    prelim
+      .result(ticket)
+      .then((r) => setReview({ label: r.label, warnings: [...(r.counts.skipped ?? []), ...(r.derived?.warnings ?? [])] }))
+      .catch((e) => setFailed(isNotFound(e) ? "검토를 찾을 수 없습니다." : "검토 결과를 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오."));
+  }, [ticket]);
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
       <PageHeader
-        back={{ href: "/prelim", label: "검토 현황" }}
+        back={ticket ? { href: `/prelim/${encodeURIComponent(ticket)}`, label: "검토 결과" } : { href: "/prelim", label: "검토 현황" }}
         eyebrow="사전스크리닝 검토"
         icon={ShieldAlert}
         title="점검 기준 안내"
-        description="검토 결과 없이 탭별 점검 기준만 보여 주는 예시 항목입니다."
+        description={ticket ? undefined : "검토 결과 없이 탭별 점검 기준만 보여 주는 예시 항목입니다."}
         wideDescription
       />
       <div className="prelim result mt-8">
+        {failed && (
+          <div className="rulebox" role="alert">
+            {failed}
+          </div>
+        )}
+        {review && (
+          <div className="grid gap-2">
+            <div className="text-[14px] text-[var(--ink-muted)]">
+              저장명 <b className="font-semibold text-[var(--ink)]">{review.label || "-"}</b>
+            </div>
+            {review.warnings.length > 0 && (
+              <div className="rulebox warn-list">
+                {review.warnings.map((w, i) => {
+                  const [first, ...rest] = splitSentences(w);
+                  return (
+                    <div key={i} className="warn">
+                      <div>{withBold(first)}</div>
+                      {rest.map((t, j) => (
+                        <div key={j} className="cont">
+                          {withBold(t)}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
         <div className="tabs" role="tablist">
           {CRITERIA.map(([k, label]) => (
             <button
@@ -96,7 +163,7 @@ export default function CriteriaView({ initial }: { initial: CriteriaTab }) {
               aria-selected={tab === k}
               onClick={() => {
                 setTab(k);
-                history.replaceState(null, "", `?tab=${k}`);
+                history.replaceState(null, "", `?tab=${k}${ticket ? `&ticket=${encodeURIComponent(ticket)}` : ""}`);
               }}
             >
               {label}

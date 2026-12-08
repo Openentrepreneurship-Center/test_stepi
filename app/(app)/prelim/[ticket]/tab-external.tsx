@@ -93,7 +93,7 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <CriteriaLink tab="exx" />
+      <CriteriaLink tab="exx" ticket={ctx.ticket} />
 
       <div className="panel">
         <header>

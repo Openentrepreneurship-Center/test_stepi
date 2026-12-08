@@ -99,7 +99,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <CriteriaLink tab="inx" />
+      <CriteriaLink tab="inx" ticket={ctx.ticket} />
 
       <div className="panel">
         <header>

@@ -175,7 +175,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <CriteriaLink tab="pref" />
+      <CriteriaLink tab="pref" ticket={ctx.ticket} />
 
       {pref.missing_cols.length > 0 && (
         <div className="rulebox" role="status" style={{ borderLeftColor: "var(--orange)" }}>
