@@ -433,10 +433,6 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
               </tbody>
             </table>
           </div>
-          <div className="note">
-            판단 불가는 정보 부족, 모델 오류, 시간 초과 등으로 비교를 완료하지 못한 경우이며, 불일치를 뜻하지 않습니다. 검토 실행 시 비교하여 저장한 결과이며, 화면을 다시 열거나
-            엑셀을 다운로드할 때 재비교하지 않습니다.
-          </div>
         </div>
       )}
 

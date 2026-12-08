@@ -138,7 +138,6 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .bar-row { display: grid; gap: 6px; }
 .prelim .bar-row .l { display: flex; justify-content: space-between; gap: 12px; font-size: 15.5px; }
 .prelim .bar-row .l b { font-weight: 600; }
-.prelim .panel .note { padding: 14px 24px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.5; color: var(--muted); background: var(--surface); }
 .prelim .nolist { padding: 4px 24px 12px; display: grid; }
 .prelim .nolist .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); background: #fff; }
 .prelim .nolist .row:first-child { border-top: 0; }
