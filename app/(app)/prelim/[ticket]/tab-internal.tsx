@@ -177,11 +177,6 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
           </div>
         </header>
         <UpWarn list={uploads.inx?.warnings} />
-        <div className="guide" style={{ background: "#fff", borderBottom: "1px solid var(--line)" }}>
-          <span className="hint upfmt">
-            업로드 형식 · <b>순번 / 과제명 / 연구책임자 / 연구시작일 / 연구종료일</b>. 업로드하면 과제명 매칭으로 내부 확인 항목이 자동 입력됩니다.
-          </span>
-        </div>
         <div className="tblwrap">
           <table className="dtable">
             <thead>
@@ -280,11 +275,6 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
           </div>
         </header>
         <UpWarn list={uploads.work?.warnings} />
-        <div className="guide" style={{ background: "#fff", borderBottom: "1px solid var(--line)" }}>
-          <span className="hint upfmt">
-            업로드 형식 · <b>이름 / 직위명 / 소속부서명 / 근무시작일 / 근무종료일</b>. 업로드하면 부서명 매칭으로 부서장·상위부서장이 자동 입력됩니다.
-          </span>
-        </div>
         <div className="tblwrap">
           <table className="dtable">
             <thead>
@@ -347,11 +337,6 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
             <XBtn href={exportUrl("degree-v")} cap="제척" title="제척위원 엑셀 다운로드" />
           </div>
         </header>
-        <div className="guide" style={{ background: "#fff", borderBottom: "1px solid var(--line)" }}>
-          <span className="hint upfmt">
-            제척 기준 정보 화면의 <b>내부위원 학력정보</b>와 대조합니다. 학위별 학교·전공·지도교수가 모두 일치하는 경우만 산출됩니다.
-          </span>
-        </div>
         <div className="tblwrap">
           <table className="dtable">
             <thead>
@@ -411,12 +396,6 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
               <XBtn href={exportUrl("degree-ai")} title="전체 엑셀 다운로드" />
             </div>
           </header>
-          <div className="guide" style={{ background: "#fff", borderBottom: "1px solid var(--line)" }}>
-            <span className="hint upfmt">
-              학교·지도교수는 같지만 전공명이 직접 일치하지 않는 학력을 AI 모델로 비교한 결과입니다. <b>제척 확정이 아니므로</b> 양쪽 전공 원문과 근거를 확인한 뒤
-              판정해 주십시오. 다른 전공으로 판단된 학력은 판정 대상에서 제외하고 전체 엑셀에만 포함하였습니다. <b>제척 확정</b>을 선택한 행만 위 학위별 동일학력, 내부 제척위원 전체 목록과 건수에 반영됩니다.
-            </span>
-          </div>
           <div className="tblwrap">
             <table className="dtable fit">
               <thead>{aiHead}</thead>
