@@ -251,7 +251,7 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
           <Link href="/prelim" className="block min-w-0 flex-1" title="사전스크리닝 검토">
             {/* 접기 버튼을 뺀 남은 폭을 다 씀 (md 약 188px, lg 약 212px) */}
             <StepiLogo size={44} className="h-auto w-full" />
-            <div className="mt-2.5 text-[12.5px] font-medium text-[var(--ink-muted)]">
+            <div className="mt-1.5 text-[13.5px] font-semibold text-[var(--ink)]">
               AI 채용지원 시스템
             </div>
           </Link>

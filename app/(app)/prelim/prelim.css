@@ -623,6 +623,8 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim:where(.result) h2, .prelim:where(.result) .bcard .b-side h3 { font-size: 22px; }
 .prelim:where(.result) .matrix .go, .prelim:where(.result) .quote, .prelim:where(.result) .vw-head h2 { font-size: 17.5px; }
 .prelim:where(.result) .tabs button, .prelim:where(.result) .vhead b, .prelim:where(.result) .pg .line { font-size: 15.5px; }
+/* 1440px 폭(메뉴 펼침)에서 결과 탭이 한 줄에 들어가게. 820px 이하는 위 12px 그대로 */
+@media (width > 820px) { .prelim:where(.result) .tabs button { padding: 0 14px; } }
 .prelim:where(.result) .jsave, .prelim:where(.result) .jb, .prelim:where(.result) .dtable .sub { font-size: 13.5px; }
 /* 버튼 높이: 표·패널 안 32, 쪽 머리 44. 엑셀 버튼은 아이콘 옆 글자. 한 줄에 놓인 버튼은 같은 높이 */
 .prelim.result :is(.jbtn, .outbtn, .dec .btn, .seg2 button, .stageseg button, .essay-types button) { min-height: 32px; height: 32px; padding: 0 10px; font-size: 13.5px; border-radius: 0; }

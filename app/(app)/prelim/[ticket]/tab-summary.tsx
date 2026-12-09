@@ -89,7 +89,7 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
           </div>
           <div className={num(kpi.essay_total)}>
             {kpi.essay_total}
-            <small>건 · 지원자 {kpi.essay_people}명</small>
+            <small>건 · 지원자{"\u00a0"}{kpi.essay_people}명</small>
           </div>
           <div className="chips">
             {kpi.essay_by_type
@@ -111,14 +111,16 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
           </div>
           <div className={num(s.attach_confirmed)}>
             {s.attach_confirmed}
-            <small>건 확정 · 후보 {kpi.attach_total}건</small>
+            <small>건 확정 · 후보{"\u00a0"}{kpi.attach_total}건</small>
           </div>
-          <div className="chips">
-            판정 완료{" "}
-            <span className="chip">
-              {kpi.attach_done} / {kpi.attach_total}
-            </span>{" "}
-            보류·미판정 <span className="chip">{kpi.attach_total - kpi.attach_done}</span>
+          {/* 넓은 화면에서도 두 값이 한 줄에 섞이지 않게 줄을 나눔 */}
+          <div className="chips" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+            <div>
+              판정 완료 <span className="chip">{kpi.attach_done} / {kpi.attach_total}</span>
+            </div>
+            <div>
+              보류·미판정 <span className="chip">{kpi.attach_total - kpi.attach_done}</span>
+            </div>
           </div>
           <button className="cta" type="button" onClick={() => go("attach")}>
             실적 파일 →
@@ -134,12 +136,14 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
               {prefRows.length}
               <small>명</small>
             </div>
-            <div className="chips">
-              판정 완료{" "}
-              <span className="chip">
-                {prefDone} / {prefRows.length}
-              </span>{" "}
-              보류·미판정 <span className="chip">{prefRows.length - prefDone}</span>
+            {/* 넓은 화면에서도 두 값이 한 줄에 섞이지 않게 줄을 나눔 */}
+            <div className="chips" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+              <div>
+                판정 완료 <span className="chip">{prefDone} / {prefRows.length}</span>
+              </div>
+              <div>
+                보류·미판정 <span className="chip">{prefRows.length - prefDone}</span>
+              </div>
             </div>
             <button className="cta" type="button" onClick={() => go("pref")}>
               증빙 파일 →
