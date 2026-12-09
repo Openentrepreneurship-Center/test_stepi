@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { hasHangul, downloadUrl, type PrelimAttachItem, type PrelimResult, type PrelimVerdict } from "@/lib/api";
 import {
@@ -448,19 +449,12 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       flushReason(a.id);
       dropDraft(a.id);
       const next = st.value === val ? (a.suggested ? "none" : null) : val;
-      setLastNo(a.no);
       void judge("attach", a.id, next, next === "dismiss" ? (saved.reason ?? null) : null).then((ok) => {
         // 보기 창 안에서 한 판정은 창 뒤 표를 움직이지 않음
         if (!ok || inViewer) return;
         // 위배를 하나라도 확정하면 그 지원자를 접고 아래쪽부터 판정이 덜 끝난 지원자를 펼침(12/7 기관 요청)
-        if (next === "confirm") {
-          // 열 메뉴로 거르거나 정렬했으면 보이는 순서대로
-          const order = shownRef.current;
-          const i = order.findIndex((p) => p.no === a.no);
-          const to = [...order.slice(i + 1), ...order.slice(0, i)].find((q) => !q.items.every((x) => settledRef.current(x)));
-          if (to) openNext(a.no, to.no);
-          else close(a.no);
-        } else closeIfDone(a);
+        if (next === "confirm") advance(a.no);
+        else closeIfDone(a, true);
       });
     };
     const jbtn = (val: "confirm" | "dismiss" | "hold", cls: string, label: string) => (
@@ -531,8 +525,6 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
   // 지원자 줄은 처음에 접어 둠. 다른 탭에서 지원자를 골라 넘어오면 그 지원자만 펼침
   const [open, setOpen] = useState<Set<string>>(() => new Set(focusNo ? [focusNo] : []));
   const [seenFocus, setSeenFocus] = useState(focusNo);
-  // 마지막으로 판정한 지원자. 그 사람이 다 끝나면 그 줄 아래 알림
-  const [lastNo, setLastNo] = useState<string | null>(null);
   // 지원자 후보를 모두 판정하면 그 지원자 줄을 한 번만 접음. 다시 펼친 줄은 그대로 둠
   const closed = useRef(new Set<string>());
   const close = (no: string) =>
@@ -541,10 +533,11 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       next.delete(no);
       return next;
     });
-  const closeOnce = (no: string) => {
+  const closeOnce = (no: string, next: boolean) => {
     if (closed.current.has(no)) return;
     closed.current.add(no);
-    close(no);
+    if (next) advance(no);
+    else close(no);
   };
   // 타이머·저장 응답 뒤에는 그때의 판정으로 봐야 함(보류로 바꿨거나 저장이 실패했으면 접지 않음)
   const settledRef = useRef(settled);
@@ -552,24 +545,33 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
     settledRef.current = settled;
   });
   // 그 지원자 후보가 모두 끝났으면 한 번 접음. 누른 곳이 접히는 줄에 밀리지 않게 클릭이 끝난 뒤 보고, 사유를 쓰는 중이면 접지 않음
-  const closeIfDone = (a: PrelimAttachItem) =>
+  // next: 판정 버튼을 누른 직후에만 다음 지원자를 펼침(사유 칸에서 나올 때는 방금 누른 곳에서 화면이 떠나지 않게 접기만)
+  const closeIfDone = (a: PrelimAttachItem, next = false) =>
     setTimeout(() => {
       if (!document.hasFocus() || document.activeElement?.tagName === "TEXTAREA") return;
-      if (attach.every((x) => x.no !== a.no || settledRef.current(x))) closeOnce(a.no);
+      if (attach.every((x) => x.no !== a.no || settledRef.current(x))) closeOnce(a.no, next);
     }, 300);
+  // 그 지원자를 접고 아래쪽부터 판정이 덜 끝난 지원자를 펼침. 열 메뉴로 거르거나 정렬했으면 보이는 순서대로
+  const advance = (no: string) => {
+    const order = shownRef.current;
+    const i = order.findIndex((p) => p.no === no);
+    const to = [...order.slice(i + 1), ...order.slice(0, i)].find((q) => !q.items.every((x) => settledRef.current(x)));
+    if (to) openNext(no, to.no);
+    else close(no);
+  };
   const openNext = (from: string, to: string) => {
-    setLastNo(null);
-    setOpen((s) => {
-      const next = new Set(s);
-      next.delete(from);
-      next.add(to);
-      return next;
-    });
+    // 접힌 줄이 빠진 뒤의 자리를 재야 함(그리기 전에 재면 접힌 높이만큼 더 내려감)
+    flushSync(() =>
+      setOpen((s) => {
+        const next = new Set(s);
+        next.delete(from);
+        next.add(to);
+        return next;
+      }),
+    );
     // 지원자 줄(수험번호·성명)이 위에 붙는 탭 줄에 가리지 않게 그 높이만큼 덜 올림
-    setTimeout(() => {
-      const row = document.querySelector(`tr[data-no="${CSS.escape(to)}"]`);
-      if (row) scrollTo({ top: row.getBoundingClientRect().top + scrollY - tabsH() });
-    }, 0);
+    const row = document.querySelector(`tr[data-no="${CSS.escape(to)}"]`);
+    if (row) scrollTo({ top: row.getBoundingClientRect().top + scrollY - tabsH(), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   if (focusNo !== seenFocus) {
     setSeenFocus(focusNo);
@@ -691,11 +693,6 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                 const on = open.has(p.no);
                 const all = p.items.every(settled);
                 const verdictSum = tally(p.items.map((a) => VERDICT_WORD[stateOf(a).value ?? ""]), Object.values(VERDICT_WORD)).join(" · ");
-                // 다음 지원자: 아래쪽부터 돌아 위쪽까지, 판정이 덜 끝난 첫 사람
-                const nextP =
-                  lastNo === p.no && all
-                    ? [...shownFull.slice(pi + 1), ...shownFull.slice(0, pi)].find((q) => !q.items.every(settled))
-                    : undefined;
                 const toggle = () =>
                   setOpen((s) => {
                     const next = new Set(s);
@@ -739,7 +736,10 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                         </div>
                       </td>
                       <td>
-                        {all && (
+                        {/* 위배가 하나라도 확정된 지원자는 남은 건과 상관없이 감점 대상 */}
+                        {p.items.some((a) => stateOf(a).value === "confirm") ? (
+                          <span className="badge red pok">위배 확정</span>
+                        ) : all && (
                           <span className="badge ok pok">
                             <Check size={14} aria-hidden="true" />
                             판정 완료
@@ -750,7 +750,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                     </tr>
                     {on &&
                       sp.items.map((a) => (
-                        <tr key={a.id} className="psub">
+                        <tr key={a.id} className="psub" style={{ animation: "tipin .18s ease-out" }}>
                           <td className="pind">
                             <div className="fcell">
                               <span className="fname2">{a.file}</span>
@@ -764,21 +764,6 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                           <td>{judgeCell(a)}</td>
                         </tr>
                       ))}
-                    {lastNo === p.no && all && (
-                      <tr className="pnote-row">
-                        <td colSpan={6}>
-                          <div className="pnote" role="status">
-                            <Check size={16} aria-hidden="true" />
-                            {shownNo(p.no)} {p.name} 판정을 마쳤습니다 ({verdictSum})
-                            {nextP && (
-                              <button type="button" onClick={() => openNext(p.no, nextP.no)}>
-                                다음 지원자 {shownNo(nextP.no)} {nextP.name} 열기
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
                   </tbody>
                 );
               })}

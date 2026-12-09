@@ -294,6 +294,8 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                       value={r.verdict && !r.verdict.auto ? (drafts[r.no] ?? r.verdict.reason ?? "") : ""}
                       placeholder={r.verdict && !r.verdict.auto ? "사유 입력(예: 저소득층 증빙 없음)" : "판정 선택 시 사유 입력"}
                       aria-label="판정 사유"
+                      // 표 밖이라 표 안 사유 칸(.dtable textarea) 모양이 안 먹어 같은 값을 직접 줌
+                      style={{ width: "100%", minHeight: 56, padding: "6px 8px", border: "1px solid var(--line-strong)", background: !r.verdict || r.verdict.auto ? "var(--surface)" : "#fff", fontSize: 14.5, lineHeight: 1.45, resize: "vertical" }}
                       onChange={(e) => setDrafts((d) => ({ ...d, [r.no]: e.target.value }))}
                       onBlur={() => saveReason(r)}
                     />
