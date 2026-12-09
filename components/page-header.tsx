@@ -14,9 +14,14 @@ interface Props {
   aside?: ReactNode;
   /** 뒤로가기 링크 */
   back?: { href: string; label: string };
+  /** 제목 바로 옆에 둘 링크·단추(h1 밖) */
+  titleExtra?: ReactNode;
 }
 
-export default function PageHeader({ eyebrow, icon: Icon, title, description, wideDescription, aside, back }: Props) {
+export default function PageHeader({ eyebrow, icon: Icon, title, description, wideDescription, aside, back, titleExtra }: Props) {
+  const h1 = (
+    <h1 className="text-[clamp(27px,3.1vw,34px)] font-bold tracking-[-0.02em] leading-[1.12] text-[var(--ink)]">{title}</h1>
+  );
   return (
     <header className="relative">
       {back && (
@@ -40,9 +45,14 @@ export default function PageHeader({ eyebrow, icon: Icon, title, description, wi
               </span>
             </div>
           )}
-          <h1 className="text-[clamp(27px,3.1vw,34px)] font-bold tracking-[-0.02em] leading-[1.12] text-[var(--ink)]">
-            {title}
-          </h1>
+          {titleExtra ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {h1}
+              {titleExtra}
+            </div>
+          ) : (
+            h1
+          )}
           {/* whitespace-pre-line: 설명문의 줄바꿈을 요청서에 지정된 위치 그대로 보여줌 */}
           {description && (
             <p className={`mt-3 whitespace-pre-line text-[15px] leading-[1.7] text-[var(--ink-muted)] ${wideDescription ? "" : "max-w-[64ch]"}`}>

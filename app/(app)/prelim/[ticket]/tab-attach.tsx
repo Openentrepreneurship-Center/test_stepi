@@ -15,7 +15,6 @@ import {
 } from "../attach-upload";
 import { Fold, XBtn, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
-import { CriteriaLink } from "../guide/criteria";
 
 export const pageLabel = (a: PrelimAttachItem) =>
   a.is_image ? "표지" : a.hits.length ? a.hits.map((n) => `${n}p`).join(", ") : "파일명";
@@ -573,8 +572,6 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <CriteriaLink tab="attach" ticket={ctx.ticket} />
-
       {unread.length > 0 && (
         <Fold title="확인하지 못한 파일" hint={`${unread.length}건`} open>
           <div className="tblwrap">

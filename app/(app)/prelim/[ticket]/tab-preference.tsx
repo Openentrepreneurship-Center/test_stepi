@@ -6,7 +6,6 @@ import type { PrelimPrefFile, PrelimPrefRow } from "@/lib/api";
 import NotUploaded from "./not-uploaded";
 import { Fold, XBtn, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
-import { CriteriaLink } from "../guide/criteria";
 import { attachFileUrl, attachPageUrl } from "./tab-attach";
 
 export const PREF_LABEL: Record<string, string> = { grant: "가점 부여", deny: "가점 미부여", hold: "보류" };
@@ -175,8 +174,6 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <CriteriaLink tab="pref" ticket={ctx.ticket} />
-
       {pref.missing_cols.length > 0 && (
         <div className="rulebox" role="status" style={{ borderLeftColor: "var(--orange)" }}>
           <b>못 읽은 열</b> · 지원정보 엑셀에 {pref.missing_cols.map((c) => `'${c}'`).join(", ")} 열이 없습니다. 나머지 열로 대상자를 선택하였습니다.

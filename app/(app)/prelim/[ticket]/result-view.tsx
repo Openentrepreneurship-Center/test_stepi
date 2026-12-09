@@ -29,7 +29,7 @@ import ExternalTab from "./tab-external";
 import FinalTab from "./tab-final";
 import NotUploaded, { notUploadedKind } from "./not-uploaded";
 import PersonView from "./person-view";
-import { CriteriaLink } from "../guide/criteria";
+import { CRITERIA_TABS, CriteriaLink } from "../guide/criteria";
 
 export type TabKey = "summary" | "essay" | "attach" | "pref" | "inx" | "exx" | "final" | "person";
 
@@ -285,13 +285,14 @@ export default function ResultView({ ticket }: { ticket: string }) {
 
   // 신규 검토 생성에서 지원자 분석도 함께 만들었으면 그 분석 번호가 주소에 옴(PRELIM-003)
   const job = sp.get("job");
-  const head = (description?: ReactNode, aside?: ReactNode) => (
+  const head = (description?: ReactNode, aside?: ReactNode, criteria?: ReactNode) => (
     <>
       <PageHeader
         back={{ href: "/prelim", label: "검토 현황" }}
         eyebrow="사전스크리닝 검토"
         icon={ShieldAlert}
         title="사전스크리닝 검토 결과"
+        titleExtra={criteria}
         description={description}
         wideDescription
         aside={aside}
@@ -474,7 +475,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
 
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
-      {head(meta, actions)}
+      {head(meta, actions, <CriteriaLink tab={CRITERIA_TABS.find((k) => k === tab)} ticket={ticket} />)}
       <div className="prelim result mt-8">
         <div className="tabs" role="tablist">
           {tabs.map(([k, label]) => (
@@ -513,8 +514,6 @@ export default function ResultView({ ticket }: { ticket: string }) {
             {notice}
           </div>
         )}
-        {tab === "summary" && <CriteriaLink ticket={ticket} />}
-
         <div ref={paneRef} style={{ display: "grid", gap: 24 }}>
           {(tab === "summary" || (tab === "final" && !derived.final)) && <SummaryTab ctx={ctx} />}
           {missing ? (
