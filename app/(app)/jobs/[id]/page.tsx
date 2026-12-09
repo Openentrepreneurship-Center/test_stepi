@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Download, LayoutDashboard } from "lucide-react";
-import { api, asError, failedLabel, isNotFound, type JobFailuresResponse } from "@/lib/api";
+import { api, asError, failedLabel, isNotFound, viewerIsReviewer, type JobFailuresResponse } from "@/lib/api";
 import ApplicantDeleteButton from "@/components/applicant-delete-button";
 import ApplicantPdfButton from "@/components/applicant-pdf-button";
 import BulkPdfButton from "@/components/bulk-pdf-button";
@@ -23,6 +23,8 @@ export default async function JobDetailPage({
   const { id } = await params;
   // 신규 분석 생성에서 사전스크리닝 검토도 함께 만들었으면 그 검토 번호가 주소에 옴(PRELIM-003)
   const { prelim: prelimTicket } = await searchParams;
+  // 리뷰어(ACCT-002)는 열람과 피드백만. 출력·바꾸기·실패 원인은 그리지 않음(서버도 거절)
+  const reviewer = await viewerIsReviewer();
   const statusRes = await api.getStatus(id).catch(asError);
   const status = statusRes instanceof Error ? null : statusRes;
   // 진행 중(running/pending)이어도 그때까지 끝난 지원자 부분 결과를 같이 가져옴
@@ -37,7 +39,7 @@ export default async function JobDetailPage({
   const showFailure =
     !!status &&
     (status.progress.failed > 0 || status.status === "failed" || !!status.error);
-  const failures = showFailure ? await api.getFailures(id).catch(() => null) : null;
+  const failures = showFailure && !reviewer ? await api.getFailures(id).catch(() => null) : null;
 
   // v2 dept-fit + 논문 분석 상태를 단일 배치 endpoint 로 한 번에 fetch (N+1 회피)
   const summaryRes = await api.applicantsSummary(id).catch(asError);
@@ -114,12 +116,12 @@ export default async function JobDetailPage({
                 </span>
               }
             />
-            <JobControlButtons jobId={id} status={status.status} />
+            {!reviewer && <JobControlButtons jobId={id} status={status.status} />}
           </div>
         }
       />
 
-      {prelimTicket && (
+      {prelimTicket && !reviewer && (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-[15px] text-[var(--ink-muted)] bg-[var(--bg-2)] border border-[var(--line)] rounded-lg px-3.5 py-2.5">
           <span>사전스크리닝 검토도 만들었습니다.</span>
           <Link className="underline text-[var(--ink)]" href={`/prelim/${encodeURIComponent(prelimTicket)}`}>
@@ -128,7 +130,7 @@ export default async function JobDetailPage({
         </div>
       )}
 
-      <TalentAiJudgePanel jobId={id} />
+      {!reviewer && <TalentAiJudgePanel jobId={id} />}
 
       {!!status.warnings?.length && (
         <div role="note" className="mt-8 border-l-2 border-[var(--gold)] pl-4 py-2">
@@ -139,7 +141,7 @@ export default async function JobDetailPage({
         </div>
       )}
 
-      {showFailure && (
+      {showFailure && !reviewer && (
         <div className="mt-8 border-l-2 border-[var(--bad)] pl-4 py-2 flex items-start justify-between gap-4">
           <div>
             <div className="text-[15px] text-[var(--bad)] font-bold mb-1">
@@ -200,12 +202,14 @@ export default async function JobDetailPage({
                 )}
               </span>
             </h2>
-            <div className="flex items-center gap-3">
-              <a href={api.resultCsvUrl(id)} className="btn-ghost inline-flex items-center gap-2" target="_blank" rel="noreferrer">
-                <Download size={13} /> CSV
-              </a>
-              <BulkPdfButton jobId={id} />
-            </div>
+            {!reviewer && (
+              <div className="flex items-center gap-3">
+                <a href={api.resultCsvUrl(id)} className="btn-ghost inline-flex items-center gap-2" target="_blank" rel="noreferrer">
+                  <Download size={13} /> CSV
+                </a>
+                <BulkPdfButton jobId={id} />
+              </div>
+            )}
           </div>
 
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
@@ -272,8 +276,8 @@ export default async function JobDetailPage({
                     )}
                   </div>
                   <div className="col-span-1 flex items-center justify-end gap-1">
-                    <ApplicantPdfButton jobId={id} applicantId={a.applicant_id} />
-                    <ApplicantDeleteButton jobId={id} applicantId={a.applicant_id} />
+                    {!reviewer && <ApplicantPdfButton jobId={id} applicantId={a.applicant_id} />}
+                    {!reviewer && <ApplicantDeleteButton jobId={id} applicantId={a.applicant_id} />}
                     <ArrowUpRight
                       size={14}
                       strokeWidth={1.6}

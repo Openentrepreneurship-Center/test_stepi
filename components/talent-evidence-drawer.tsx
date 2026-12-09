@@ -41,7 +41,7 @@ export default function TalentEvidenceDrawer({
   axis: AxisResult;
   applicantId: string;
   /** "판정 틀림" 을 누르고 취소함 */
-  onReport: (item: ItemResult, reported: boolean) => void;
+  onReport?: (item: ItemResult, reported: boolean) => void;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -255,7 +255,7 @@ function ItemRow({
 }: {
   item: ItemResult;
   applicantId: string;
-  onReport: (item: ItemResult, reported: boolean) => void;
+  onReport?: (item: ItemResult, reported: boolean) => void;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -332,7 +332,7 @@ function ItemRow({
             </Field>
           )}
 
-          {item.judged_by === "ai" && (
+          {item.judged_by === "ai" && onReport && (
             <button
               type="button"
               aria-pressed={!!item.reported}

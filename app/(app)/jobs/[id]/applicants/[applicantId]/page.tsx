@@ -1,7 +1,7 @@
 import AiDetectionButton from "@/components/ai-detection-button";
 import Link from "next/link";
 import { AlertTriangle, ChevronLeft } from "lucide-react";
-import { api, asError, feedbackKey, isNotFound } from "@/lib/api";
+import { api, asError, currentViewer, isNotFound, type FeedbackEntry } from "@/lib/api";
 import RadarCard from "@/components/radar-card";
 import FeedbackButtons from "@/components/feedback-buttons";
 import RegenerateSummaryButton from "@/components/regenerate-summary-button";
@@ -30,13 +30,17 @@ export default async function ApplicantDetailPage({
   const { id, applicantId } = await params;
   const decodedAppId = decodeURIComponent(applicantId);
 
-  const [resultRes, fb, papersRes, sourceInputRes, coreBaselineRes, jobStatus] = await Promise.all([
+  // 리뷰어(ACCT-002)는 지원정보 원본(학력·이력)을 받지 않고, 출력·바꾸기 단추 없이 봄
+  const viewer = await currentViewer();
+  const reviewer = viewer.reviewer;
+  const [resultRes, fb, papersRes, sourceInputRes, coreBaselineRes, jobStatus, fitEvidence] = await Promise.all([
     api.getResult(id).catch(asError),
-    api.listFeedback(id, decodedAppId).catch(() => ({ items: [] as never[] })),
+    api.listFeedback(id, decodedAppId).catch(() => ({ items: [] as FeedbackEntry[] })),
     api.listPapers(id, decodedAppId).catch(asError),
-    api.getSourceInput(id).catch(asError),
+    reviewer ? null : api.getSourceInput(id).catch(asError),
     api.getCorePassedBaseline().catch(asError),
     api.getStatus(id).catch(() => null),
+    api.getFitEvidence(id, decodedAppId).then((r) => r.items, () => ({}) as Record<string, never>),
   ]);
   const papersFailed = papersRes instanceof Error;
   const papers = papersFailed ? [] : papersRes;
@@ -46,7 +50,7 @@ export default async function ApplicantDetailPage({
   const hasBaseline = coreBaseline != null && Object.keys(coreBaseline).length > 0;
   const sourceApplicant = sourceFailed
     ? undefined
-    : sourceInputRes.applicants.find((a) => a.applicant_id === decodedAppId);
+    : sourceInputRes?.applicants.find((a) => a.applicant_id === decodedAppId);
 
   // 404 가 아닌 조회 실패를 "찾을 수 없습니다"로 보이면 담당자가 지원자가 지워졌다고 오해함
   if (resultRes instanceof Error && !isNotFound(resultRes)) {
@@ -85,11 +89,16 @@ export default async function ApplicantDetailPage({
     );
   }
 
-  const fbMap = new Map<string, boolean>();
-  for (const f of fb.items) fbMap.set(feedbackKey(f.component, f.item_key), f.rating);
-  const fbOf = (component: string, itemKey = ""): boolean | null => {
-    const k = feedbackKey(component, itemKey);
-    return fbMap.has(k) ? (fbMap.get(k) as boolean) : null;
+  // 내 피드백과 다른 계정 것(관리자에게만 옴). 공유 비밀번호 로그인은 계정 없는 것이 내 것
+  const me = viewer.account ?? "";
+  const fbOf = (component: string, itemKey = "") => {
+    const here = fb.items.filter((f) => f.component === component && f.item_key === itemKey);
+    const mine = here.find((f) => f.account === me);
+    return {
+      initialRating: mine ? mine.rating : null,
+      initialComment: mine?.comment ?? null,
+      others: here.filter((f) => f !== mine),
+    };
   };
 
   // AI 검출을 끈 서버는 결과에 ai_detection 을 싣지 않음. 그때는 칸·카드·버튼을 그리지 않음
@@ -136,7 +145,7 @@ export default async function ApplicantDetailPage({
         >
           <ChevronLeft size={15} /> 분석 보고로 돌아가기
         </Link>
-        <ApplicantPdfButton jobId={id} applicantId={decodedAppId} variant="button" />
+        {!reviewer && <ApplicantPdfButton jobId={id} applicantId={decodedAppId} variant="button" />}
       </div>
 
       {/* --- Highlights 헤더 카드 (Salesforce record highlights: 식별정보 + 핵심 지표 상시 노출) --- */}
@@ -198,12 +207,12 @@ export default async function ApplicantDetailPage({
                   ask="summary"
                   action={
                     <>
-                      <RegenerateSummaryButton jobId={id} applicantId={decodedAppId} />
+                      {!reviewer && <RegenerateSummaryButton jobId={id} applicantId={decodedAppId} />}
                       <FeedbackButtons
                         jobId={id}
                         applicantId={decodedAppId}
                         component="summary_overall"
-                        initialRating={fbOf("summary_overall")}
+                        {...fbOf("summary_overall")}
                         size="sm"
                       />
                     </>
@@ -231,8 +240,8 @@ export default async function ApplicantDetailPage({
                   )}
                 </Card>
 
-                {/* 학력 · 이력: 연혁 바 + 상세 목록 (우측 레일에서 이동) */}
-                <Card title="학력 · 이력">
+                {/* 학력 · 이력: 연혁 바 + 상세 목록 (우측 레일에서 이동). 리뷰어에게는 정량정보라 없음 */}
+                {!reviewer && <Card title="학력 · 이력">
                   {sourceFailed ? (
                     <p className="text-[15px] text-[var(--ink-muted)]">학력·이력을 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.</p>
                   ) : (
@@ -247,7 +256,7 @@ export default async function ApplicantDetailPage({
                       />
                     </>
                   )}
-                </Card>
+                </Card>}
 
                 {/* 역량 진단: radar 2개 나란히 (동일 높이) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -261,7 +270,7 @@ export default async function ApplicantDetailPage({
                         jobId={id}
                         applicantId={decodedAppId}
                         component="core_similarity"
-                        initialRating={fbOf("core_similarity")}
+                        {...fbOf("core_similarity")}
                         size="sm"
                       />
                     }
@@ -292,7 +301,7 @@ export default async function ApplicantDetailPage({
                         jobId={id}
                         applicantId={decodedAppId}
                         component="job_fit"
-                        initialRating={fbOf("job_fit")}
+                        {...fbOf("job_fit")}
                         size="sm"
                       />
                     }
@@ -316,16 +325,29 @@ export default async function ApplicantDetailPage({
                           <div className="col-span-6 lg:col-span-1 serif text-[24px] text-[var(--secondary-2)] tabular-nums whitespace-nowrap">
                             {(v.score * 10).toFixed(0)}
                           </div>
-                          <p className="col-span-12 lg:col-span-1 text-[16.5px] leading-[1.75] text-[var(--ink-muted)]">
-                            {cleanReason(v.reason)}
-                          </p>
+                          <div className="col-span-12 lg:col-span-1">
+                            <p className="text-[16.5px] leading-[1.75] text-[var(--ink-muted)]">{cleanReason(v.reason)}</p>
+                            {/* 근거와 가까운 자기소개서 원문 문장(ACCT-002 FR-015) */}
+                            {!!fitEvidence[axis]?.length && (
+                              <ul className="mt-2 space-y-1.5">
+                                {fitEvidence[axis].map((e, i) => (
+                                  <li key={i} className="text-[15px] leading-[1.7] text-[var(--ink)]">
+                                    <span className="mr-2 inline-flex items-center h-[20px] px-1.5 rounded-md bg-[var(--p-50)] text-[var(--p-700)] text-[11.5px] font-bold tabular-nums">
+                                      문항 {Number(/^essay_(\d+)$/.exec(e.question_id)?.[1]) || e.question_id}
+                                    </span>
+                                    &ldquo;{e.text}&rdquo;
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
                           <div className="col-span-12 lg:col-span-1 flex lg:justify-end">
                             <FeedbackButtons
                               jobId={id}
                               applicantId={decodedAppId}
                               component="job_fit"
                               itemKey={axis}
-                              initialRating={fbOf("job_fit", axis)}
+                              {...fbOf("job_fit", axis)}
                               size="sm"
                             />
                           </div>
@@ -344,12 +366,12 @@ export default async function ApplicantDetailPage({
                       jobId={id}
                       applicantId={decodedAppId}
                       component="department_fit"
-                      initialRating={fbOf("department_fit")}
+                      {...fbOf("department_fit")}
                       size="sm"
                     />
                   }
                 >
-                  <DeptFitV2Section jobId={id} applicantId={decodedAppId} scoreOnly={jobStatus?.mode === "score_only"} />
+                  <DeptFitV2Section jobId={id} applicantId={decodedAppId} scoreOnly={jobStatus?.mode === "score_only"} readOnly={reviewer} />
                 </Card>
 
                 {/* AI 사용 의심도 근거: 헤더 통계줄의 숫자를 풀어서 설명함.
@@ -360,7 +382,7 @@ export default async function ApplicantDetailPage({
                   <Card
                     title="AI 사용 의심도 근거"
                     desc="자기소개서의 문체 비율(문장 길이, 문장부호, 띄어쓰기 등)을 비교한 점수입니다. AI 사용 비율이나 작성 확률이 아닙니다."
-                    action={<AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} />}
+                    action={!reviewer && <AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} />}
                   >
                     <AiUsageSection detection={applicant.ai_detection} />
                   </Card>
@@ -421,7 +443,7 @@ export default async function ApplicantDetailPage({
                                           applicantId={decodedAppId}
                                           component="summary_by_question"
                                           itemKey={itemKey}
-                                          initialRating={fbOf("summary_by_question", itemKey)}
+                                          {...fbOf("summary_by_question", itemKey)}
                                           size="sm"
                                         />
                                       </div>
@@ -471,7 +493,7 @@ export default async function ApplicantDetailPage({
                                   applicantId={decodedAppId}
                                   component="interview_question"
                                   itemKey={String(q.id)}
-                                  initialRating={fbOf("interview_question", String(q.id))}
+                                  {...fbOf("interview_question", String(q.id))}
                                   size="sm"
                                 />
                               </div>
@@ -496,22 +518,22 @@ export default async function ApplicantDetailPage({
                   jobId={id}
                   applicantId={decodedAppId}
                   component="research_summary"
-                  initialRating={fbOf("research_summary")}
+                  {...fbOf("research_summary")}
                   size="sm"
                 />
               }
             >
-              <PapersSection jobId={id} applicantId={decodedAppId} />
+              <PapersSection jobId={id} applicantId={decodedAppId} readOnly={reviewer} />
             </Card>
           }
           talentContent={
             // 자기소개서 탭처럼 카드를 나란히 쌓음. 카드는 TalentTypesSection 안에 있음
             <div className="mt-6" data-ask="talent">
-              <TalentTypesSection jobId={id} applicantId={decodedAppId} />
+              <TalentTypesSection jobId={id} applicantId={decodedAppId} readOnly={reviewer} />
             </div>
           }
         />
-        {jobStatus?.status === "done" && <AskPanel jobId={id} applicantId={decodedAppId} />}
+        {jobStatus?.status === "done" && !reviewer && <AskPanel jobId={id} applicantId={decodedAppId} />}
       </div>
     </div>
   );

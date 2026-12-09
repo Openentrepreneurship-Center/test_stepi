@@ -85,9 +85,12 @@ export default function TalentTypesSection({
   jobId,
   applicantId,
   printMode = false,
+  readOnly = false,
 }: {
   jobId: string;
   applicantId: string;
+  /** 리뷰어(ACCT-002). 근거 창의 "판정 틀림" 없음 */
+  readOnly?: boolean;
   /** 인쇄 화면용: 34개를 처음부터 펼치고 접기 버튼을 뺌 (종이에는 접힘이 의미 없음) */
   printMode?: boolean;
 }) {
@@ -349,7 +352,7 @@ export default function TalentTypesSection({
       </Block>
 
       {opened && (
-        <TalentEvidenceDrawer axis={opened} applicantId={applicantId} onReport={report} onClose={closeDrawer} />
+        <TalentEvidenceDrawer axis={opened} applicantId={applicantId} onReport={readOnly ? undefined : report} onClose={closeDrawer} />
       )}
     </div>
   );

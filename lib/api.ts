@@ -1,5 +1,5 @@
 import type { AiDetectionExplanation } from "./ai-detection";
-import { SESSION_COOKIE, sessionAccount, sessionExp, signApiToken, verifySession } from "./auth";
+import { SESSION_COOKIE, sessionAccount, sessionExp, sessionReviewer, signApiToken, verifySession } from "./auth";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
@@ -39,6 +39,16 @@ async function apiToken(minLeft = 60): Promise<string | null> {
     });
   return browserTokenReq;
 }
+
+/** 서버 컴포넌트에서 지금 로그인한 계정과 리뷰어 여부(ACCT-002). 출력·바꾸기 부품과 정량정보를 그리지 않을 때 씀 */
+export async function currentViewer(): Promise<{ account: string | null; reviewer: boolean }> {
+  const { cookies } = await import("next/headers");
+  const session = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  if (!(await verifySession(session, process.env.SESSION_SECRET ?? ""))) return { account: null, reviewer: false };
+  return { account: sessionAccount(session), reviewer: sessionReviewer(session) };
+}
+
+export const viewerIsReviewer = async (): Promise<boolean> => (await currentViewer()).reviewer;
 
 let lastTouch = 0;
 /** 사용자가 조작했음을 알려 무활동 시간(SESSION_IDLE_SECONDS)을 다시 셈(proxy.ts). 1분 안에 다시 알리지 않음 */
@@ -435,9 +445,15 @@ export interface FeedbackEntry {
   component: string;
   item_key: string;
   rating: boolean;
+  /** 남긴 계정. 계정 로그인 전 피드백은 빈 값(ACCT-002) */
+  account: string;
+  comment: string | null;
   created_at: string;
   updated_at: string;
 }
+
+/** 직무적합 근거 한 줄과 가까운 자기소개서 원문 문장(ACCT-002 FR-015). 축 이름별 문장 최대 2개 */
+export type FitEvidence = Record<string, { question_id: string; text: string }[]>;
 
 /** 인재상 기준 문장 한 줄(TALENT-001). judged_by: 규칙 판정(code) 또는 판정 대기(pending) */
 export type TalentCriterion = {
@@ -665,7 +681,7 @@ export const api = {
   upsertFeedback: (
     id: string,
     applicantId: string,
-    body: { component: string; item_key?: string; rating: boolean },
+    body: { component: string; item_key?: string; rating: boolean; comment?: string | null },
   ) =>
     http<FeedbackEntry>(`/analysis-jobs/${id}/applicants/${encodeURIComponent(applicantId)}/feedback`, {
       method: "PUT",
@@ -682,6 +698,8 @@ export const api = {
       method: "DELETE",
     });
   },
+  getFitEvidence: (id: string, applicantId: string) =>
+    http<{ items: FitEvidence }>(`/analysis-jobs/${id}/applicants/${encodeURIComponent(applicantId)}/fit-evidence`),
   getSourceInput: (id: string) =>
     http<{
       job_id: string;
@@ -1325,7 +1343,3 @@ export const prelimRetention = {
     return prelimJson<Omit<PrelimRetentionRun, "id">>(res);
   },
 };
-
-export function feedbackKey(component: string, itemKey = ""): string {
-  return `${component}::${itemKey}`;
-}

@@ -42,9 +42,9 @@ function formatEta(value: string, startedAt?: string | null) {
   return sameDay ? time : `${p(d.getMonth() + 1)}.${p(d.getDate())} ${time}`;
 }
 
-const nameOf = (j: JobSummary) => (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
+export const nameOf = (j: JobSummary) => (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
 
-export default function JobList({ jobs }: { jobs: JobSummary[] }) {
+export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]; reviewer?: boolean }) {
   const [filter, setFilter] = useState<JobStatus | "all">("all");
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
@@ -140,9 +140,11 @@ export default function JobList({ jobs }: { jobs: JobSummary[] }) {
                     "계산 중"
                   )}
                 </div>
-                <div className="absolute right-0 top-1/2 -translate-y-1/2">
-                  <JobRowDeleteButton jobId={j.job_id} label={label} />
-                </div>
+                {!reviewer && (
+                  <div className="absolute right-0 top-1/2 -translate-y-1/2">
+                    <JobRowDeleteButton jobId={j.job_id} label={label} />
+                  </div>
+                )}
               </div>
             </Link>
           );

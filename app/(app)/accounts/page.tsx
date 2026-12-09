@@ -1,13 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Users } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { Users, X } from "lucide-react";
+import { api, apiFetch, type JobSummary } from "@/lib/api";
 import PageHeader from "@/components/page-header";
 import PasswordInput from "@/components/password-input";
 import { SkeletonTable } from "@/components/page-skeleton";
+import { nameOf } from "../jobs/job-list";
 
-type Account = { username: string; status: string; must_change: boolean; password_changed_at: string; created_by: string; otp?: boolean };
+type Account = {
+  username: string;
+  status: string;
+  must_change: boolean;
+  password_changed_at: string;
+  created_by: string;
+  otp?: boolean;
+  role?: "admin" | "reviewer";
+  jobs?: string[];
+};
+
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
@@ -19,6 +30,15 @@ export default function AccountsPage() {
   const [busy, setBusy] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"admin" | "reviewer">("admin");
+  // 리뷰어에게 지정할 분석 건 목록(ACCT-002). 삭제된 건은 목록에 없음
+  const [jobs, setJobs] = useState<JobSummary[]>([]);
+  const [pick, setPick] = useState<Record<string, string>>({});
+  // 목록 200건 밖이거나 삭제된 분석은 번호로 보임
+  const jobLabel = (id: string) => {
+    const j = jobs.find((x) => x.job_id === id);
+    return j ? nameOf(j) : id;
+  };
   const [resetFor, setResetFor] = useState<string | null>(null);
   const [resetPw, setResetPw] = useState("");
   // 자기 OTP 초기화·사용 중지·삭제는 못함(백엔드도 거절)
@@ -34,6 +54,7 @@ export default function AccountsPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 첫 조회
     load();
+    api.listJobs({ limit: 200 }).then((l) => setJobs(l.items), () => {});
     fetch("/api/login", { cache: "no-store" })
       .then((r) => r.json())
       .then((j: { account?: string | null }) => setMe(j.account ?? null))
@@ -41,12 +62,12 @@ export default function AccountsPage() {
   }, [load]);
 
   /** 성공하면 true. 실패하면 응답 detail 을 그대로 보임 */
-  const send = async (path: string, body?: object) => {
+  const send = async (path: string, body?: object, method = "POST") => {
     setBusy(true);
     setErr(null);
     try {
       const r = await apiFetch(path, {
-        method: "POST",
+        method,
         headers: { "Content-Type": "application/json" },
         body: body ? JSON.stringify(body) : undefined,
       });
@@ -67,9 +88,10 @@ export default function AccountsPage() {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (await send("/accounts", { username, password })) {
+    if (await send("/accounts", { username, password, role })) {
       setUsername("");
       setPassword("");
+      setRole("admin");
     }
   };
 
@@ -87,7 +109,7 @@ export default function AccountsPage() {
         eyebrow="환경 설정"
         icon={Users}
         title="계정 관리"
-        description="관리자 개인 계정을 만들고, 비밀번호와 OTP 를 초기화하고, 사용 중지하거나 삭제합니다. 삭제한 계정은 복구할 수 없고 같은 아이디로 다시 만들 수 없습니다. 바꾼 내용은 권한 설정 기록에 남습니다."
+        description="관리자·리뷰어 개인 계정을 만들고, 리뷰어가 볼 분석 건을 지정하고, 비밀번호와 OTP 를 초기화하고, 사용 중지하거나 삭제합니다. 삭제한 계정은 복구할 수 없고 같은 아이디로 다시 만들 수 없습니다. 바꾼 내용은 권한 설정 기록에 남습니다."
       />
 
       <section className="mt-8 panel">
@@ -104,10 +126,18 @@ export default function AccountsPage() {
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">처음 비밀번호</span>
             <PasswordInput placeholder="비밀번호 입력" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
           </label>
+          <label className="block">
+            <span className="block text-[13px] text-[var(--ink-muted)] mb-2">역할</span>
+            <select className="input" value={role} onChange={(e) => setRole(e.target.value as "admin" | "reviewer")}>
+              <option value="admin">관리자</option>
+              <option value="reviewer">리뷰어</option>
+            </select>
+          </label>
           <button type="submit" className="btn-primary" disabled={busy}>만들기</button>
         </form>
         <p className="mt-3 text-[13px] text-[var(--ink-muted)]">
           비밀번호는 9자 이상이고 영문자·숫자·특수문자를 모두 넣어야 합니다. 처음 로그인할 때 본인이 새 비밀번호로 바꿉니다.
+          리뷰어는 지정받은 지원자 분석 결과만 보고 피드백을 남깁니다.
         </p>
       </section>
 
@@ -129,7 +159,10 @@ export default function AccountsPage() {
             {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
               <div key={a.username} className="min-w-[56rem] px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
                 <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_27rem] items-center gap-4">
-                  <div className="text-[15px] font-medium text-[var(--ink)] truncate">{a.username}</div>
+                  <div className="text-[15px] font-medium text-[var(--ink)] truncate">
+                    {a.username}
+                    {a.role === "reviewer" && <span className="ml-2 text-[13px] font-normal text-[var(--ink-muted)]">리뷰어</span>}
+                  </div>
                   <div className="text-[14px] text-[var(--ink-muted)]">
                     {a.status === "active" ? "사용 중" : "사용 중지"}
                     {a.must_change && a.status === "active" ? " · 바꾸기 전" : ""}
@@ -189,6 +222,48 @@ export default function AccountsPage() {
                     )}
                   </div>
                 </div>
+                {a.role === "reviewer" && a.status === "active" && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px]">
+                    <span className="text-[var(--ink-muted)] mr-1">지정한 분석</span>
+                    {(a.jobs ?? []).length === 0 && <span className="text-[var(--ink-soft)]">없음</span>}
+                    {(a.jobs ?? []).map((id) => (
+                      <button
+                        key={id}
+                        className="btn-ghost"
+                        disabled={busy}
+                        title="지정 빼기"
+                        onClick={() =>
+                          window.confirm(`${a.username} 에게서 ${jobLabel(id)} 지정을 뺍니다.`) &&
+                          send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(id)}`, undefined, "DELETE")
+                        }
+                      >
+                        {jobLabel(id)} <X size={13} aria-hidden="true" />
+                      </button>
+                    ))}
+                    <select
+                      className="input ml-auto max-w-[280px]"
+                      aria-label={`${a.username} 에게 지정할 분석`}
+                      value={pick[a.username] ?? ""}
+                      onChange={(e) => setPick({ ...pick, [a.username]: e.target.value })}
+                    >
+                      <option value="">분석 선택</option>
+                      {jobs.filter((j) => !(a.jobs ?? []).includes(j.job_id)).map((j) => (
+                        <option key={j.job_id} value={j.job_id}>{nameOf(j)}</option>
+                      ))}
+                    </select>
+                    <button
+                      className="btn-primary"
+                      disabled={busy || !pick[a.username]}
+                      onClick={async () => {
+                        if (await send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(pick[a.username])}`)) {
+                          setPick({ ...pick, [a.username]: "" });
+                        }
+                      }}
+                    >
+                      지정
+                    </button>
+                  </div>
+                )}
                 {resetFor === a.username && (
                   <form onSubmit={reset} className="mt-3 flex flex-wrap items-center justify-end gap-3">
                     <PasswordInput className="w-full max-w-[260px]" placeholder="새 비밀번호 입력" value={resetPw} onChange={(e) => setResetPw(e.target.value)} required autoFocus autoComplete="new-password" />

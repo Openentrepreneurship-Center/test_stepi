@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE, SESSION_TIME_COOKIE, readSession, secureCookie, verifySession, writeSession } from "./lib/auth";
+import { SESSION_COOKIE, SESSION_TIME_COOKIE, readSession, reviewerMayOpen, secureCookie, verifySession, writeSession } from "./lib/auth";
 
 const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout"];
 
@@ -27,6 +27,10 @@ export async function proxy(req: NextRequest) {
     if (s) url.searchParams.set("reason", s.exp >= s.abs ? "max" : "idle");
     return NextResponse.redirect(url);
   }
+  if (s.reviewer && !reviewerMayOpen(pathname)) {
+    if (pathname.startsWith("/api/")) return NextResponse.json({ detail: "이 계정으로는 볼 수 없는 화면입니다.", code: "reviewer_forbidden" }, { status: 403 });
+    return NextResponse.redirect(new URL("/jobs", req.nextUrl));
+  }
   const res = NextResponse.next();
   // 활동이면 무활동 시간을 다시 셈: 주소창·새로고침으로 연 화면, 화면이 알린 조작(x-user-activity), /api/ 의 바꾸는 요청(일괄 PDF 등).
   // 화면 안 이동·자동 새로고침(router.refresh)·미리 받기·토큰 갱신은 세지 않음(화면 이동은 session-timer 가 알림)
@@ -36,7 +40,7 @@ export async function proxy(req: NextRequest) {
   const page = dest === "document" || (dest === null && req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html"));
   // 무활동 마감이 없는 세션(일괄 PDF 변환기)은 무활동 마감이 있는 것으로 바꿔 쓰지 않음
   if (action || page || req.headers.get("x-user-activity") === "1") {
-    if (s.exp < s.abs) await writeSession(res, secret, s.abs, s.account);
+    if (s.exp < s.abs) await writeSession(res, secret, s.abs, s.account, s.reviewer);
     // 최대 마감에 닿은 세션도 화면이 남은 시간을 바로 세도록 쓴 시각만 새로 씀
     else res.cookies.set(SESSION_TIME_COOKIE, `${s.exp}.${s.abs}.${Math.floor(Date.now() / 1000)}`, { sameSite: "lax", secure: secureCookie(), path: "/" });
   }

@@ -91,9 +91,9 @@ function countFailure(rule: ReturnType<typeof loginRule>, addr: string, now: num
   );
 }
 
-async function startSession(secret: string, account?: string) {
+async function startSession(secret: string, account?: string, reviewer = false) {
   const res = NextResponse.json({ ok: true });
-  await writeSession(res, secret, Math.floor(Date.now() / 1000) + SESSION_MAX_SECONDS, account);
+  await writeSession(res, secret, Math.floor(Date.now() / 1000) + SESSION_MAX_SECONDS, account, reviewer);
   res.cookies.delete({ name: PENDING_COOKIE, path: "/api/login" });
   return res;
 }
@@ -177,12 +177,12 @@ async function logLocked(req: NextRequest, body: Body | null, addr: string) {
   await backend("/auth/log", { username: String(body?.username ?? ""), ticket, addr, stage }, apiSecret);
 }
 
-type Step = { account: string; step: string | null; ticket: string | null; enroll?: unknown; reason?: string };
+type Step = { account: string; role?: string; step: string | null; ticket: string | null; enroll?: unknown; reason?: string };
 
 /** 백엔드가 다음 단계를 주면 임시 쿠키를 새 표로 바꾸고, 없으면 로그인을 끝냄 */
 async function proceed(r: Response, secret: string) {
   const got = (await r.json()) as Step;
-  if (!got.step || !got.ticket) return startSession(secret, got.account);
+  if (!got.step || !got.ticket) return startSession(secret, got.account, got.role === "reviewer");
   // 등록 단계의 비밀 키는 화면에 한 번만 넘김(MFA-001). 저장하지 않음
   const res = NextResponse.json(
     { step: got.step, enroll: got.enroll, reason: got.reason, seconds: PENDING_SECONDS },

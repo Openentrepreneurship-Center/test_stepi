@@ -44,7 +44,8 @@ type Feature = {
   children?: NavLeaf[];
 };
 
-export default function Sidebar() {
+/** reviewer: 리뷰어 로그인(ACCT-002). 지원자 분석 현황과 표시 설정만 보임 */
+export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
   const pathname = usePathname();
   const [collapsedPref, setCollapsed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -83,7 +84,7 @@ export default function Sidebar() {
   }, [mobileOpen]);
 
   // 맨 위 업로드 입구 하나(PRELIM-003 CHG-002)와 세 개의 동급 기능. 「사전스크리닝검토」와 「지원자 분석」은 하위 탭을 가짐
-  const features: Feature[] = [
+  const allFeatures: Feature[] = [
     {
       key: "new",
       label: "신규 분석 생성",
@@ -154,6 +155,11 @@ export default function Sidebar() {
       match: (p) => p.startsWith("/turing"),
     },
   ];
+  const features = reviewer
+    ? allFeatures
+        .filter((f) => f.key === "analysis")
+        .map((f) => ({ ...f, children: f.children?.filter((c) => c.href === "/jobs") }))
+    : allFeatures;
 
   // 개인 계정으로 로그인했을 때만 계정 관리와 아이디를 보임(ACCT-001)
   const [account, setAccount] = useState<string | null>(null);
@@ -167,7 +173,7 @@ export default function Sidebar() {
   // 확인 안 된 경보 건수는 1분마다, 경보 화면에서 확인하면 바로 다시 읽음(ALERT-001)
   const [alertCount, setAlertCount] = useState(0);
   useEffect(() => {
-    if (!account) return;
+    if (!account || reviewer) return;
     const load = () =>
       apiFetch("/alerts?unacked=true&limit=1")
         .then((r) => (r.ok ? r.json() : null))
@@ -180,7 +186,7 @@ export default function Sidebar() {
       clearInterval(t);
       window.removeEventListener("stepi-alerts", load);
     };
-  }, [account]);
+  }, [account, reviewer]);
   const badge = (href: string) =>
     href === "/alerts" && alertCount > 0 ? (
       <span className="ml-auto min-w-[20px] px-1.5 rounded-full bg-[var(--bad)] text-white text-[12px] font-semibold text-center tabular-nums">
@@ -190,8 +196,8 @@ export default function Sidebar() {
 
   const utility: NavLeaf[] = [
     { href: "/settings", label: "표시 설정", icon: Settings, match: (p) => p.startsWith("/settings") },
-    ...(account ? [{ href: "/accounts", label: "계정 관리", icon: Users, match: (p: string) => p.startsWith("/accounts") }] : []),
-    ...(account ? [{ href: "/alerts", label: "경보", icon: BellRing, match: (p: string) => p.startsWith("/alerts") }] : []),
+    ...(account && !reviewer ? [{ href: "/accounts", label: "계정 관리", icon: Users, match: (p: string) => p.startsWith("/accounts") }] : []),
+    ...(account && !reviewer ? [{ href: "/alerts", label: "경보", icon: BellRing, match: (p: string) => p.startsWith("/alerts") }] : []),
   ];
 
   const logout = async () => {
@@ -344,7 +350,7 @@ export default function Sidebar() {
 
         {/* 이 분석: 분석작업 안에서만 나타나는 상황별 메뉴.
             링크가 아니라 팝업을 여는 버튼이라 features/allLeaves 배열에 못 넣음 */}
-        {jobId && (
+        {jobId && !reviewer && (
           <div className={collapsed ? "" : "mt-2 pt-4 border-t border-[var(--line)]"}>
             {!collapsed && (
               <div className="px-2.5 pb-1 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[var(--ink-soft)]">

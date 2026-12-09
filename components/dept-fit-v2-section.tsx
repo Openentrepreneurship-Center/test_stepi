@@ -10,10 +10,13 @@ export default function DeptFitV2Section({
   jobId,
   applicantId,
   scoreOnly = false,
+  readOnly = false,
 }: {
   jobId: string;
   applicantId: string;
   scoreOnly?: boolean;
+  /** 리뷰어(ACCT-002). 재계산 단추 없음 */
+  readOnly?: boolean;
 }) {
   const [data, setData] = useState<DeptFitResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,14 +101,14 @@ export default function DeptFitV2Section({
           <p className="text-[15px] text-[var(--ink-muted)]">
             채점 결과가 없습니다. 자기소개서와 논문 분석이 모두 완료되면 자동으로 산출됩니다.
           </p>
-          <button
+          {!readOnly && <button
             onClick={onRecompute}
             disabled={enqueuing}
             className="h-8 px-2.5 text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)] transition disabled:opacity-50"
           >
             {enqueuing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} strokeWidth={1.8} />}
             수동 재계산
-          </button>
+          </button>}
         </div>
         {errorLine}
       </div>
@@ -118,7 +121,7 @@ export default function DeptFitV2Section({
       items={data.items}
       computedAt={data.computed_at}
       action={
-        <button
+        !readOnly && <button
           onClick={onRecompute}
           disabled={enqueuing}
           data-print-hide

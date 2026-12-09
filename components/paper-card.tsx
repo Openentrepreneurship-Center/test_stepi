@@ -23,7 +23,7 @@ export const PAPER_STATUS_TONE: Record<PaperStatus, string> = {
 
 /**
  * 논문 카드 한 장: 화면(papers-section)과 인쇄 화면이 같이 씀
- * onDelete 를 넘기지 않으면 삭제 버튼이 빠져 읽기 전용이 됨
+ * onDelete 를 넘기지 않으면 삭제 버튼과 원문 PDF 링크가 빠져 읽기 전용이 됨
  */
 export default function PaperCard({
   file,
@@ -41,7 +41,8 @@ export default function PaperCard({
   const isAnalyzed = file.status === "analyzed" && detail;
   const isMetaOnly = file.file_id == null;
   // 원문 삭제 뒤에는 PDF 가 없어 링크를 숨김
-  const pdfUrl = !isMetaOnly && file.pdf_available !== false ? api.paperPdfUrl(jobId, applicantId, file.file_id!) : null;
+  // 읽기 전용(리뷰어·인쇄)에는 원문 PDF 링크도 없음(ACCT-002)
+  const pdfUrl = onDelete && !isMetaOnly && file.pdf_available !== false ? api.paperPdfUrl(jobId, applicantId, file.file_id!) : null;
 
   return (
     <article className="border border-[var(--line)] rounded-sm overflow-hidden">
