@@ -17,6 +17,7 @@ const SECTION_NAMES: Record<string, string> = {
   dept_fit: "직군 적합도",
   interview: "추천 면접 질문",
   talent: "인재상 유형",
+  edu_career: "학력 · 이력",
 };
 const sectionName = (s: string) =>
   s.startsWith("job_fit:") ? `직무 적합도 ${s.slice(8)}` : (SECTION_NAMES[s] ?? s);
