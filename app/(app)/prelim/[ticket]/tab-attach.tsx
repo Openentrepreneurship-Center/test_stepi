@@ -15,6 +15,7 @@ import {
 } from "../attach-upload";
 import { Fold, XBtn, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
+import { useColFilter } from "./col-filter";
 
 export const pageLabel = (a: PrelimAttachItem) =>
   a.is_image ? "표지" : a.hits.length ? a.hits.map((n) => `${n}p`).join(", ") : "파일명";
@@ -444,8 +445,10 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
         if (!ok || inViewer) return;
         // 위배를 하나라도 확정하면 그 지원자를 접고 아래쪽부터 판정이 덜 끝난 지원자를 펼침(12/7 기관 요청)
         if (next === "confirm") {
-          const i = people.findIndex((p) => p.no === a.no);
-          const to = [...people.slice(i + 1), ...people.slice(0, i)].find((q) => !q.items.every((x) => settledRef.current(x)));
+          // 열 메뉴로 거르거나 정렬했으면 보이는 순서대로
+          const order = shownRef.current;
+          const i = order.findIndex((p) => p.no === a.no);
+          const to = [...order.slice(i + 1), ...order.slice(0, i)].find((q) => !q.items.every((x) => settledRef.current(x)));
           if (to) openNext(a.no, to.no);
           else close(a.no);
         } else closeIfDone(a);
@@ -492,12 +495,28 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       </div>
     );
   };
-  const people = attach.reduce<{ no: string; name: string; items: PrelimAttachItem[] }[]>((acc, a) => {
-    const p = acc.find((x) => x.no === a.no);
-    if (p) p.items.push(a);
-    else acc.push({ no: a.no, name: a.name, items: [a] });
-    return acc;
-  }, []);
+  const group = (xs: PrelimAttachItem[]) =>
+    xs.reduce<{ no: string; name: string; items: PrelimAttachItem[] }[]>((acc, a) => {
+      const p = acc.find((x) => x.no === a.no);
+      if (p) p.items.push(a);
+      else acc.push({ no: a.no, name: a.name, items: [a] });
+      return acc;
+    }, []);
+  const people = group(attach);
+  // 후보 건으로 거르고 지원자로 다시 묶음. 남은 건이 없는 지원자는 줄째 숨김
+  const t = useColFilter(attach, (a) => a.id, {
+    no: { get: (a) => a.no, sort: true },
+    cat: { get: (a) => a.cat, filter: true },
+    lang: { get: (a) => a.lang, filter: true },
+    dec: { get: (a) => VERDICT_WORD[stateOf(a).value ?? ""], filter: true },
+  });
+  const shownPeople = group(t.shown);
+  // 다음 지원자는 보이는 지원자 중에서, 덜 끝났는지는 그 지원자 전체 후보로 봄
+  const shownFull = shownPeople.map((sp) => people.find((q) => q.no === sp.no)!);
+  const shownRef = useRef(shownFull);
+  useEffect(() => {
+    shownRef.current = shownFull;
+  });
   // 지원자 줄은 처음에 접어 둠. 다른 탭에서 지원자를 골라 넘어오면 그 지원자만 펼침
   const [open, setOpen] = useState<Set<string>>(() => new Set(focusNo ? [focusNo] : []));
   const [seenFocus, setSeenFocus] = useState(focusNo);
@@ -621,9 +640,11 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
         <header>
           <h2>지원자별 상세 내역</h2>
           <div className="hdtools">
-            <span className="hint">
-              {kpi.attach_done}/{kpi.attach_total}
-            </span>
+            {t.note ?? (
+              <span className="hint">
+                {kpi.attach_done}/{kpi.attach_total}
+              </span>
+            )}
             <XBtn href={exportUrl("attach")} title="전체 엑셀 다운로드" />
             <XBtn href={exportUrl("attach-v")} cap="위배" title="위배 확정 엑셀 다운로드" />
           </div>
@@ -641,21 +662,23 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
             <table className="dtable">
               <thead>
                 <tr>
-                  <th>수험번호·성명 / 파일명 · 원본 확인</th>
-                  <th style={{ width: 180 }}>실적 카테고리</th>
-                  <th style={{ width: 140 }}>매칭 언어</th>
+                  <th>{t.head("no", "수험번호·성명 / 파일명 · 원본 확인")}</th>
+                  <th style={{ width: 180 }}>{t.head("cat", "실적 카테고리")}</th>
+                  <th style={{ width: 140 }}>{t.head("lang", "매칭 언어")}</th>
                   <th style={{ width: 120 }}>매칭 페이지</th>
-                  <th style={{ width: 290 }}>판정 내용</th>
+                  <th style={{ width: 290 }}>{t.head("dec", "판정 내용")}</th>
                 </tr>
               </thead>
-              {people.map((p, pi) => {
+              {shownPeople.map((sp, pi) => {
+                // 지원자 줄의 건수·판정 요약은 거르기 전 전체 후보로 셈, 펼친 줄만 거른 후보
+                const p = shownFull[pi];
                 const on = open.has(p.no);
                 const all = p.items.every(settled);
                 const verdictSum = tally(p.items.map((a) => VERDICT_WORD[stateOf(a).value ?? ""]), Object.values(VERDICT_WORD)).join(" · ");
                 // 다음 지원자: 아래쪽부터 돌아 위쪽까지, 판정이 덜 끝난 첫 사람
                 const nextP =
                   lastNo === p.no && all
-                    ? [...people.slice(pi + 1), ...people.slice(0, pi)].find((q) => !q.items.every(settled))
+                    ? [...shownFull.slice(pi + 1), ...shownFull.slice(0, pi)].find((q) => !q.items.every(settled))
                     : undefined;
                 const toggle = () =>
                   setOpen((s) => {
@@ -694,7 +717,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                       </td>
                     </tr>
                     {on &&
-                      p.items.map((a) => (
+                      sp.items.map((a) => (
                         <tr key={a.id} className="psub">
                           <td className="pind">
                             <div className="fcell">

@@ -1,7 +1,8 @@
 "use client";
 
 import type { PrelimDegreeAiRow } from "@/lib/api";
-import { Dash, UpBtn, XBtn, Y2, shownNo } from "./parts";
+import { Dash, UpBtn, XBtn, Y2, shownNo, y2Word } from "./parts";
+import { useColFilter } from "./col-filter";
 import type { Ctx } from "./result-view";
 
 const REASON_CLS: Record<string, string> = { 연구책임자: "r-pi", 상급결재권자: "r-pi", 소속부서장: "r-hd", 동일학력: "r-dg", 지도교수: "r-dg" };
@@ -95,6 +96,31 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
     </tr>
   );
   const fcls = (no: string) => (focusNo === no ? "focus" : undefined);
+  const pf = useColFilter(internal, (f) => f.id, {
+    no: { get: (f) => f.no, sort: true },
+    from: { get: (f) => f.from ?? (f.kind === "내부참여" ? f.dfrom : null), sort: true },
+    to: { get: (f) => f.to ?? (f.kind === "내부참여" ? f.dto : null), sort: true },
+    pi: { get: (f) => f.pi, filter: true },
+    s: { get: (f) => f.s, sort: true },
+    e: { get: (f) => f.e, sort: true },
+    ap: { get: (f) => f.ap, filter: true },
+    y2: { get: (f) => (f.flag ? y2Word(f.flag === "yes") : "연구 목록 업로드 후 자동 계산"), filter: true },
+  });
+  const wf = useColFilter(work, (w) => w.id, {
+    no: { get: (w) => w.no, sort: true },
+    dept: { get: (w) => w.dept, filter: true },
+    from: { get: (w) => w.from, sort: true },
+    to: { get: (w) => w.to, sort: true },
+    hd: { get: (w) => w.hd, filter: true },
+    up: { get: (w) => w.up, filter: true },
+    y2: { get: (w) => y2Word(w.within2y, w.to), filter: true },
+  });
+  const df = useColFilter(degree, (d) => d.id, {
+    no: { get: (d) => d.no, sort: true },
+    deg: { get: (d) => d.deg, filter: true },
+    school: { get: (d) => d.school, filter: true },
+    how: { get: (d) => (d.ai_confirmed ? "AI 비교 후 담당자 확정" : "학교·학과·지도교수 일치"), filter: true },
+  });
 
   return (
     <>
@@ -164,7 +190,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
         <header>
           <h2>참여과제 연구책임자</h2>
           <div className="hdtools">
-            <span className="hint">시스템 추출 {internal.length}건</span>
+            {pf.note ?? <span className="hint">시스템 추출 {internal.length}건</span>}
             <UpBtn kind="inx" label="연구 목록 파일 업로드" fileName={uploads.inx?.file_name} busy={busy === "up:inx"} onPick={upload} />
             <a className="tpl-link" style={{ marginTop: 0 }} href="/templates/연구 목록 양식.xlsx" download="연구 목록 양식.xlsx">
               양식 다운로드
@@ -186,20 +212,20 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                 </th>
               </tr>
               <tr>
-                <th style={{ width: 88 }}>수험번호</th>
+                <th style={{ width: 100 }}>{pf.head("no", "수험번호")}</th>
                 <th style={{ width: 80 }}>지원자 성명</th>
                 <th style={{ minWidth: 220 }}>참여과제(실적)명</th>
-                <th style={{ width: 100 }}>참여 시작일</th>
-                <th style={{ width: 100 }}>참여 종료일</th>
-                <th style={{ width: 88 }}>연구책임자</th>
-                <th style={{ width: 100 }}>연구 시작일</th>
-                <th style={{ width: 100 }}>연구 종료일</th>
-                <th style={{ width: 104 }}>상급결재권자</th>
-                <th style={{ width: 118 }}>2년 기준 여부</th>
+                <th style={{ width: 112 }}>{pf.head("from", "참여 시작일")}</th>
+                <th style={{ width: 112 }}>{pf.head("to", "참여 종료일")}</th>
+                <th style={{ width: 100 }}>{pf.head("pi", "연구책임자")}</th>
+                <th style={{ width: 112 }}>{pf.head("s", "연구 시작일")}</th>
+                <th style={{ width: 112 }}>{pf.head("e", "연구 종료일")}</th>
+                <th style={{ width: 116 }}>{pf.head("ap", "상급결재권자")}</th>
+                <th style={{ width: 130 }}>{pf.head("y2", "2년 기준 여부")}</th>
               </tr>
             </thead>
             <tbody>
-              {internal.map((f) => (
+              {pf.shown.map((f) => (
                 <tr key={f.id} data-no={f.no} className={fcls(f.no)}>
                   <td className="mono">{shownNo(f.no)}</td>
                   <td className="nm">{f.name}</td>
@@ -260,9 +286,11 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
         <header>
           <h2>소속(상위)부서장</h2>
           <div className="hdtools">
-            <span className="hint">
-              {STEPI} 근무 이력 {work.length}건
-            </span>
+            {wf.note ?? (
+              <span className="hint">
+                {STEPI} 근무 이력 {work.length}건
+              </span>
+            )}
             <UpBtn kind="work" label="인사기록 파일 업로드" fileName={uploads.work?.file_name} busy={busy === "up:work"} onPick={upload} />
             <a className="tpl-link" style={{ marginTop: 0 }} href="/templates/인사기록 양식.xlsx" download="인사기록 양식.xlsx">
               양식 다운로드
@@ -284,18 +312,18 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                 </th>
               </tr>
               <tr>
-                <th style={{ width: 88 }}>수험번호</th>
+                <th style={{ width: 100 }}>{wf.head("no", "수험번호")}</th>
                 <th style={{ width: 80 }}>지원자 성명</th>
-                <th>근무부서명</th>
-                <th style={{ width: 100 }}>근무 시작일</th>
-                <th style={{ width: 100 }}>근무 종료일</th>
-                <th style={{ width: 130 }}>부서장</th>
-                <th style={{ width: 130 }}>상위부서장</th>
-                <th style={{ width: 118 }}>2년 이내 여부</th>
+                <th>{wf.head("dept", "근무부서명")}</th>
+                <th style={{ width: 112 }}>{wf.head("from", "근무 시작일")}</th>
+                <th style={{ width: 112 }}>{wf.head("to", "근무 종료일")}</th>
+                <th style={{ width: 130 }}>{wf.head("hd", "부서장")}</th>
+                <th style={{ width: 130 }}>{wf.head("up", "상위부서장")}</th>
+                <th style={{ width: 130 }}>{wf.head("y2", "2년 이내 여부")}</th>
               </tr>
             </thead>
             <tbody>
-              {work.map((w) => (
+              {wf.shown.map((w) => (
                 <tr key={w.id} data-no={w.no} className={fcls(w.no)}>
                   <td className="mono">{shownNo(w.no)}</td>
                   <td className="nm">{w.name}</td>
@@ -326,10 +354,10 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
         <header>
           <h2>학위별 동일학력</h2>
           <div className="hdtools">
-            <span className="hint">
+            {df.note ?? <span className="hint">
               3개 항목 모두 일치 {degree.filter((d) => !d.ai_confirmed).length}건
               {degree.some((d) => d.ai_confirmed) && <> · AI 비교 후 담당자 확정 {degree.filter((d) => d.ai_confirmed).length}건</>}
-            </span>
+            </span>}
             <XBtn href={exportUrl("degree")} title="전체 엑셀 다운로드" />
             <XBtn href={exportUrl("degree-v")} cap="제척" title="제척위원 엑셀 다운로드" />
           </div>
@@ -347,20 +375,20 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                 <th style={{ width: 150 }}>판정</th>
               </tr>
               <tr>
-                <th style={{ width: 88 }}>수험번호</th>
+                <th style={{ width: 100 }}>{df.head("no", "수험번호")}</th>
                 <th style={{ width: 76 }}>성명</th>
-                <th style={{ width: 60 }}>학위</th>
-                <th style={{ minWidth: 140 }}>학교</th>
+                <th style={{ width: 72 }}>{df.head("deg", "학위")}</th>
+                <th style={{ minWidth: 140 }}>{df.head("school", "학교")}</th>
                 <th style={{ minWidth: 130 }}>학과(전공)</th>
                 <th style={{ width: 84 }}>지도교수</th>
                 <th style={{ width: 84 }}>성명</th>
                 <th style={{ minWidth: 150 }}>소속부서</th>
                 <th style={{ width: 60 }}>학위</th>
-                <th style={{ width: 150 }}>일치 항목</th>
+                <th style={{ width: 150 }}>{df.head("how", "일치 항목")}</th>
               </tr>
             </thead>
             <tbody>
-              {degree.map((d) => (
+              {df.shown.map((d) => (
                 <tr key={d.id} data-no={d.no} className={fcls(d.no)}>
                   <td className="mono">{shownNo(d.no)}</td>
                   <td className="nm">{d.name}</td>

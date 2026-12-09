@@ -38,9 +38,10 @@ export function Dash({ v, mono }: { v: string | null | undefined; mono?: boolean
 
 /** to: 근무 종료일. 비어 있으면 서버가 2년 판정을 못 하고 미해당으로 둔 것이라 화면에서만 확인 필요로 보임(엑셀은 그대로) */
 export function Y2({ yes, to }: { yes: boolean; to?: string | null }) {
-  if (yes) return <span className="yes2">해당(2년 이내)</span>;
-  return to === "" || to === null ? <span className="chk2">확인 필요</span> : <span className="no2">미해당</span>;
+  const w = y2Word(yes, to);
+  return <span className={yes ? "yes2" : w === "확인 필요" ? "chk2" : "no2"}>{w}</span>;
 }
+export const y2Word = (yes: boolean, to?: string | null) => (yes ? "해당(2년 이내)" : to === "" || to === null ? "확인 필요" : "미해당");
 
 function XIcon({ cap }: { cap: boolean }) {
   return (

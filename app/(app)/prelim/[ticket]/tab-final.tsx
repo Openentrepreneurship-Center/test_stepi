@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { PrelimFinal, PrelimFinalRow } from "@/lib/api";
 import { BLABEL, XBtn, shownNo } from "./parts";
+import { useColFilter } from "./col-filter";
 import type { Ctx } from "./result-view";
 
 type Filter = "all" | PrelimFinalRow["st"];
@@ -20,7 +21,13 @@ const JCLS: Record<string, string> = { confirm: "v", hold: "h", dismiss: "ok" };
 export default function FinalTab({ ctx, final }: { ctx: Ctx; final: PrelimFinal }) {
   const { exportUrl, focusNo, go } = ctx;
   const [filter, setFilter] = useState<Filter>("all");
-  const rows = filter === "all" ? final.rows : final.rows.filter((r) => r.st === filter);
+  // 판정은 위 판정 필터로 거르므로 열 메뉴를 두지 않음
+  const t = useColFilter(filter === "all" ? final.rows : final.rows.filter((r) => r.st === filter), (r) => r.id, {
+    no: { get: (r) => r.no, sort: true },
+    kind: { get: (r) => r.kind, filter: true },
+    cat: { get: (r) => r.cat, filter: true },
+  });
+  const rows = t.shown;
   const people = new Set(rows.map((r) => r.no)).size;
   const jump = (r: PrelimFinalRow) => go(r.kind === "자기소개서" ? "essay" : "attach", { focus: r.no });
 
@@ -36,9 +43,11 @@ export default function FinalTab({ ctx, final }: { ctx: Ctx; final: PrelimFinal 
               </button>
             ))}
           </div>
-          <span className="hint">
-            {rows.length}건 · 지원자 {people}명
-          </span>
+          {t.note ?? (
+            <span className="hint">
+              {rows.length}건 · 지원자 {people}명
+            </span>
+          )}
           <XBtn href={exportUrl("final")} title="전체 엑셀 다운로드" />
           <XBtn href={exportUrl("final-v")} cap="위배" title="위배 확정 엑셀 다운로드" />
         </div>
@@ -47,9 +56,9 @@ export default function FinalTab({ ctx, final }: { ctx: Ctx; final: PrelimFinal 
         <table className="dtable">
           <thead>
             <tr>
-              <th style={{ width: 150 }}>수험번호</th>
-              <th style={{ width: 110 }}>구분</th>
-              <th style={{ width: 150 }}>위배 항목</th>
+              <th style={{ width: 150 }}>{t.head("no", "수험번호")}</th>
+              <th style={{ width: 120 }}>{t.head("kind", "구분")}</th>
+              <th style={{ width: 150 }}>{t.head("cat", "위배 항목")}</th>
               <th>위배 단어</th>
               <th style={{ width: 220 }}>위치</th>
               <th className="jcol" style={{ width: 140 }}>판정</th>
