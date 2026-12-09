@@ -3,7 +3,6 @@
 import type { PrelimCommittee } from "@/lib/api";
 import { Dash, Fold, OUT_STAGES, STAGES, XBtn, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
-import { CriteriaLink } from "../guide/criteria";
 
 function AdvisorTag({ c }: { c: PrelimCommittee }) {
   return (
@@ -93,8 +92,6 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <CriteriaLink tab="exx" ticket={ctx.ticket} />
-
       <div className="panel">
         <header>
           <h2>외부위원 및 기관 목록</h2>

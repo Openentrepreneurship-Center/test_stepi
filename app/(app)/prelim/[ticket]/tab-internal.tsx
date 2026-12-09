@@ -3,7 +3,6 @@
 import type { PrelimDegreeAiRow } from "@/lib/api";
 import { Dash, UpBtn, XBtn, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
-import { CriteriaLink } from "../guide/criteria";
 
 const REASON_CLS: Record<string, string> = { 연구책임자: "r-pi", 상급결재권자: "r-pi", 소속부서장: "r-hd", 동일학력: "r-dg", 지도교수: "r-dg" };
 const STEPI = "과학기술정책연구원";
@@ -99,8 +98,6 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <CriteriaLink tab="inx" ticket={ctx.ticket} />
-
       <div className="panel">
         <header>
           <h2>내부 제척위원 전체 목록</h2>

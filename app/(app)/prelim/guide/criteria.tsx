@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ShieldAlert } from "lucide-react";
+import { Info, ShieldAlert } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { isNotFound, prelim } from "@/lib/api";
 import "../prelim.css";
@@ -63,19 +63,21 @@ const CRITERIA: [CriteriaTab, string, [string, ReactNode][]][] = [
   ],
 ];
 
-/** 결과 탭 오른쪽 위 작은 링크. 누르면 예시 항목의 같은 탭. 요약 탭은 검토 번호를 넘겨 그 검토의 알림을 같이 봄 */
+/** 결과 화면 제목 옆 링크(탭과 상관없이 같은 자리). 보던 탭과 검토 번호를 넘겨 점검 기준 안내 맨 위에 그 검토의 알림을 같이 봄 */
 export function CriteriaLink({ tab, ticket }: { tab?: CriteriaTab; ticket?: string }) {
   const q = new URLSearchParams();
   if (tab) q.set("tab", tab);
   if (ticket) q.set("ticket", ticket);
   return (
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: -12 }}>
-      <Link className="tpl-link" style={{ marginTop: 0 }} href={`/prelim/guide?${q}`}>
-        점검 기준 보기
-      </Link>
-    </div>
+    // 검토 알림도 이 화면에서 보므로 글자 링크보다 눈에 띄게 앱 공통 테두리 단추(btn-ghost)로 둠
+    <Link className="btn-ghost inline-flex items-center gap-1.5 !text-[15.5px] tracking-normal" href={`/prelim/guide?${q}`}>
+      <Info size={16} aria-hidden />
+      점검 기준 보기
+    </Link>
   );
 }
+
+export const CRITERIA_TABS = CRITERIA.map(([k]) => k);
 
 /** 경고문을 문장 단위로 나눔. 괄호 안이나 파일 이름 안의 마침표는 문장 끝으로 보지 않음 */
 function splitSentences(text: string): string[] {
