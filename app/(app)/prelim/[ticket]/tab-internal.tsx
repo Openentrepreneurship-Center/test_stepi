@@ -105,8 +105,8 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
   };
   const pf = useColFilter(internal, (f) => f.id, {
     no: { get: (f) => f.no, sort: true },
-    from: { get: (f) => f.from ?? (f.kind === "내부참여" ? f.dfrom : null), sort: true },
-    to: { get: (f) => f.to ?? (f.kind === "내부참여" ? f.dto : null), sort: true },
+    from: { get: (f) => f.from, sort: true },
+    to: { get: (f) => f.to, sort: true },
     pi: { get: (f) => f.pi, filter: true },
     s: { get: (f) => f.s, sort: true },
     e: { get: (f) => f.e, sort: true },
@@ -230,6 +230,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                   <td className="nm">{f.name}</td>
                   <td>
                     {f.project}
+                    {f.lead && <div className="hint">과제책임자 {f.lead}</div>}
                     {!!f.cands?.length && (
                       <div className="grid gap-1 mt-2">
                         <span className="hint">비슷한 과제명 후보</span>
@@ -256,10 +257,10 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                     )}
                   </td>
                   <td className="mono">
-                    <Dash v={f.from ?? (f.kind === "내부참여" ? f.dfrom : null)} />
+                    <Dash v={f.from} />
                   </td>
                   <td className="mono">
-                    <Dash v={f.to ?? (f.kind === "내부참여" ? f.dto : null)} />
+                    <Dash v={f.to} />
                   </td>
                   {/* 연구 목록에서 아무것도 못 찾은 줄은 다섯 칸을 합쳐 안내를 한 번만 */}
                   {f.pi || f.s || f.e || f.ap || f.flag ? (

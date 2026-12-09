@@ -196,10 +196,10 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
                     <td>{f.project}</td>
                     <td>{f.kind}</td>
                     <td className="mono">
-                      <Dash v={f.from ?? (f.kind === "내부참여" ? f.dfrom : null)} />
+                      <Dash v={f.from} />
                     </td>
                     <td className="mono">
-                      <Dash v={f.to ?? (f.kind === "내부참여" ? f.dto : null)} />
+                      <Dash v={f.to} />
                     </td>
                     <td className="nm">{f.pi || "-"}</td>
                     <td>{f.flag ? <Y2 yes={f.flag === "yes"} /> : <span className="no2">연구 종료일 미입력</span>}</td>

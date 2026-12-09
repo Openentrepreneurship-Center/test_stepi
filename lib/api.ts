@@ -921,6 +921,8 @@ export interface PrelimInternalRow {
   id: string; no: string; name: string; project: string;
   from: string | null; to: string | null; kind: "내부참여" | "외부참여";
   dept?: string | null; dfrom?: string | null; dto?: string | null;
+  /** 지원자가 지원정보에 적은 과제책임자(참고 표시). 제척은 연구 목록의 pi 로만 함 */
+  lead?: string | null;
   pi: string | null; s: string | null; e: string | null; ap: string | null;
   flag: "yes" | "no" | null;
   /** 과제명이 연구 목록과 같지 않은 줄의 비슷한 과제명 후보. picked 는 담당자가 확정한 후보 id */
