@@ -985,7 +985,8 @@ export interface PrelimCommittee {
   /** 섭외 회차. 날짜·전형은 그 값을 싣기 전에 저장한 명단이면 null */
   rounds?: { date: string | null; recruitment: string | null; job_group: string | null; employment: string | null; stage: string | null; title?: string | null }[];
 }
-export interface PrelimOrgRow { org: string; people: number; count: number; within: number }
+/** kind: 제척 기준 정보 연구기관의 계열(NRC·NST). api 재시작 전 응답이나 목록에서 빠진 기관은 없음 */
+export interface PrelimOrgRow { org: string; people: number; count: number; within: number; kind?: string | null }
 export interface PrelimPersonRow {
   no: string; name: string; essay: number; attach: number; internal: number; external: number;
   essay_done: boolean; out: string | null;

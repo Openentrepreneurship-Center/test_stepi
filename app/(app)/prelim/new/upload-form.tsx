@@ -534,7 +534,7 @@ export default function UploadForm() {
                     <option value="">이번 공고 직군·고용형태 선택</option>
                     {jobChoices(rounds).map((p) => (
                       <option key={JSON.stringify(p)} value={JSON.stringify(p)}>
-                        {p.filter(Boolean).join(" · ")}
+                        {p[0] + (p[1] ? `(${p[1]})` : "")}
                       </option>
                     ))}
                   </select>
@@ -552,7 +552,10 @@ export default function UploadForm() {
                               setRoundJob("");
                             }}
                           />
-                          {[r.held_on, r.recruitment, r.job_group, r.employment, `외부위원 ${r.count}명`]
+                          {[
+                            [r.held_on, r.recruitment, r.job_group].filter(Boolean).join(" · ") + (r.employment ? `(${r.employment})` : ""),
+                            `외부위원 ${r.count}명`,
+                          ]
                             .filter(Boolean)
                             .join(" · ")}
                         </label>

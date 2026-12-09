@@ -13,7 +13,7 @@ import {
   useAttachUpload,
   type ZipHandle,
 } from "../attach-upload";
-import { Fold, XBtn, shownNo } from "./parts";
+import { Fold, XBtn, shownNo, tabsH } from "./parts";
 import type { Ctx } from "./result-view";
 import { useColFilter } from "./col-filter";
 
@@ -509,6 +509,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
     no: { get: (a) => a.no, sort: true },
     cat: { get: (a) => a.cat, filter: true },
     lang: { get: (a) => a.lang, filter: true },
+    kind: { get: (a) => (a.hand_mask ? "수기 마스킹" : ""), filter: true },
     dec: { get: (a) => VERDICT_WORD[stateOf(a).value ?? ""], filter: true },
   });
   const shownPeople = group(t.shown);
@@ -555,7 +556,11 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
       next.add(to);
       return next;
     });
-    setTimeout(() => document.querySelector(`tr[data-no="${CSS.escape(to)}"]`)?.scrollIntoView({ block: "start" }), 0);
+    // 지원자 줄(수험번호·성명)이 위에 붙는 탭 줄에 가리지 않게 그 높이만큼 덜 올림
+    setTimeout(() => {
+      const row = document.querySelector(`tr[data-no="${CSS.escape(to)}"]`);
+      if (row) scrollTo({ top: row.getBoundingClientRect().top + scrollY - tabsH() });
+    }, 0);
   };
   if (focusNo !== seenFocus) {
     setSeenFocus(focusNo);
@@ -667,7 +672,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                   <th style={{ width: 180 }}>{t.head("cat", "실적 카테고리")}</th>
                   <th style={{ width: 140 }}>{t.head("lang", "매칭 언어")}</th>
                   <th style={{ width: 120 }}>매칭 페이지</th>
-                  <th style={{ width: 120 }}>위배 종류</th>
+                  <th style={{ width: 120 }}>{t.head("kind", "위배 종류")}</th>
                   <th style={{ width: 290 }}>{t.head("dec", "판정 내용")}</th>
                 </tr>
               </thead>

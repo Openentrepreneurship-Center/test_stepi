@@ -312,9 +312,12 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .fname2 { word-break: break-all; }
 .prelim .vw { position: fixed; inset: 0; background: rgba(27, 26, 64, .32); display: grid; place-items: center; padding: 32px; z-index: 50; }
 .prelim .vw-box { background: #fff; width: min(980px, 100%); max-height: 88vh; display: flex; flex-direction: column; border: 1px solid var(--line-strong); }
-.prelim .vw-head { position: relative; padding: 18px 64px 18px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.prelim .vw-head { position: relative; padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+/* 파일 이름이 길면 제목 칸 안에서만 꺾임. 도구 줄이 아래로 밀리지 않음 */
+.prelim .vw-head > div:first-child { min-width: 0; }
 .prelim .vw-head h2 { font-size: 18px; font-weight: 600; word-break: break-all; }
-.prelim .vw-tools { display: flex; gap: 8px; align-items: center; }
+/* 닫기 X 아래로 내려 다운로드가 그 줄 맨 오른쪽 끝에 닿게 함 */
+.prelim .vw-tools { display: flex; gap: 8px; align-items: center; flex: none; margin-top: 34px; }
 .prelim .vw-x { position: absolute; top: 8px; right: 8px; }
 /* 긴 화면 이동 버튼: 오른쪽 아래 세로 넷, 이름은 왼쪽 말풍선(첨부 말줄임 말풍선과 같은 색, 글자는 조금 크게) */
 /* 맨 아래 줄 오른쪽 끝이 버튼에 가려 남지 않게 버튼 높이만큼 끝에 여백 */

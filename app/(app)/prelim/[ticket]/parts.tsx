@@ -109,6 +109,9 @@ export function UpBtn({
   );
 }
 
+/** 위에 붙는 탭 줄이 가리는 높이. 스크롤로 옮길 때 빼야 가리는 줄이 없음 */
+export const tabsH = () => (document.querySelector(".prelim .tabs") as HTMLElement | null)?.offsetHeight ?? 0;
+
 /** 지금 탭의 '지원자별 상세 내역' 구역(접는 구역이거나 일반 구역) */
 const detailPanel = () =>
   [...document.querySelectorAll<HTMLElement>(".prelim .panel")].find(
@@ -140,8 +143,6 @@ export function ScrollJump() {
   // 맨 위·맨 아래·상세 내역은 바로 옮김(12/7 기관 요청: 부드러운 스크롤이 느림), 한 화면씩은 부드럽게
   const go = (top: number, now?: boolean) =>
     scrollTo({ top, behavior: now || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  // 위에 붙는 탭 줄이 가리는 높이는 빼야 건너뛰는 줄이 없음
-  const tabsH = () => (document.querySelector(".prelim .tabs") as HTMLElement | null)?.offsetHeight ?? 0;
   const page = () => (innerHeight - tabsH()) * 0.9;
   const toDetail = () => {
     const el = detailPanel();
