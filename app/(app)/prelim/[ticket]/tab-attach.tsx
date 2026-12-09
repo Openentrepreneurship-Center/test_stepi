@@ -41,7 +41,7 @@ export function attText(st: { value?: string; reason?: string | null }) {
   if (!st.value) return { cls: "non", t: "미판정" };
   if (st.value === "confirm") return { cls: "v", t: "위배" };
   if (st.value === "hold") return { cls: "hd", t: "보류" };
-  return { cls: "ok", t: `위배 아님(${st.reason || "사유 입력 필요"})` };
+  return { cls: "ok", t: st.reason?.trim() ? `위배 아님(${st.reason})` : "위배 아님" };
 }
 
 // 접힌 지원자 줄의 판정 합계. 판정 버튼과 같은 말
@@ -388,7 +388,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
         delete sent.current[id];
         if (!timers.current[id]) markSave(id, ok ? "saved" : "error");
         const item = attach.find((x) => x.id === id);
-        if (ok && text.trim() && item) closeIfDone(item);
+        if (ok && item) closeIfDone(item);
         // 입력이 멈춘 뒤에만 비움. 성공이면 서버 값과 같고, 실패면 서버 값으로 되돌아감
         if (!timers.current[id]) dropDraft(id);
       });
@@ -412,10 +412,10 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
     const draft = drafts[a.id];
     return saved.value === "dismiss" && draft !== undefined ? { ...saved, reason: draft } : saved;
   };
-  // 판정 완료로 치는 건: 위배, 사유까지 저장된 문제 없음. 보류는 아직 끝나지 않은 것
+  // 판정 완료로 치는 건: 위배, 문제 없음(사유는 선택). 보류는 아직 끝나지 않은 것
   const settled = (a: PrelimAttachItem) => {
     const st = attachState(a, verdicts.attach);
-    return st.value === "confirm" || (st.value === "dismiss" && !!st.reason?.trim());
+    return st.value === "confirm" || st.value === "dismiss";
   };
   const fileBtns = (a: PrelimAttachItem) => (
     <div className="jbtns">
