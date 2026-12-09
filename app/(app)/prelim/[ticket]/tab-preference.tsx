@@ -7,6 +7,7 @@ import NotUploaded from "./not-uploaded";
 import { Fold, XBtn, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
 import { attachFileUrl, attachPageUrl } from "./tab-attach";
+import { useColFilter } from "./col-filter";
 
 export const PREF_LABEL: Record<string, string> = { grant: "가점 부여", deny: "가점 미부여", hold: "보류" };
 const PREF_CLS: Record<string, string> = { grant: "ok", deny: "v", hold: "hd" };
@@ -139,6 +140,16 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const pref = derived.pref;
   const status = data.attach_status;
+  const t = useColFilter(
+    pref?.rows ?? [],
+    (r) => r.no,
+    {
+      no: { get: (r) => r.no, sort: true },
+      cat: { get: (r) => r.cats.map((c) => c.cat), filter: true },
+      dec: { get: (r) => PREF_LABEL[r.verdict?.value ?? ""] ?? "미판정", filter: true },
+    },
+    "명",
+  );
 
   // 첨부 업로드·검사 중에는 첨부 탭과 같이 진행 중 표시만(사용자 11/20)
   if (["uploading", "queued", "scanning"].includes(status)) {
@@ -184,9 +195,11 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
         <header>
           <h2>검토 결과 요약표</h2>
           <div className="hdtools">
-            <span className="hint">
-              대상자 {rows.length}명 중 {done}명 판정
-            </span>
+            {t.note ?? (
+              <span className="hint">
+                대상자 {rows.length}명 중 {done}명 판정
+              </span>
+            )}
             <XBtn href={exportUrl("pref")} title="전체 엑셀 다운로드" />
           </div>
         </header>
@@ -194,11 +207,11 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
           <table className="dtable">
             <thead>
               <tr>
-                <th style={{ width: 110 }}>수험번호</th>
+                <th style={{ width: 110 }}>{t.head("no", "수험번호")}</th>
                 <th style={{ width: 80 }}>성명</th>
-                <th style={{ width: 260 }}>해당 항목</th>
+                <th style={{ width: 260 }}>{t.head("cat", "해당 항목")}</th>
                 <th>증빙 파일 · 원본 확인</th>
-                <th style={{ width: 120 }}>판정 내용</th>
+                <th style={{ width: 130 }}>{t.head("dec", "판정 내용")}</th>
               </tr>
             </thead>
             <tbody>
@@ -209,7 +222,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                   </td>
                 </tr>
               ) : (
-                rows.map((r) => (
+                t.shown.map((r) => (
                   <tr key={r.no} data-no={r.no} className={focusNo === r.no ? "focus" : undefined}>
                     <td className="mono">{shownNo(r.no)}</td>
                     <td className="nm">{r.name}</td>

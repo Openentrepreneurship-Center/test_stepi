@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { PrelimEssayItem } from "@/lib/api";
 import { BLABEL, Fold, XBtn, shownNo } from "./parts";
+import { useColFilter } from "./col-filter";
 import type { Ctx } from "./result-view";
 
 export default function EssayTab({ ctx }: { ctx: Ctx }) {
@@ -21,6 +22,12 @@ export default function EssayTab({ ctx }: { ctx: Ctx }) {
   );
   const toggle = (t: string) => setPicked((s) => (s.includes(t) ? s.filter((x) => x !== t) : [...s, t]));
   const cur = (id: string) => verdicts.essay[id]?.value;
+  // 위배 항목은 위 점검 유형으로 거르므로 열 메뉴를 두지 않음
+  const t = useColFilter(essay, (b) => b.id, {
+    no: { get: (b) => b.no, sort: true },
+    item: { get: (b) => b.item, filter: true },
+    dec: { get: (b) => BLABEL[cur(b.id) ?? ""] ?? "미판정", filter: true },
+  });
 
   const decButtons = (id: string) => {
     const c = cur(id);
@@ -81,9 +88,7 @@ export default function EssayTab({ ctx }: { ctx: Ctx }) {
         <header>
           <h2>검토 결과 요약표</h2>
           <div className="hdtools">
-            <span className="hint">
-              {picked.length ? `${essay.length}건` : `${kpi.essay_total}건`}
-            </span>
+            {t.note ?? <span className="hint">{picked.length ? `${essay.length}건` : `${kpi.essay_total}건`}</span>}
             <XBtn href={exportUrl("essay")} title="전체 엑셀 다운로드" />
             <XBtn href={exportUrl("essay-v")} cap="위배" title="위배 확정 엑셀 다운로드" />
           </div>
@@ -92,15 +97,15 @@ export default function EssayTab({ ctx }: { ctx: Ctx }) {
           <table className="dtable">
             <thead>
               <tr>
-                <th style={{ width: 88 }}>수험번호</th>
+                <th style={{ width: 100 }}>{t.head("no", "수험번호")}</th>
                 <th style={{ width: 100 }}>위배 항목</th>
                 <th>위배 단어</th>
-                <th style={{ width: 150 }}>자기소개서 항목</th>
-                <th style={{ width: 100 }}>판정</th>
+                <th style={{ width: 160 }}>{t.head("item", "자기소개서 항목")}</th>
+                <th style={{ width: 100 }}>{t.head("dec", "판정")}</th>
               </tr>
             </thead>
             <tbody>
-              {essay.map((b) => {
+              {t.shown.map((b) => {
                 const d = cur(b.id);
                 return (
                   <tr key={b.id}>

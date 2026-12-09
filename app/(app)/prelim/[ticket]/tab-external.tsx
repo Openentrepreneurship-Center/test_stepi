@@ -1,7 +1,8 @@
 "use client";
 
 import type { PrelimCommittee } from "@/lib/api";
-import { Dash, Fold, OUT_STAGES, STAGES, XBtn, Y2, shownNo } from "./parts";
+import { Dash, Fold, OUT_STAGES, STAGES, XBtn, Y2, shownNo, y2Word } from "./parts";
+import { useColFilter } from "./col-filter";
 import type { Ctx } from "./result-view";
 
 function AdvisorTag({ c }: { c: PrelimCommittee }) {
@@ -89,6 +90,14 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
   const dropped = derived.summary_fixed.dropped_count;
   const detail = derived.exx_detail;
   const advisor = derived.exx_advisor ?? [];
+  // 전형 결과 칸이 지원자 줄을 세로로 합치므로 정렬은 수험번호만(다른 열로 섞으면 합친 칸이 깨짐)
+  const ef = useColFilter(detail, (f) => f.id, {
+    no: { get: (f) => f.no, sort: true },
+    org: { get: (f) => f.org, filter: true },
+    y2: { get: (f) => y2Word(f.within2y, f.to), filter: true },
+    out: { get: (f) => (verdicts.out[f.no]?.value ? `${verdicts.out[f.no]?.value} 탈락` : "미선택"), filter: true },
+  });
+  const shownDetail = ef.shown;
 
   return (
     <>
@@ -240,7 +249,7 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
 
       <Fold
         title="지원자별 상세 내역"
-        hint={`${detail.length}건`}
+        hint={ef.note ?? `${detail.length}건`}
         open={!!focusNo}
         tools={
           <>
@@ -253,23 +262,27 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
           <table className="dtable">
             <thead>
               <tr>
-                <th style={{ width: 88 }}>수험번호</th>
+                <th style={{ width: 100 }}>{ef.head("no", "수험번호")}</th>
                 <th style={{ width: 84 }}>지원자 성명</th>
-                <th>경력기관명</th>
+                <th>{ef.head("org", "경력기관명")}</th>
                 <th style={{ width: 104 }}>근무 시작일</th>
                 <th style={{ width: 104 }}>근무 종료일</th>
-                <th style={{ width: 150 }}>평가기준일 2년 이내 여부</th>
-                <th style={{ width: 170 }}>전형 결과</th>
+                <th style={{ width: 170 }}>{ef.head("y2", "평가기준일 2년 이내 여부")}</th>
+                <th style={{ width: 170 }}>{ef.head("out", "전형 결과")}</th>
               </tr>
             </thead>
             <tbody>
-              {detail.map((f, i) => {
+              {shownDetail.map((f, i) => {
                 const out = verdicts.out[f.no]?.value;
+                // 거르면 지원자 줄 수가 바뀌므로 합친 칸을 보이는 줄로 다시 셈
+                const first = shownDetail[i - 1]?.no !== f.no;
+                let span = 1;
+                while (shownDetail[i + span]?.no === f.no) span++;
                 // 한 지원자의 여러 줄은 전형 결과 칸이 세로로 합쳐져 있어, 줄마다 테두리를 치지 않고 묶음 전체를 한 상자로 강조함
                 const focused = focusNo === f.no;
-                const last = detail[i + 1]?.no !== f.no;
+                const last = shownDetail[i + 1]?.no !== f.no;
                 const cls =
-                  [f.out ? "dropped" : "", focused ? "gfocus" : "", focused && f.first ? "gf-first" : "", focused && last ? "gf-last" : ""]
+                  [f.out ? "dropped" : "", focused ? "gfocus" : "", focused && first ? "gf-first" : "", focused && last ? "gf-last" : ""]
                     .filter(Boolean)
                     .join(" ") || undefined;
                 return (
@@ -286,8 +299,8 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
                     <td>
                       <Y2 yes={f.within2y} to={f.to} />
                     </td>
-                    {f.first && (
-                      <td rowSpan={f.span} className={focused ? "gf-span" : undefined}>
+                    {first && (
+                      <td rowSpan={span} className={focused ? "gf-span" : undefined}>
                         <div className="outbtns">
                           {OUT_STAGES.map((st) => (
                             <button
