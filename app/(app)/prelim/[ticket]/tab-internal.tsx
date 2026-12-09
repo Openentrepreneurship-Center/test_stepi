@@ -32,11 +32,11 @@ function AiRow({ d, cls, judge, busy }: { d: PrelimDegreeAiRow; cls?: string; ju
     <tr data-no={d.no} className={cls}>
       <td className="mono">{shownNo(d.no)}</td>
       <td className="nm">{d.name}</td>
+      <td className="nm">{d.staff}</td>
       <td className="kw">{d.deg}</td>
       <td>{d.school}</td>
-      <td style={{ whiteSpace: "pre-line" }}>{d.major || <span className="no2">빈 칸</span>}</td>
       <td className="kw">{d.prof}</td>
-      <td className="nm">{d.staff}</td>
+      <td style={{ whiteSpace: "pre-line" }}>{d.major || <span className="no2">빈 칸</span>}</td>
       <td style={{ whiteSpace: "pre-line" }}>{d.staffMajor || <span className="no2">빈 칸</span>}</td>
       <td>
         <span className={`tag wrap ${AI_CLS[d.relation] ?? "ai-unk"}`}>{d.label}</span>
@@ -83,11 +83,11 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
     <tr>
       <th className="kw" style={{ width: 116, minWidth: 116 }}>수험번호</th>
       <th className="kw" style={{ width: 80, minWidth: 80 }}>성명</th>
+      <th className="kw">내부직원</th>
       <th className="kw">학위</th>
       <th>학교</th>
-      <th>지원자 학과(전공)</th>
       <th className="kw">지도교수</th>
-      <th className="kw">내부직원</th>
+      <th>지원자 학과(전공)</th>
       <th>내부직원 학과(전공)</th>
       <th style={{ width: 112 }}>AI 비교 결과</th>
       <th>근거</th>
