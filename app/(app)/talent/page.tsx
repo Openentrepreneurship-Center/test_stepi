@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ListChecks, Plus, X } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { ExperimentalBadge } from "@/components/mock-mark";
 import { Bar, Skeleton, SkeletonCells } from "@/components/page-skeleton";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { api, ApiError, type JobSummary, type TalentAxis, type TalentCriteria, type TalentCriterion, type TalentCriterionInput, type TalentPreviewRow } from "@/lib/api";
@@ -209,7 +208,6 @@ export default function TalentCriteriaPage() {
                 <h2 className="text-[16px] font-bold tracking-[-0.01em] text-[var(--ink)]">
                   {axis?.no}. {axis?.axis}
                 </h2>
-                <ExperimentalBadge />
                 {axis && (
                   <button type="button" className="px-2 py-1 text-[14px] text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline" onClick={() => openAxis(axis)}>
                     수정

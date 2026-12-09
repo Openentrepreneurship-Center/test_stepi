@@ -16,7 +16,6 @@ import {
 import RadarCard from "@/components/radar-card";
 import TalentEvidenceDrawer from "@/components/talent-evidence-drawer";
 import { Bar, Skeleton } from "@/components/page-skeleton";
-import { ExperimentalBadge } from "@/components/mock-mark";
 
 /**
  * 인재상 유형 도달도: 1안과 2안을 한 화면에 위아래로 쌓음
@@ -211,7 +210,7 @@ export default function TalentTypesSection({
   return (
     // 자기소개서 탭과 같은 간격으로 카드를 쌓음
     <div className="print-flow print-sections flex flex-col gap-5">
-      <p className="text-sm text-[var(--ink-muted)]">초기 판정입니다. 추가 요청·미확정 기준은 점수에서 제외됩니다. {evaluation.reference_date ? `기준일: ${evaluation.reference_date}` : "기준일 미지정으로 최근 연도·기간 판정을 보류합니다."}</p>
+      <p className="text-sm text-[var(--ink-muted)]">추가 요청·미확정 기준은 점수에서 제외됩니다. {evaluation.reference_date ? `기준일: ${evaluation.reference_date}` : "기준일 미지정으로 최근 연도·기간 판정을 보류합니다."}</p>
       <style>{`
         @keyframes stepi-talent-grow {
           from {transform: scaleX(0);}
@@ -226,7 +225,6 @@ export default function TalentTypesSection({
       <Block
         title="선정 인재상"
         count={status === "loading" ? "" : status === "error" ? "불러오기 실패" : isDefault ? "기본 예시" : `${sets.length}세트`}
-        badge={<><ExperimentalBadge /><span className="text-xs">엑셀 v0.2 초기 판정</span></>}
         desc={
           <>
             {status === "ready" && isDefault ? "저장된 인재상 세트가 없어 기본 예시를 표시합니다." : "이번 분석에 적용된 인재상입니다."} 왼쪽 메뉴의{" "}
@@ -284,7 +282,6 @@ export default function TalentTypesSection({
         title="전체 인재상"
         split
         count={`${evaluation.axes.length}개`}
-        badge={<><ExperimentalBadge /><span className="text-xs">엑셀 v0.2 초기 판정</span></>}
         desc={
           <>
             인재상마다 판정 가능한 문항 중 충족한 수로 점수를 냅니다. 미확정 기준과 자료 부족은 판정 불가로 표시합니다.{" "}
