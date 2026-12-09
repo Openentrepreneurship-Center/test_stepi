@@ -19,23 +19,15 @@ import { useColFilter } from "./col-filter";
 
 export const pageLabel = (a: PrelimAttachItem) =>
   a.is_image ? "표지" : a.hits.length ? a.hits.map((n) => `${n}p`).join(", ") : "파일명";
-/** 위배 종류의 기본값. 이것만 태그 없이 일반 글자로 보임 */
+/** 위배 종류의 기본값. 접힌 지원자 줄에서는 세지 않음 */
 const NAME_MATCH = "성명 매칭";
+/** 직접 봐야 해서 위배 종류 가운데 이것만 칠함 */
+const HAND_MASK = "수기 마스킹";
 /** 위배 종류 열 값. 판정이 아니라 검출 성격이라 담당자가 판정을 바꿔도 시스템 제안 사유를 그대로 씀 */
 const kindOf = (a: PrelimAttachItem) =>
-  a.hand_mask ? "수기 마스킹" : a.suggested?.reason?.trim() || (a.in_filename || a.hits.length === 0 ? "파일명" : NAME_MATCH);
-/** 접힌 지원자 줄 태그 순서. 여기에 없는 값은 나온 순서대로 뒤에 */
-const KIND_ORDER = ["수기 마스킹", "파일명", "다중 성명 나열", "가림 확인", "텍스트 확인 결과 성명 미검출"];
-/** 위배 종류 먹색 태그. 짧은 값은 한 줄로 두어 칸을 넓히고, 긴 값만 칸 안에서 낱말 단위로 꺾음 */
-const KindTag = ({ k, label = k }: { k: string; label?: string }) => {
-  // shortcut: 종류 글자 10자 넘음으로만 긴 값을 가름. 열 너비나 시스템 제안 사유 글자가 바뀌면 기준을 다시 봄
-  const long = k.length > 10;
-  return (
-    <span className={`tag rtag r-hand${long ? " wrap" : ""}`} style={long ? { wordBreak: "keep-all" } : undefined}>
-      {label}
-    </span>
-  );
-};
+  a.hand_mask ? HAND_MASK : a.suggested?.reason?.trim() || (a.in_filename || a.hits.length === 0 ? "파일명" : NAME_MATCH);
+/** 접힌 지원자 줄 종류 순서. 여기에 없는 값은 나온 순서대로 뒤에 */
+const KIND_ORDER = [HAND_MASK, "파일명", "다중 성명 나열", "가림 확인", "텍스트 확인 결과 성명 미검출"];
 const IMAGE_RE = /\.(jpe?g|png|bmp|tiff?|gif)$/i;
 /** 쪽 그림을 보여 줄 수 있는 형식(pdf, 이미지). docx·hwp 는 발췌 문장만 */
 export const canRender = (a: { file: string }) => /\.pdf$/i.test(a.file) || IMAGE_RE.test(a.file);
@@ -483,7 +475,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
           {jbtn("dismiss", "d", "문제 없음")}
           {jbtn("hold", "h", "보류")}
           {/* 표에서는 위배 종류 열에 보임 */}
-          {inViewer && a.hand_mask && <span className="tag rtag r-hand">수기 마스킹</span>}
+          {inViewer && a.hand_mask && <span className="tag rtag r-hand">{HAND_MASK}</span>}
         </div>
         {st.value === "dismiss" && (
           <textarea
@@ -738,7 +730,11 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                             // 건수만 다음 줄로 떨어지지 않게 줄바꿈 없는 공백으로 이음
                             return [...new Set([...KIND_ORDER, ...ks])]
                               .filter((k) => ks.includes(k))
-                              .map((k) => <KindTag key={k} k={k} label={`${k}\u00a0${ks.filter((x) => x === k).length}`} />);
+                              .map((k) => (
+                                <span key={k} className={k === HAND_MASK ? "tag rtag r-hand" : "hint"}>
+                                  {`${k}\u00a0${ks.filter((x) => x === k).length}`}
+                                </span>
+                              ));
                           })()}
                         </div>
                       </td>
@@ -764,7 +760,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                           <td>{a.cat}</td>
                           <td style={{ whiteSpace: "nowrap" }}>{langLabel(a)}</td>
                           <td className="mono" style={{ whiteSpace: "normal" }}>{pageLabel(a)}</td>
-                          <td>{kindOf(a) === NAME_MATCH ? NAME_MATCH : <KindTag k={kindOf(a)} />}</td>
+                          <td>{a.hand_mask ? <span className="tag rtag r-hand">{kindOf(a)}</span> : kindOf(a)}</td>
                           <td>{judgeCell(a)}</td>
                         </tr>
                       ))}

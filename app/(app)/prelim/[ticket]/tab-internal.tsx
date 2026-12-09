@@ -5,7 +5,6 @@ import { Dash, UpBtn, XBtn, Y2, shownNo, y2Word } from "./parts";
 import { useColFilter } from "./col-filter";
 import type { Ctx } from "./result-view";
 
-const REASON_CLS: Record<string, string> = { 연구책임자: "r-pi", 상급결재권자: "r-pi", 소속부서장: "r-hd", 동일학력: "r-dg", 지도교수: "r-dg" };
 const STEPI = "과학기술정책연구원";
 
 const AI_CLS: Record<string, string> = {
@@ -161,15 +160,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                     <td className="nm">{r.name}</td>
                     <td>{r.title}</td>
                     <td>{r.dept}</td>
-                    <td>
-                      <div className="chips">
-                        {r.reasons.map((x) => (
-                          <span className={`tag rtag ${REASON_CLS[x] ?? ""}`} key={x}>
-                            {x}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
+                    <td>{r.reasons.join(" · ")}</td>
                     <td>
                       <div className="nos">
                         {r.nos.map((n) => (

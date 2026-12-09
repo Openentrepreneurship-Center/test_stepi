@@ -271,9 +271,6 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .dec .btn.d[aria-pressed=true] { background: #0e6027; border-color: #0e6027; color: #fff; }
 .prelim .dec .btn.h[aria-pressed=true] { background: var(--orange); border-color: var(--orange); color: #fff; }
 .prelim .dec .now { margin-left: auto; font-size: 14.5px; color: var(--muted); }
-.prelim .tag.rtag.r-pi { background: var(--navy); color: #fff; }
-.prelim .tag.rtag.r-hd { background: var(--green); color: #fff; }
-.prelim .tag.rtag.r-dg { background: var(--orange); color: #fff; }
 .prelim .tag.rtag.r-hand { background: var(--ink); color: #fff; align-self: center; }
 .prelim .pill.srcpill.src-prev { background: var(--navy); color: #fff; }
 .prelim .pill.srcpill.src-same { background: var(--orange); color: #fff; }
