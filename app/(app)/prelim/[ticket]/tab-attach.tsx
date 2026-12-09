@@ -653,7 +653,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
 
       <div className="panel">
         <header>
-          <h2>지원자별 상세 내역</h2>
+          <h2>검토 결과 요약표</h2>
           <div className="hdtools">
             {t.note ?? (
               <span className="hint">
