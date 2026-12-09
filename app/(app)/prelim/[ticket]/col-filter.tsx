@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, EllipsisVertical } from "lucide-react";
+import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, EllipsisVertical, Funnel } from "lucide-react";
 
 type Val = string | string[] | null | undefined;
 /** 열 이름 → 줄에서 값 꺼내기. sort 는 정렬, filter 는 값 골라 보기를 켬. 값이 여럿이면 그중 하나라도 고른 값이면 보임 */
@@ -109,10 +109,13 @@ function ColMenu({
     else removeEventListener("scroll", place, true);
   };
   const item = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-[var(--surface)]";
+  // prelim.css 의 '.prelim button { color: inherit }'·'.prelim .dtable input' 가 Tailwind 보다 앞서므로 색·체크박스 크기는 style 로 줌
+  const navy = { color: "var(--navy)", fontWeight: 600 };
   const sortBtn = (d: boolean, text: string, Icon: typeof ArrowUpNarrowWide) => (
     <button
       type="button"
-      className={`${item} ${desc === d ? "font-semibold text-[var(--navy)]" : ""}`}
+      className={item}
+      style={desc === d ? navy : undefined}
       aria-pressed={desc === d}
       onClick={() => onSort(desc === d ? undefined : d)}
     >
@@ -128,10 +131,14 @@ function ColMenu({
         type="button"
         popoverTarget={id}
         onClick={place}
-        aria-label={`${label} 정렬·필터${active ? " (적용 중)" : ""}`}
-        className={`rounded p-0.5 ${active ? "bg-[var(--navy)] text-white" : "text-[var(--muted)] hover:text-[var(--ink)]"}`}
+        aria-label={`${label} 정렬·필터${desc === undefined ? "" : desc ? " (내림차순)" : " (오름차순)"}${picked.length ? " (필터 적용 중)" : ""}`}
+        className="inline-flex items-center gap-0.5 rounded p-0.5 hover:bg-[var(--line)]"
+        style={{ color: active ? "var(--navy)" : "var(--muted)" }}
       >
-        <EllipsisVertical size={15} aria-hidden="true" />
+        {/* 엑셀·Google 스프레드시트처럼 정렬 중이면 화살표, 거르는 중이면 깔때기 */}
+        {desc !== undefined && (desc ? <ArrowDown size={15} aria-hidden="true" /> : <ArrowUp size={15} aria-hidden="true" />)}
+        {picked.length > 0 && <Funnel size={14} fill="currentColor" aria-hidden="true" />}
+        {!active && <EllipsisVertical size={15} aria-hidden="true" />}
       </button>
       <div
         ref={pop}
@@ -154,6 +161,7 @@ function ColMenu({
                 <input
                   type="checkbox"
                   className="accent-[var(--navy)]"
+                  style={{ width: 16, height: 16, minWidth: 0, padding: 0, margin: 0, flex: "none" }}
                   checked={picked.includes(v)}
                   onChange={(e) => onPick(e.target.checked ? [...picked, v] : picked.filter((x) => x !== v))}
                 />
@@ -164,7 +172,7 @@ function ColMenu({
           </div>
         )}
         {picked.length > 0 && (
-          <button type="button" className={`${item} mt-1 justify-center border-t border-[var(--line)] text-[var(--navy)]`} onClick={() => onPick([])}>
+          <button type="button" className={`${item} mt-1 justify-center border-t border-[var(--line)]`} style={navy} onClick={() => onPick([])}>
             이 열 필터 해제
           </button>
         )}
