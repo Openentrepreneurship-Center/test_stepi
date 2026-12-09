@@ -96,6 +96,14 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
     </tr>
   );
   const fcls = (no: string) => (focusNo === no ? "focus" : undefined);
+  // 2년 판정이 없는 줄. cands 는 서버가 읽은 연구 목록에서 과제명이 같지 않은 줄에만 붙음(빈 목록 포함, derive.py).
+  // 없거나 후보를 확정했으면 대조는 됐고 연구 종료일만 빈 것이라 빈 칸
+  const noFlag = (f: (typeof internal)[number]) =>
+    !uploads.inx ? "연구 목록 업로드 후 자동 계산" : !f.cands || f.picked ? null : f.cands.length ? "후보 확정 후 자동 계산" : "연구 목록에서 과제명을 찾지 못함";
+  const noFlagCell = (f: (typeof internal)[number]) => {
+    const t = noFlag(f);
+    return t ? <span className="no2">{t}</span> : <Dash v={null} />;
+  };
   const pf = useColFilter(internal, (f) => f.id, {
     no: { get: (f) => f.no, sort: true },
     from: { get: (f) => f.from ?? (f.kind === "내부참여" ? f.dfrom : null), sort: true },
@@ -104,7 +112,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
     s: { get: (f) => f.s, sort: true },
     e: { get: (f) => f.e, sort: true },
     ap: { get: (f) => f.ap, filter: true },
-    y2: { get: (f) => (f.flag ? y2Word(f.flag === "yes") : "연구 목록 업로드 후 자동 계산"), filter: true },
+    y2: { get: (f) => (f.flag ? y2Word(f.flag === "yes") : noFlag(f)), filter: true },
   });
   const wf = useColFilter(work, (w) => w.id, {
     no: { get: (w) => w.no, sort: true },
@@ -277,12 +285,10 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                       <td>
                         <Dash v={f.ap} />
                       </td>
-                      <td>{f.flag ? <Y2 yes={f.flag === "yes"} /> : <span className="no2">연구 목록 업로드 후 자동 계산</span>}</td>
+                      <td>{f.flag ? <Y2 yes={f.flag === "yes"} /> : noFlagCell(f)}</td>
                     </>
                   ) : (
-                    <td colSpan={5}>
-                      <span className="no2">연구 목록 업로드 후 자동 계산</span>
-                    </td>
+                    <td colSpan={5}>{noFlagCell(f)}</td>
                   )}
                 </tr>
               ))}
