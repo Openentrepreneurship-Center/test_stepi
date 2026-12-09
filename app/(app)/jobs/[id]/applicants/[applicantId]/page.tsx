@@ -241,7 +241,7 @@ export default async function ApplicantDetailPage({
                 </Card>
 
                 {/* 학력 · 이력: 연혁 바 + 상세 목록 (우측 레일에서 이동). 리뷰어에게는 정량정보라 없음 */}
-                {!reviewer && <Card title="학력 · 이력">
+                {!reviewer && <Card title="학력 · 이력" ask="edu_career">
                   {sourceFailed ? (
                     <p className="text-[15px] text-[var(--ink-muted)]">학력·이력을 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.</p>
                   ) : (
