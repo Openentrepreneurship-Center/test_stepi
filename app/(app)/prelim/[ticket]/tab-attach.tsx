@@ -465,7 +465,8 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
           {jbtn("confirm", "c", "위배 확정")}
           {jbtn("dismiss", "d", "문제 없음")}
           {jbtn("hold", "h", "보류")}
-          {a.hand_mask && <span className="tag rtag r-hand">수기 마스킹</span>}
+          {/* 표에서는 위배 종류 열에 보임 */}
+          {inViewer && a.hand_mask && <span className="tag rtag r-hand">수기 마스킹</span>}
         </div>
         {st.value === "dismiss" && (
           <textarea
@@ -666,6 +667,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                   <th style={{ width: 180 }}>{t.head("cat", "실적 카테고리")}</th>
                   <th style={{ width: 140 }}>{t.head("lang", "매칭 언어")}</th>
                   <th style={{ width: 120 }}>매칭 페이지</th>
+                  <th style={{ width: 120 }}>위배 종류</th>
                   <th style={{ width: 290 }}>{t.head("dec", "판정 내용")}</th>
                 </tr>
               </thead>
@@ -706,6 +708,8 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                         <Kinds xs={p.items.map((a) => a.lang)} w={120} />
                       </td>
                       <td />
+                      {/* 12/7 기관 요청: 보기 창에만 있던 수기 마스킹 표시를 정리 표에도 */}
+                      <td>{p.items.some((a) => a.hand_mask) && <span className="tag rtag r-hand">수기 마스킹 {p.items.filter((a) => a.hand_mask).length}</span>}</td>
                       <td>
                         {all && (
                           <span className="badge ok pok">
@@ -728,12 +732,13 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                           <td>{a.cat}</td>
                           <td style={{ whiteSpace: "nowrap" }}>{langLabel(a)}</td>
                           <td className="mono" style={{ whiteSpace: "normal" }}>{pageLabel(a)}</td>
+                          <td>{a.hand_mask && <span className="tag rtag r-hand">수기 마스킹</span>}</td>
                           <td>{judgeCell(a)}</td>
                         </tr>
                       ))}
                     {lastNo === p.no && all && (
                       <tr className="pnote-row">
-                        <td colSpan={5}>
+                        <td colSpan={6}>
                           <div className="pnote" role="status">
                             <Check size={16} aria-hidden="true" />
                             {shownNo(p.no)} {p.name} 판정을 마쳤습니다 ({verdictSum})
