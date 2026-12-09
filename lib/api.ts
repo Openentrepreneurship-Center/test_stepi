@@ -960,6 +960,8 @@ export interface PrelimAdvisorRow {
   id: string; no: string; name: string; advisor: string; rule: "내부위원" | "직전 채용 위원";
   /** 제척(내부) 줄을 담당자가 동명이인으로 확인하면 dismiss */
   verdict?: "dismiss" | null;
+  /** 제척(내부) 줄: 그 지도교수를 적은 학력의 학교 · 학위, 같은 이름 직원의 직위 · 소속부서 */
+  advSchoolDeg?: string; staffTitleDept?: string;
 }
 export interface PrelimExternalRow {
   id: string; no: string; name: string; org: string;

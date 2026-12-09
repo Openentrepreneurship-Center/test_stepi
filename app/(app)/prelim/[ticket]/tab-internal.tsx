@@ -478,8 +478,16 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                   <tr key={a.id} data-no={a.no} className={fcls(a.no)}>
                     <td className="mono">{shownNo(a.no)}</td>
                     <td className="nm">{a.name}</td>
-                    <td>{a.advisor}</td>
-                    <td className="nm">{a.advisor}</td>
+                    <td>
+                      {a.advisor}
+                      {a.advSchoolDeg && <div className="hint">{a.advSchoolDeg}</div>}
+                    </td>
+                    <td className="nm">
+                      {a.advisor}
+                      {a.staffTitleDept && (
+                        <div className="hint" style={{ fontWeight: 400, whiteSpace: "normal" }}>{a.staffTitleDept}</div>
+                      )}
+                    </td>
                     <td style={{ whiteSpace: "nowrap" }}>
                       <span className={a.verdict === "dismiss" ? "no2" : "yes2"}>지도교수 성명이 제척 기준 정보의 내부위원과 일치</span>
                     </td>
