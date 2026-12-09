@@ -37,7 +37,7 @@ function ComHead() {
 const STAGE_ORDER: Record<string, number> = { 서류: 0, 필기: 1, 면접: 2 };
 
 /** 섭외 회차(날짜·공고·직군·고용형태·전형)마다 맨 앞 '섭외 회차' 칸을 합쳐 그 회차 위원을 나열. 최근 날짜 먼저, 날짜가 없는 옛 명단은 뒤에 */
-function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) {
+function ComGroups({ list }: { list: PrelimCommittee[] }) {
   const groups = new Map<string, { label: string; date: string; stage: string; rest: string; order: number; people: { c: PrelimCommittee; title: string }[] }>();
   for (const c of list) {
     // 날짜를 싣기 전 API 응답이면 공고·직군(src)만
@@ -67,7 +67,7 @@ function ComGroups({ list, full }: { list: PrelimCommittee[]; full?: boolean }) 
               {top && g.rest && <span className="hint">{g.rest}</span>}
             </th>
           )}
-          <td className={full ? "nm" : "nm yes2"}>{c.name}</td>
+          <td className="nm">{c.name}</td>
           <td>{c.org}</td>
           <td>{title}</td>
           <td>
@@ -122,9 +122,9 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
             </span>
           </div>
         )}
-        <div className="two" style={{ padding: "20px 24px", alignItems: "start", gridTemplateColumns: "minmax(0,1fr)" }}>
-          <div style={{ maxWidth: 720 }}>
-            <div className="hint" style={{ marginBottom: 8 }}>
+        <div className="two" style={{ padding: "20px 0 0", alignItems: "start", gridTemplateColumns: "minmax(0,1fr)" }}>
+          <div>
+            <div className="hint" style={{ margin: "0 24px 8px" }}>
               <b style={{ color: "var(--ink)" }}>제척대상 기관명</b> {cur.limited_org_count}개
             </div>
             <div className="tblwrap">
@@ -159,7 +159,7 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
             </div>
           </div>
           <div>
-            <div className="hint" style={{ marginBottom: 8 }}>
+            <div className="hint" style={{ margin: "0 24px 8px" }}>
               <b style={{ color: "var(--ink)" }}>제척 외부위원명</b> 직전·동일직군(최근) {restricted.length}명
             </div>
             <div className="tblwrap">
@@ -193,8 +193,8 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
           <table className="dtable">
             <thead>
               <tr>
-                <th style={{ width: 88 }}>수험번호</th>
-                <th style={{ width: 76 }}>성명</th>
+                <th style={{ width: 116, minWidth: 116 }}>수험번호</th>
+                <th style={{ width: 80, minWidth: 80 }}>성명</th>
                 <th style={{ width: 120 }}>지원자 지도교수</th>
                 <th>일치 항목</th>
               </tr>
@@ -237,7 +237,7 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
           <div className="tblwrap">
             <table className="dtable">
               <ComHead />
-              <ComGroups list={restricted} full />
+              <ComGroups list={restricted} />
             </table>
           </div>
         ) : (
@@ -262,8 +262,8 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
           <table className="dtable">
             <thead>
               <tr>
-                <th style={{ width: 100 }}>{ef.head("no", "수험번호")}</th>
-                <th style={{ width: 84 }}>지원자 성명</th>
+                <th style={{ width: 116, minWidth: 116 }}>{ef.head("no", "수험번호")}</th>
+                <th style={{ width: 80, minWidth: 80 }}>지원자 성명</th>
                 <th>{ef.head("org", "경력기관명")}</th>
                 <th style={{ width: 104 }}>근무 시작일</th>
                 <th style={{ width: 104 }}>근무 종료일</th>

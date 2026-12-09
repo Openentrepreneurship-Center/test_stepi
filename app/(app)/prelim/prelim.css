@@ -148,19 +148,25 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .nolist .row .pj { white-space: nowrap; max-width: none; flex-shrink: 0; }
 .prelim .tblwrap { overflow-x: auto; }
 .prelim .dtable { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-.prelim .dtable th, .prelim .dtable td { border: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: middle; }
-.prelim .dtable thead th { background: var(--surface); font-weight: 600; color: var(--muted); white-space: nowrap; }
-.prelim .dtable thead th.grp { text-align: center; background: var(--navy); color: #fff; }
-.prelim .dtable thead th.grp.in { background: var(--orange); color: #fff; }
-.prelim .dtable tbody th.rhead { background: var(--paper); vertical-align: top; font-weight: 400; }
+/* 표 한 모양(12/9, Carbon 방식): 회색 머리 한 가지, 가로줄만. 세로선은 묶음 경계와 묶음 머리 칸에만 */
+.prelim .dtable th, .prelim .dtable td { border: 0; border-bottom: 1px solid var(--line); padding: 9px 8px; text-align: left; vertical-align: middle; }
+.prelim .dtable thead th { background: var(--surface); font-weight: 600; color: var(--ink); font-size: 13.5px; border-bottom: 1px solid var(--line-strong); word-break: keep-all; vertical-align: bottom; }
+.prelim .dtable thead th.grp, .prelim .dtable:has(th.grp) thead tr:first-child th { text-align: center; font-size: 14.5px; border-bottom: 1px solid var(--line); }
+.prelim .dtable th.grp.in,
+.prelim .dtable:has(> thead th.grp:not(.in)[colspan="5"]) :is(thead tr + tr th, tbody td):nth-child(6),
+.prelim .dtable:has(> thead th.grp:not(.in)[colspan="6"]) :is(thead tr + tr th, tbody td):nth-child(7) { border-left: 1px solid var(--line-strong); }
+.prelim .dtable .dash { color: var(--line-strong); }
+.prelim .dtable tbody th.rhead { background: var(--paper); vertical-align: top; font-weight: 400; border-right: 1px solid var(--line); }
 .prelim .dtable tbody th.rhead b { display: block; font-weight: 600; color: var(--ink); }
 .prelim .dtable tbody th.rhead .hint { display: block; margin-top: 2px; }
-.prelim .dtable tbody:has(> tr > th.rhead) { border-top: 2px solid var(--line-mid); }
+.prelim .dtable tbody:has(> tr > th.rhead) { border-top: 1px solid var(--line-strong); }
+/* 가로줄만 쓰는 표에서 여러 줄을 합친 칸은 옆선으로 어느 줄 묶음인지 보이게 */
+.prelim .dtable tbody th[rowspan]:not([rowspan="1"]) { border-right: 1px solid var(--line); }
+.prelim .dtable tbody td[rowspan]:not([rowspan="1"]) { border-left: 1px solid var(--line); }
 .prelim .dtable tbody tr[data-jump]:hover, .prelim .dtable tbody tr[data-person]:hover { background: #fafafa; }
 .prelim .dtable td.mono { font-family: var(--mono); white-space: nowrap; }
 /* 칸이 많은 표를 가로 스크롤 없이: 칸 여백을 줄이고 글은 어디서든 줄바꿈, 판정 버튼은 세로로 */
 .prelim .dtable.fit th, .prelim .dtable.fit td { padding: 9px 7px; overflow-wrap: anywhere; }
-.prelim .dtable.fit thead th { white-space: normal; }
 .prelim .dtable.fit .jbtns { flex-direction: column; align-items: stretch; }
 /* 학위·사람 이름처럼 짧은 칸은 낱말 가운데서 끊지 않음 */
 .prelim .dtable.fit .kw { overflow-wrap: normal; word-break: keep-all; }
@@ -629,3 +635,11 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 /* 표·탭 안 초점선은 안쪽 선에 흰 띠, 업로드 칸도 Tab 초점 */
 .prelim.result :is(.tblwrap, .tabs) :focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 4px #fff; }
 .prelim.result .upbtn:has(input:focus-visible) { outline: 2px solid var(--navy); outline-offset: 2px; }
+.prelim .dtable .fcell.cand { display: flex; align-items: center; gap: 8px; }
+/* 표 위 도구줄: 36px 한 줄, 할 일인 업로드만 남색 */
+.prelim .hdtools { gap: 6px; }
+.prelim .hdtools > :is(.upbtn, .xbtn, .tpl-link) { display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 36px; padding: 0 12px; font-size: 13.5px; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); text-decoration: none; font-weight: 400; }
+.prelim .hdtools > .upbtn:not(.done) { border-color: var(--navy); color: var(--navy); font-weight: 600; }
+.prelim .hdtools > .upbtn.done { border-color: var(--green); color: var(--green); }
+.prelim .hdtools > :is(.upbtn, .xbtn, .tpl-link):hover { background: var(--surface); }
+.prelim .hdtools > .xbtn svg { width: 18px; height: 18px; }

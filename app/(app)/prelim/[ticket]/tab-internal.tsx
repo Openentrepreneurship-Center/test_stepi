@@ -82,8 +82,8 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
   const aiShown = (ai ?? []).filter((d) => d.relation !== "different");
   const aiHead = (
     <tr>
-      <th className="kw">수험번호</th>
-      <th className="kw">성명</th>
+      <th className="kw" style={{ width: 116, minWidth: 116 }}>수험번호</th>
+      <th className="kw" style={{ width: 80, minWidth: 80 }}>성명</th>
       <th className="kw">학위</th>
       <th>학교</th>
       <th>지원자 학과(전공)</th>
@@ -205,23 +205,23 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
             <thead>
               <tr>
                 <th className="grp" colSpan={5}>
-                  지원자 정보 (시스템 추출)
+                  지원자 정보
                 </th>
                 <th className="grp in" colSpan={5}>
-                  내부 확인 항목 (연구 목록 파일)
+                  내부 확인 항목
                 </th>
               </tr>
               <tr>
-                <th style={{ width: 100 }}>{pf.head("no", "수험번호")}</th>
-                <th style={{ width: 80 }}>지원자 성명</th>
-                <th style={{ minWidth: 220 }}>참여과제(실적)명</th>
-                <th style={{ width: 112 }}>{pf.head("from", "참여 시작일")}</th>
-                <th style={{ width: 112 }}>{pf.head("to", "참여 종료일")}</th>
-                <th style={{ width: 100 }}>{pf.head("pi", "연구책임자")}</th>
-                <th style={{ width: 112 }}>{pf.head("s", "연구 시작일")}</th>
-                <th style={{ width: 112 }}>{pf.head("e", "연구 종료일")}</th>
-                <th style={{ width: 116 }}>{pf.head("ap", "상급결재권자")}</th>
-                <th style={{ width: 130 }}>{pf.head("y2", "2년 기준 여부")}</th>
+                <th style={{ width: 116, minWidth: 116 }}>{pf.head("no", "수험번호")}</th>
+                <th style={{ width: 80, minWidth: 80 }}>지원자 성명</th>
+                <th style={{ width: "19%" }}>참여과제(실적)명</th>
+                <th style={{ width: "9%" }}>{pf.head("from", "참여 시작일")}</th>
+                <th style={{ width: "9%" }}>{pf.head("to", "참여 종료일")}</th>
+                <th>{pf.head("pi", "연구책임자")}</th>
+                <th>{pf.head("s", "연구 시작일")}</th>
+                <th>{pf.head("e", "연구 종료일")}</th>
+                <th>{pf.head("ap", "상급결재권자")}</th>
+                <th>{pf.head("y2", "2년 기준 여부")}</th>
               </tr>
             </thead>
             <tbody>
@@ -233,9 +233,9 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                     {f.project}
                     {!!f.cands?.length && (
                       <div className="grid gap-1 mt-2">
-                        <span className="hint">비슷한 과제명 후보 · 확정하면 연구책임자가 입력됩니다</span>
+                        <span className="hint">비슷한 과제명 후보</span>
                         {f.cands.map((c) => (
-                          <div className="fcell" key={c.id}>
+                          <div className="fcell cand" key={c.id}>
                             <span className="fname2">
                               {c.project}
                               {c.pi ? ` · ${c.pi}` : ""}
@@ -262,19 +262,28 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                   <td className="mono">
                     <Dash v={f.to ?? (f.kind === "내부참여" ? f.dto : null)} />
                   </td>
-                  <td className="nm">
-                    <Dash v={f.pi} />
-                  </td>
-                  <td className="mono">
-                    <Dash v={f.s} />
-                  </td>
-                  <td className="mono">
-                    <Dash v={f.e} />
-                  </td>
-                  <td>
-                    <Dash v={f.ap} />
-                  </td>
-                  <td>{f.flag ? <Y2 yes={f.flag === "yes"} /> : <span className="no2">연구 목록 업로드 후 자동 계산</span>}</td>
+                  {/* 연구 목록에서 아무것도 못 찾은 줄은 다섯 칸을 합쳐 안내를 한 번만 */}
+                  {f.pi || f.s || f.e || f.ap || f.flag ? (
+                    <>
+                      <td className="nm">
+                        <Dash v={f.pi} />
+                      </td>
+                      <td className="mono">
+                        <Dash v={f.s} />
+                      </td>
+                      <td className="mono">
+                        <Dash v={f.e} />
+                      </td>
+                      <td>
+                        <Dash v={f.ap} />
+                      </td>
+                      <td>{f.flag ? <Y2 yes={f.flag === "yes"} /> : <span className="no2">연구 목록 업로드 후 자동 계산</span>}</td>
+                    </>
+                  ) : (
+                    <td colSpan={5}>
+                      <span className="no2">연구 목록 업로드 후 자동 계산</span>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -305,21 +314,21 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
             <thead>
               <tr>
                 <th className="grp" colSpan={5}>
-                  근무 이력 (시스템 추출)
+                  근무 이력
                 </th>
                 <th className="grp in" colSpan={3}>
-                  확인 항목 (인사기록 파일)
+                  확인 항목
                 </th>
               </tr>
               <tr>
-                <th style={{ width: 100 }}>{wf.head("no", "수험번호")}</th>
-                <th style={{ width: 80 }}>지원자 성명</th>
-                <th>{wf.head("dept", "근무부서명")}</th>
-                <th style={{ width: 112 }}>{wf.head("from", "근무 시작일")}</th>
-                <th style={{ width: 112 }}>{wf.head("to", "근무 종료일")}</th>
-                <th style={{ width: 130 }}>{wf.head("hd", "부서장")}</th>
-                <th style={{ width: 130 }}>{wf.head("up", "상위부서장")}</th>
-                <th style={{ width: 130 }}>{wf.head("y2", "2년 이내 여부")}</th>
+                <th style={{ width: 116, minWidth: 116 }}>{wf.head("no", "수험번호")}</th>
+                <th style={{ width: 80, minWidth: 80 }}>지원자 성명</th>
+                <th style={{ width: "19%" }}>{wf.head("dept", "근무부서명")}</th>
+                <th style={{ width: "9%" }}>{wf.head("from", "근무 시작일")}</th>
+                <th style={{ width: "9%" }}>{wf.head("to", "근무 종료일")}</th>
+                <th>{wf.head("hd", "부서장")}</th>
+                <th>{wf.head("up", "상위부서장")}</th>
+                <th>{wf.head("y2", "2년 이내 여부")}</th>
               </tr>
             </thead>
             <tbody>
@@ -375,8 +384,8 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                 <th style={{ width: 150 }}>판정</th>
               </tr>
               <tr>
-                <th style={{ width: 100 }}>{df.head("no", "수험번호")}</th>
-                <th style={{ width: 76 }}>성명</th>
+                <th style={{ width: 116, minWidth: 116 }}>{df.head("no", "수험번호")}</th>
+                <th style={{ width: 80, minWidth: 80 }}>성명</th>
                 <th style={{ width: 72 }}>{df.head("deg", "학위")}</th>
                 <th style={{ minWidth: 140 }}>{df.head("school", "학교")}</th>
                 <th style={{ minWidth: 130 }}>학과(전공)</th>
@@ -457,8 +466,8 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
           <table className="dtable">
             <thead>
               <tr>
-                <th style={{ width: 88 }}>수험번호</th>
-                <th style={{ width: 76 }}>성명</th>
+                <th style={{ width: 116, minWidth: 116 }}>수험번호</th>
+                <th style={{ width: 80, minWidth: 80 }}>성명</th>
                 <th style={{ width: 120 }}>지원자 지도교수</th>
                 <th style={{ width: 120 }}>일치 내부직원</th>
                 <th>일치 항목</th>

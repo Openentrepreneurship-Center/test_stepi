@@ -33,7 +33,7 @@ export function shownNo(no: string): string {
 }
 
 export function Dash({ v, mono }: { v: string | null | undefined; mono?: boolean }) {
-  return v ? <span className={mono ? "mono" : undefined}>{v}</span> : <span className="no2">-</span>;
+  return v ? <span className={mono ? "mono" : undefined}>{v}</span> : <span className="no2 dash">-</span>;
 }
 
 /** to: 근무 종료일. 비어 있으면 서버가 2년 판정을 못 하고 미해당으로 둔 것이라 화면에서만 확인 필요로 보임(엑셀은 그대로) */
