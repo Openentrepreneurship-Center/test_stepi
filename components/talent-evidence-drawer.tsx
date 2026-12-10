@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, ChevronDown, ChevronRight } from "lucide-react";
+import { X, ChevronDown, ChevronRight, Minus } from "lucide-react";
 import {
   type AxisResult,
   type ItemResult,
@@ -27,10 +27,12 @@ import { useFocusTrap } from "@/lib/use-focus-trap";
  *    <main> 이 <aside> 뒤에 오므로 본문 글자가 패널 위로 올라옴.
  *    talent-select-modal.tsx 가 같은 이유로 포털을 씀
  *
- * --- N(판정 불가) 를 X 와 다르게 그리는 이유 ---
+ * --- N(판정 불가) 를 따로 묶어 접는 이유 ---
  *    N 은 분모에서 빠짐. 미충족이 아니라 판정 자체를 못 한 것임.
- *    회색으로 X 옆에 두면 둘이 섞여 보여, 점수가 왜 소수점인지 설명되지 않음
+ *    줄이 많으면 실제로 봐야 할 미충족이 묻히므로 맨 뒤에 회색으로 묶고 접을 수 있게 함
  */
+
+const VERDICT_GROUPS = [["O", "충족"], ["X", "미충족"], ["N", "판정 불가"]] as const;
 
 export default function TalentEvidenceDrawer({
   axis,
@@ -47,6 +49,8 @@ export default function TalentEvidenceDrawer({
   const dialogRef = useRef<HTMLDivElement>(null);
   // 펼쳐 놓은 문항. 여러 개를 동시에 열어 비교할 수 있어야 함
   const [open, setOpen] = useState<string[]>([]);
+  // 사유를 바로 읽게 처음엔 펼쳐 둠
+  const [showN, setShowN] = useState(true);
 
   const toggle = useCallback((id: string) => {
     setOpen((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -75,9 +79,18 @@ export default function TalentEvidenceDrawer({
 
   if (typeof document === "undefined") return null;
 
-  // 계단 문항은 한 덩어리로 묶음. 같은 사실을 난이도로 나눈 것이라
-  // 흩어 놓으면 세 문항이 각각 다른 근거인 줄로 읽힘
-  const groups = groupByLadder(axis.items);
+  // 판정 방식이 모두 규칙이면 줄마다 같은 말이 반복되므로 섞여 있을 때만 적음
+  const showMethod = axis.items.some((i) => i.judged_by !== "code");
+  const row = (item: ItemResult) => (
+    <ItemRow
+      item={item}
+      applicantId={applicantId}
+      onReport={onReport}
+      showMethod={showMethod}
+      open={open.includes(item.item_id)}
+      onToggle={() => toggle(item.item_id)}
+    />
+  );
 
   return createPortal(
     <>
@@ -163,45 +176,60 @@ export default function TalentEvidenceDrawer({
 
           {/* --- 문항 목록: 서버 판정에 사용된 근거를 표시함 --- */}
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-            <ul className="space-y-2.5">
-              {groups.map((g) =>
-                g.ladder ? (
-                  // 계단 이름은 떨어져 있으면 겹칠 수 있으므로 첫 문항 id 를 key 로 씀
-                  <li key={g.items[0].item_id}>
-                    <div className="rounded-lg border border-[var(--line)] px-2.5 pt-2 pb-1">
-                      <div className="mb-1 px-1 text-[12px] font-medium tracking-wide text-[var(--ink-soft)]">
-                        {g.ladder} 단계
-                      </div>
+            <div className="space-y-4">
+              {VERDICT_GROUPS.map(([v, label]) => {
+                const items = axis.items.filter((i) => i.verdict === v);
+                if (items.length === 0) return null;
+                const fold = v === "N";
+                const head = (
+                  <>
+                    <span className="shrink-0 font-semibold text-[var(--ink)]">{label}</span>
+                    <span className="h-px flex-1 bg-[var(--line-strong)]" />
+                    <span className="shrink-0 tabular-nums text-[var(--ink-muted)]">{items.length}개</span>
+                    {fold && (showN ? <ChevronDown size={15} className="shrink-0 text-[var(--ink-soft)]" /> : <ChevronRight size={15} className="shrink-0 text-[var(--ink-soft)]" />)}
+                  </>
+                );
+                return (
+                  <section key={v}>
+                    {fold ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowN((x) => !x)}
+                        aria-expanded={showN}
+                        className="flex w-full items-center gap-2.5 rounded px-1 py-1 text-left text-[13.5px] transition hover:bg-[var(--bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--secondary)]"
+                      >
+                        {head}
+                      </button>
+                    ) : (
+                      <h4 className="flex items-center gap-2.5 px-1 py-1 text-[13.5px]">{head}</h4>
+                    )}
+                    {(!fold || showN) && (
                       <ul>
-                        {g.items.map((item) => (
-                          <li key={item.item_id}>
-                            <ItemRow
-                              item={item}
-                              applicantId={applicantId}
-                              onReport={onReport}
-                              open={open.includes(item.item_id)}
-                              onToggle={() => toggle(item.item_id)}
-                            />
-                          </li>
-                        ))}
+                        {groupByLadder(items).map((g) =>
+                          g.ladder ? (
+                            // 계단 문항은 한 덩어리로 묶음. 흩어 놓으면 각각 다른 근거인 줄로 읽힘
+                            <li key={g.items[0].item_id}>
+                              <div className="my-1 rounded-lg border border-[var(--line)] px-2.5 pt-2 pb-1">
+                                <div className="mb-1 px-1 text-[12px] font-medium tracking-wide text-[var(--ink-soft)]">
+                                  {g.ladder} 단계
+                                </div>
+                                <ul>
+                                  {g.items.map((item) => (
+                                    <li key={item.item_id}>{row(item)}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </li>
+                          ) : (
+                            g.items.map((item) => <li key={item.item_id}>{row(item)}</li>)
+                          ),
+                        )}
                       </ul>
-                    </div>
-                  </li>
-                ) : (
-                  g.items.map((item) => (
-                    <li key={item.item_id}>
-                      <ItemRow
-                        item={item}
-                        applicantId={applicantId}
-                        onReport={onReport}
-                        open={open.includes(item.item_id)}
-                        onToggle={() => toggle(item.item_id)}
-                      />
-                    </li>
-                  ))
-                ),
-              )}
-            </ul>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
           </div>
 
         </div>
@@ -226,14 +254,14 @@ function groupByLadder(items: ItemResult[]): Array<{ ladder: string | null; item
   return out;
 }
 
-/** 판정 표시. 테두리 없이 글자만, O 초록 · X 적색 · N 주황 단색 */
+/** 판정 표시. 테두리 없이 글자만, O 초록 · X 적색, N 은 회색 줄표 */
 function VerdictBadge({ verdict }: { verdict: ItemResult["verdict"] }) {
   const style =
     verdict === "O"
       ? "text-[var(--good)]"
       : verdict === "X"
         ? "text-[var(--bad)]"
-        : "text-[var(--s-700)]";
+        : "text-[var(--ink-muted)]";
   return (
     // role 없는 span 의 aria-label 은 스크린리더가 무시하고 "O" 를 그대로 읽음
     <span
@@ -241,7 +269,7 @@ function VerdictBadge({ verdict }: { verdict: ItemResult["verdict"] }) {
       aria-label={verdict === "O" ? "충족" : verdict === "X" ? "미충족" : "판정 불가"}
       className={`mt-[1px] inline-flex h-[21px] w-[21px] shrink-0 items-center justify-center text-[16px] font-extrabold ${style}`}
     >
-      <span aria-hidden="true">{verdict}</span>
+      {verdict === "N" ? <Minus size={16} strokeWidth={2.5} aria-hidden="true" /> : <span aria-hidden="true">{verdict}</span>}
     </span>
   );
 }
@@ -250,16 +278,22 @@ function ItemRow({
   item,
   applicantId,
   onReport,
+  showMethod,
   open,
   onToggle,
 }: {
   item: ItemResult;
   applicantId: string;
   onReport?: (item: ItemResult, reported: boolean) => void;
+  showMethod: boolean;
   open: boolean;
   onToggle: () => void;
 }) {
   const review = item.flags.includes("judgment_boundary");
+  const method = showMethod ? (item.judged_by === "code" ? "규칙 판정" : item.judged_by === "pending" ? "판정 대기" : "AI 판정") : null;
+  // 판정 불가는 펼치지 않아도 왜 못 했는지 보이게 사유를 줄에 적음
+  const why = item.verdict === "N" ? item.reason : null;
+  const meta = why || method || item.reported || review || item.flags.includes("date_calc") || item.flags.includes("data_sparse");
   // 근거는 펼칠 때만 만듦. 34유형 전부를 미리 만들면 대부분 버려짐
   const evidence = useMemo(
     () => (open ? evidenceFor(applicantId, item) : []),
@@ -271,18 +305,21 @@ function ItemRow({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-start gap-2.5 rounded px-1 py-2.5 text-left transition hover:bg-[var(--bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--secondary)]"
+        className="flex w-full items-start gap-2.5 rounded px-1 py-1.5 text-left transition hover:bg-[var(--bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--secondary)]"
       >
         <VerdictBadge verdict={item.verdict} />
         <span className="min-w-0 flex-1">
           <span className="block text-[14.5px] leading-[1.55] text-[var(--ink)]">{item.question}</span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--ink-soft)]">
-            <span>{item.judged_by === "code" ? "규칙 판정" : item.judged_by === "pending" ? "판정 대기" : "AI 판정"}</span>
-            {item.reported && <span className="text-[var(--bad)]">판정 틀림</span>}
-            {review && <span className="text-[var(--secondary-2)]">검토 권장</span>}
-            {item.flags.includes("date_calc") && <span>날짜 계산</span>}
-            {item.flags.includes("data_sparse") && <span>자료 부족</span>}
-          </span>
+          {meta && (
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--ink-soft)]">
+              {why && <span>{why}</span>}
+              {method && <span>{method}</span>}
+              {item.reported && <span className="text-[var(--bad)]">판정 틀림</span>}
+              {review && <span className="text-[var(--secondary-2)]">검토 권장</span>}
+              {item.flags.includes("date_calc") && <span>날짜 계산</span>}
+              {item.flags.includes("data_sparse") && <span>자료 부족</span>}
+            </span>
+          )}
         </span>
         {open ? (
           <ChevronDown size={15} className="mt-1 shrink-0 text-[var(--ink-soft)]" />
