@@ -44,6 +44,9 @@ export interface ItemResult {
   judged_by: JudgedBy | "ai" | "pending";
   /** AI 판정의 근거 없는 미충족(지원서에서 못 찾음). 화면은 확인되지 않음으로 묶음 */
   unfound?: boolean;
+  /** 담당자가 판정을 바꿨으면 verdict 는 바꾼 값이고 AI 판정은 ai_verdict 에 남음. AI 판정 분석에만 옴 */
+  ai_verdict?: Verdict;
+  overridden?: boolean;
   /** AI 판정에서 본인이 "판정 틀림" 을 눌렀는지 */
   reported?: boolean;
   rule: string;
@@ -108,6 +111,14 @@ export async function getEvaluation(jobId: string, applicantId: string, signal?:
   const res = await apiFetch(`/analysis-jobs/${encodeURIComponent(jobId)}/applicants/${encodeURIComponent(applicantId)}/talent-evaluation`, { cache: "no-store", signal });
   if (!res.ok) throw new Error("인재상 판정 결과를 불러오지 못하였습니다.");
   return res.json();
+}
+/** 담당자가 문항 판정을 바꿈. null 이면 AI 판정으로 되돌림 */
+export async function overrideVerdict(jobId: string, applicantId: string, itemId: string, verdict: Verdict | null): Promise<void> {
+  const res = await apiFetch(
+    `/analysis-jobs/${encodeURIComponent(jobId)}/applicants/${encodeURIComponent(applicantId)}/talent-evaluation/items/${encodeURIComponent(itemId)}/verdict`,
+    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verdict }) },
+  );
+  if (!res.ok) throw new Error("저장하지 못하였습니다. 잠시 후 다시 시도해 주십시오.");
 }
 /** 판정 틀림 신고와 취소. 판정은 바뀌지 않음 */
 export async function reportItem(jobId: string, applicantId: string, itemId: string, reported: boolean): Promise<ItemResult> {

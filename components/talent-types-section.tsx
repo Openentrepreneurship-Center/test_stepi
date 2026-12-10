@@ -6,7 +6,9 @@ import { useTalentSets, type TalentSet } from "@/lib/talent-selection";
 import {
   getEvaluation,
   reportItem,
+  overrideVerdict,
   type ItemResult,
+  type Verdict,
   formatAxisScore,
   TALENT_SCORE_MAX,
   TALENT_SCORE_DISPLAY_MAX,
@@ -176,6 +178,17 @@ export default function TalentTypesSection({
         ),
       () => {},
     );
+  };
+
+  // 판정 바꾸기: 점수와 순위가 같이 바뀌므로 저장 뒤 다시 불러옴. 실패하면 그대로 두고, 저장 중 누른 것은 받지 않음
+  const overriding = useRef(false);
+  const override = (item: ItemResult, verdict: Verdict | null) => {
+    if (overriding.current) return;
+    overriding.current = true;
+    overrideVerdict(jobId, applicantId, item.item_id, verdict)
+      .then(() => getEvaluation(jobId, applicantId))
+      .then((data) => setResult((r) => (r?.key === requestKey ? { key: requestKey, data } : r)), () => {})
+      .finally(() => { overriding.current = false; });
   };
 
   if (!evaluation) {
@@ -351,7 +364,7 @@ export default function TalentTypesSection({
       </Block>
 
       {opened && (
-        <TalentEvidenceDrawer axis={opened} applicantId={applicantId} onReport={readOnly ? undefined : report} onClose={closeDrawer} />
+        <TalentEvidenceDrawer axis={opened} applicantId={applicantId} onReport={readOnly ? undefined : report} onOverride={readOnly ? undefined : override} onClose={closeDrawer} />
       )}
     </div>
   );

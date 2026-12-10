@@ -7,6 +7,7 @@ import {
   type AxisResult,
   type ItemResult,
   type Evidence,
+  type Verdict,
   evidenceFor,
   formatScore100,
   formatAxisScore,
@@ -33,18 +34,22 @@ import { useFocusTrap } from "@/lib/use-focus-trap";
  *    줄이 많으면 실제로 봐야 할 미충족이 묻히므로 맨 뒤에 회색으로 묶고 접을 수 있게 함
  */
 
+const VERDICT_LABEL = { O: "충족", X: "미충족", N: "판정 불가" } as const;
 const VERDICT_GROUPS = [["O", "충족"], ["X", "미충족"], ["U", "확인되지 않음"], ["N", "판정 불가"]] as const;
 
 export default function TalentEvidenceDrawer({
   axis,
   applicantId,
   onReport,
+  onOverride,
   onClose,
 }: {
   axis: AxisResult;
   applicantId: string;
   /** "판정 틀림" 을 누르고 취소함 */
   onReport?: (item: ItemResult, reported: boolean) => void;
+  /** 담당자가 판정을 바꿈. null 은 되돌리기 */
+  onOverride?: (item: ItemResult, verdict: Verdict | null) => void;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -85,6 +90,7 @@ export default function TalentEvidenceDrawer({
       item={item}
       applicantId={applicantId}
       onReport={onReport}
+      onOverride={onOverride}
       open={open.includes(item.item_id)}
       onToggle={() => toggle(item.item_id)}
     />
@@ -283,12 +289,14 @@ function ItemRow({
   item,
   applicantId,
   onReport,
+  onOverride,
   open,
   onToggle,
 }: {
   item: ItemResult;
   applicantId: string;
   onReport?: (item: ItemResult, reported: boolean) => void;
+  onOverride?: (item: ItemResult, verdict: Verdict | null) => void;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -296,7 +304,7 @@ function ItemRow({
   const pending = item.judged_by === "pending";
   // 판정 불가는 펼치지 않아도 왜 못 했는지 보이게 사유를 줄에 적음
   const why = item.verdict === "N" ? item.reason : null;
-  const meta = why || pending || item.reported || review || item.flags.includes("date_calc") || item.flags.includes("data_sparse");
+  const meta = why || pending || item.overridden || item.reported || review || item.flags.includes("date_calc") || item.flags.includes("data_sparse");
   // 근거는 펼칠 때만 만듦. 34유형 전부를 미리 만들면 대부분 버려짐
   const evidence = useMemo(
     () => (open ? evidenceFor(applicantId, item) : []),
@@ -316,7 +324,8 @@ function ItemRow({
           {meta && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--ink-soft)]">
               {why && <span>{why}</span>}
-              {pending && <span>판정 대기</span>}
+              {pending && !item.overridden && <span>판정 대기</span>}
+              {item.overridden && <span className="font-semibold text-[var(--ink)]">담당자 변경 (AI 판정 {VERDICT_LABEL[item.ai_verdict ?? "N"]})</span>}
               {item.reported && <span className="text-[var(--bad)]">판정 틀림</span>}
               {review && <span className="text-[var(--secondary-2)]">검토 권장</span>}
               {item.flags.includes("date_calc") && <span>날짜 계산</span>}
@@ -358,7 +367,7 @@ function ItemRow({
             </Field>
           )}
 
-          {item.verdict === "X" && (
+          {item.verdict === "X" && !item.overridden && (
             <Field label="판정">
               <p className="text-[13.5px] leading-[1.65] text-[var(--ink-2)]">
                 조건을 충족하는 근거를 찾지 못하였습니다.
@@ -369,6 +378,38 @@ function ItemRow({
           {item.x_example && (
             <Field label="미충족 예시">
               <p className="text-[13.5px] leading-[1.65] text-[var(--ink-muted)]">{item.x_example}</p>
+            </Field>
+          )}
+
+          {item.judged_by === "ai" && onOverride && (
+            <Field label="판정 바꾸기">
+              <div className="flex flex-wrap gap-1.5">
+                {(["O", "X", "N"] as const).map((v) => {
+                  const on = !!item.overridden && item.verdict === v;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => onOverride(item, on ? null : v)}
+                      className={`rounded border px-2.5 py-1 text-[12.5px] transition hover:bg-[var(--bg-2)] ${
+                        on ? "border-[var(--ink)] font-semibold text-[var(--ink)]" : "border-[var(--line-strong)] text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      {VERDICT_LABEL[v]}
+                    </button>
+                  );
+                })}
+                {item.overridden && (
+                  <button
+                    type="button"
+                    onClick={() => onOverride(item, null)}
+                    className="rounded px-2.5 py-1 text-[12.5px] text-[var(--ink-muted)] underline transition hover:text-[var(--ink)]"
+                  >
+                    AI 판정으로 되돌리기
+                  </button>
+                )}
+              </div>
             </Field>
           )}
 
