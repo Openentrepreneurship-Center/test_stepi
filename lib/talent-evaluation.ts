@@ -42,6 +42,8 @@ export interface ItemResult {
   verdict: Verdict;
   /** ai·pending 은 AI 판정(TALENT-002) */
   judged_by: JudgedBy | "ai" | "pending";
+  /** AI 판정의 근거 없는 미충족(지원서에서 못 찾음). 화면은 확인되지 않음으로 묶음 */
+  unfound?: boolean;
   /** AI 판정에서 본인이 "판정 틀림" 을 눌렀는지 */
   reported?: boolean;
   rule: string;
@@ -66,6 +68,13 @@ export interface AxisResult {
   effective_total: number;
   /** 유효 문항이 충분한가. 적으면 점수를 그대로 비교하면 안 됨 */
   enough: boolean;
+  /** 아래 넷은 AI 판정 분석에만 옴. 근거 없는 미충족 수 */
+  unfound_count?: number;
+  /** 충족한 문항이 없어 점수를 내지 않음. 0점이 아님 */
+  unconfirmed?: boolean;
+  /** rank 는 같은 분석 지원자 안의 충족 개수 순위, ratio 는 충족 ÷ 유효 문항 */
+  score_basis?: "rank" | "ratio";
+  peer_count?: number;
   /** 사양서에 문항표가 있는 인재상인지. false 면 문항 자체가 목업임 */
   defined: boolean;
   items: ItemResult[];
@@ -88,6 +97,9 @@ export const TALENT_SCORE_DISPLAY_MAX = 100;
 export const MIN_EFFECTIVE_ITEMS = 3;
 export function formatScore100(score: number | null): string {
   return score === null ? "판정 불가" : (score * 10).toFixed(0);
+}
+export function formatAxisScore(axis: AxisResult): string {
+  return axis.unconfirmed ? "확인되지 않음" : formatScore100(axis.score);
 }
 export function evidenceFor(_applicantId: string, item: ItemResult): Evidence[] {
   return item.evidence;

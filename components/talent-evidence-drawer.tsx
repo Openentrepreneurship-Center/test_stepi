@@ -9,6 +9,7 @@ import {
   type Evidence,
   evidenceFor,
   formatScore100,
+  formatAxisScore,
   TALENT_SCORE_DISPLAY_MAX,
 } from "@/lib/talent-evaluation";
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -32,7 +33,7 @@ import { useFocusTrap } from "@/lib/use-focus-trap";
  *    줄이 많으면 실제로 봐야 할 미충족이 묻히므로 맨 뒤에 회색으로 묶고 접을 수 있게 함
  */
 
-const VERDICT_GROUPS = [["O", "충족"], ["X", "미충족"], ["N", "판정 불가"]] as const;
+const VERDICT_GROUPS = [["O", "충족"], ["X", "미충족"], ["U", "확인되지 않음"], ["N", "판정 불가"]] as const;
 
 export default function TalentEvidenceDrawer({
   axis,
@@ -126,13 +127,14 @@ export default function TalentEvidenceDrawer({
 
                 </div>
                 <p className="mt-1 text-[13.5px] text-[var(--ink-muted)] tabular-nums">
-                  충족 {axis.o_count} · 미충족 {axis.x_count} · 판정 불가 {axis.n_count}
+                  충족 {axis.o_count} · 미충족 {axis.x_count - (axis.unfound_count ?? 0)}
+                  {axis.unfound_count !== undefined && ` · 확인되지 않음 ${axis.unfound_count}`} · 판정 불가 {axis.n_count}
                 </p>
               </div>
               <div className="flex shrink-0 items-start gap-3">
                 <div className="text-right">
                   <div className="serif text-[22.5px] leading-none tabular-nums text-[var(--ink)]">
-                    {axis.score === null ? "판정 불가" : formatScore100(axis.score)}
+                    {formatAxisScore(axis)}
                     {axis.score !== null && (
                       <span className="ml-1 text-[14.5px] text-[var(--ink-soft)]">
                         / {TALENT_SCORE_DISPLAY_MAX}
@@ -157,8 +159,12 @@ export default function TalentEvidenceDrawer({
 
             {/* 점수가 왜 이 값인지 한 줄로 밝힘. 소수점이 붙은 이유가 여기 있음 */}
             <p className="mt-2.5 text-[13px] leading-[1.6] text-[var(--ink-muted)]">
-              {axis.score === null
+              {axis.unconfirmed
+                ? "지원서에서 충족을 확인한 문항이 없어 점수를 산출하지 않았습니다."
+                : axis.score === null
                 ? "판정 가능한 문항이 없어 점수를 산출하지 못하였습니다."
+                : axis.score_basis === "rank"
+                ? `문항 ${axis.items.length}개 중 ${axis.o_count}개를 충족하였습니다. 이 분석 지원자 ${axis.peer_count}명 안에서 충족한 문항 수의 순위로 환산하여 ${formatScore100(axis.score)}점입니다.`
                 : axis.n_count > 0
                   ? `문항 ${axis.items.length}개 중 판정할 수 없는 ${axis.n_count}개는 계산에서 제외하였습니다. 나머지 ${axis.effective_total}개 중 ${axis.o_count}개를 충족하여 ${formatScore100(axis.score)}점입니다.`
                   : `문항 ${axis.items.length}개 중 ${axis.o_count}개를 충족하여 ${formatScore100(axis.score)}점입니다.`}
@@ -175,7 +181,7 @@ export default function TalentEvidenceDrawer({
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             <div className="space-y-4">
               {VERDICT_GROUPS.map(([v, label]) => {
-                const items = axis.items.filter((i) => i.verdict === v);
+                const items = axis.items.filter((i) => (i.unfound ? "U" : i.verdict) === v);
                 if (items.length === 0) return null;
                 const fold = v === "N";
                 const head = (
@@ -252,7 +258,9 @@ function groupByLadder(items: ItemResult[]): Array<{ ladder: string | null; item
 }
 
 /** 판정 표시. 테두리 없이 글자만, O 초록 · X 적색, N 은 회색 줄표 */
-function VerdictBadge({ verdict }: { verdict: ItemResult["verdict"] }) {
+function VerdictBadge({ verdict: given, unfound }: { verdict: ItemResult["verdict"]; unfound?: boolean }) {
+  // 확인되지 않음은 붉은 X 로 그리면 불합격처럼 읽혀 판정 불가와 같은 회색 줄로 그림
+  const verdict = unfound ? "N" : given;
   const style =
     verdict === "O"
       ? "text-[var(--good)]"
@@ -263,7 +271,7 @@ function VerdictBadge({ verdict }: { verdict: ItemResult["verdict"] }) {
     // role 없는 span 의 aria-label 은 스크린리더가 무시하고 "O" 를 그대로 읽음
     <span
       role="img"
-      aria-label={verdict === "O" ? "충족" : verdict === "X" ? "미충족" : "판정 불가"}
+      aria-label={unfound ? "확인되지 않음" : verdict === "O" ? "충족" : verdict === "X" ? "미충족" : "판정 불가"}
       className={`mt-[1px] inline-flex h-[21px] w-[21px] shrink-0 items-center justify-center text-[16px] font-extrabold ${style}`}
     >
       {verdict === "N" ? <Minus size={16} strokeWidth={2.5} aria-hidden="true" /> : <span aria-hidden="true">{verdict}</span>}
@@ -302,7 +310,7 @@ function ItemRow({
         aria-expanded={open}
         className="flex w-full items-start gap-2.5 rounded px-1 py-1.5 text-left transition hover:bg-[var(--bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--secondary)]"
       >
-        <VerdictBadge verdict={item.verdict} />
+        <VerdictBadge verdict={item.verdict} unfound={item.unfound} />
         <span className="min-w-0 flex-1">
           <span className="block text-[14.5px] leading-[1.55] text-[var(--ink)]">{item.question}</span>
           {meta && (

@@ -7,7 +7,7 @@ import {
   getEvaluation,
   reportItem,
   type ItemResult,
-  formatScore100,
+  formatAxisScore,
   TALENT_SCORE_MAX,
   TALENT_SCORE_DISPLAY_MAX,
   type AxisResult,
@@ -284,7 +284,9 @@ export default function TalentTypesSection({
         count={`${evaluation.axes.length}개`}
         desc={
           <>
-            인재상마다 판정 가능한 문항 중 충족한 수로 점수를 냅니다. 미확정 기준과 자료 부족은 판정 불가로 표시합니다.{" "}
+            {evaluation.axes[0]?.score_basis === "rank"
+              ? `인재상마다 충족한 문항 수를 이 분석 지원자 ${evaluation.axes[0].peer_count}명 안의 순위로 환산해 점수를 냅니다. 충족한 문항이 없으면 확인되지 않음으로, 미확정 기준과 자료 부족은 판정 불가로 표시합니다.`
+              : `인재상마다 판정 가능한 문항 중 충족한 수로 점수를 냅니다. ${evaluation.axes[0]?.score_basis ? "충족한 문항이 없으면 확인되지 않음으로, " : ""}미확정 기준과 자료 부족은 판정 불가로 표시합니다.`}{" "}
             <b className="font-bold text-[var(--ink)]">항목을 선택하면 판정 결과와 근거를 확인할 수 있습니다.</b>
           </>
         }
@@ -595,7 +597,7 @@ function ScoreText({
   return (
     <span className="shrink-0 text-right">
       <span className={`serif ${small ? "text-[12px]" : "text-[15.5px]"} tabular-nums text-[var(--ink)]`}>
-        {formatScore100(axis.score)}
+        {formatAxisScore(axis)}
         {axis.score !== null && (
           <span className={`ml-0.5 ${small ? "text-[10px]" : "text-[12.5px]"} font-normal text-[var(--ink-soft)]`}>
             / {TALENT_SCORE_DISPLAY_MAX}
