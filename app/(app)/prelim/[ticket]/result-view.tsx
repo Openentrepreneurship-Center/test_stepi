@@ -266,6 +266,20 @@ export default function ResultView({ ticket }: { ticket: string }) {
     [ticket, enqueueWrite],
   );
 
+  // 섭외 심사위원 명단·기관 계열만 지금 제척 기준 정보로 다시 반영함. 판정은 그대로 둠
+  const update = useCallback(
+    () =>
+      enqueueWrite("update", async () => {
+        const r = await prelim.update(ticket);
+        setData(r);
+        setDerived(r.derived);
+        seenVerdicts.current = r.verdicts;
+        setVerdicts(r.verdicts);
+        setUploads(r.uploads ?? {});
+      }),
+    [ticket, enqueueWrite],
+  );
+
   const exportUrl = useCallback(
     (key: string) =>
       prelim.exportKeyUrl(
@@ -441,6 +455,15 @@ export default function ResultView({ ticket }: { ticket: string }) {
       <b className="font-semibold text-[var(--ink)] tabular-nums">
         {derived.end || "-"}
       </b>
+      {typeof data.files_used?.ref_applied_at === "string" && (
+        <>
+          <span className="mx-3 text-[var(--line)]">|</span>
+          업데이트{" "}
+          <b className="font-semibold text-[var(--ink)] tabular-nums">
+            {data.files_used.ref_applied_at.replace("T", " ").slice(0, 16)}
+          </b>
+        </>
+      )}
       <br />
       검토 파일{" "}
       <b className="font-semibold text-[var(--ink)]">
@@ -458,6 +481,11 @@ export default function ResultView({ ticket }: { ticket: string }) {
   );
   const actions = (
     <div className="res-actions flex items-center gap-2">
+      {!data.view?.legacy && (
+        <button className="btn-ghost" type="button" onClick={() => void update()} disabled={busy === "update"}>
+          업데이트
+        </button>
+      )}
       {!scanning && (
         <button
           className="btn-ghost"

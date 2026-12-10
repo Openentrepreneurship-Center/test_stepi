@@ -1113,7 +1113,7 @@ export interface PrelimResult extends PrelimRunResponse {
   applicant_count: number;
   notice: string | null;
   deleted_at: string | null;
-  /** reference 는 제척 기준 정보 건수·수정일 (9/23 이후 검토) */
+  /** reference 는 제척 기준 정보 건수·수정일 (9/23 이후 검토), ref_applied_at 은 업데이트 시각(PRELIM-008) */
   files_used: Record<
     string,
     string | null | { staff: number; orgs: number; reviewers?: number; updated_at: string | null }
@@ -1261,6 +1261,14 @@ export const prelim = {
       });
       return prelimJson<{ verdicts: PrelimVerdicts; derived: PrelimDerived }>(res);
     },
+  },
+  /** 섭외 심사위원 명단·기관 계열을 지금 제척 기준 정보로 다시 반영(PRELIM-008). 응답은 result 와 같음 */
+  async update(ticket: string) {
+    const res = await apiFetch(`/prelim/results/${encodeURIComponent(ticket)}/update`, {
+      method: "POST",
+      signal: timeoutSignal(30_000),
+    });
+    return prelimJson<PrelimResult>(res);
   },
   upload: {
     async put(ticket: string, kind: PrelimUploadKind, file: File) {
