@@ -102,7 +102,7 @@ export default async function ApplicantDetailPage({
   };
 
   // AI 검출을 끈 서버는 결과에 ai_detection 을 싣지 않음. 그때는 칸·카드·버튼을 그리지 않음
-  const aiOn = applicant.ai_detection !== undefined;
+  const aiOn = !reviewer && applicant.ai_detection !== undefined;
   const aiUsageHead = aiUsageHeadline(applicant.ai_detection);
   const fitVals = Object.values(applicant.scores?.job_fit ?? {});
   // LLM 채점은 1-10 scale 로 들어오지만 UI 는 /100 로 표시 (직군적합도 v2 와 통일)
