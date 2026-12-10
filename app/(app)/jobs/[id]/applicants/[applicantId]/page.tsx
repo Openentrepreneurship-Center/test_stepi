@@ -1,7 +1,7 @@
 import AiDetectionButton from "@/components/ai-detection-button";
 import Link from "next/link";
 import { AlertTriangle, ChevronLeft } from "lucide-react";
-import { api, asError, currentViewer, isNotFound, type FeedbackEntry } from "@/lib/api";
+import { api, asError, currentViewer, isNotFound, type FeedbackEntry, type FitEvidence } from "@/lib/api";
 import RadarCard from "@/components/radar-card";
 import FeedbackButtons from "@/components/feedback-buttons";
 import RegenerateSummaryButton from "@/components/regenerate-summary-button";
@@ -33,15 +33,16 @@ export default async function ApplicantDetailPage({
   // 리뷰어(ACCT-002)는 지원정보 원본(학력·이력)을 받지 않고, 출력·바꾸기 단추 없이 봄
   const viewer = await currentViewer();
   const reviewer = viewer.reviewer;
-  const [resultRes, fb, papersRes, sourceInputRes, coreBaselineRes, jobStatus, fitEvidence] = await Promise.all([
+  const [resultRes, fb, papersRes, sourceInputRes, coreBaselineRes, jobStatus, fitRes] = await Promise.all([
     api.getResult(id).catch(asError),
     api.listFeedback(id, decodedAppId).catch(() => ({ items: [] as FeedbackEntry[] })),
     api.listPapers(id, decodedAppId).catch(asError),
     reviewer ? null : api.getSourceInput(id).catch(asError),
     api.getCorePassedBaseline().catch(asError),
     api.getStatus(id).catch(() => null),
-    api.getFitEvidence(id, decodedAppId).then((r) => r.items, () => ({}) as Record<string, never>),
+    api.getFitEvidence(id, decodedAppId).catch(() => ({ items: {} as FitEvidence, missing: false })),
   ]);
+  const fitEvidence = fitRes.items;
   const papersFailed = papersRes instanceof Error;
   const papers = papersFailed ? [] : papersRes;
   const sourceFailed = sourceInputRes instanceof Error;
@@ -240,6 +241,11 @@ export default async function ApplicantDetailPage({
                   )}
                 </Card>
 
+                {/* 지원자 종합 의견(ACCT-002 FR-017). 적절함·부적절함 없이 의견만 */}
+                <Card title="종합 의견">
+                  <FeedbackButtons jobId={id} applicantId={decodedAppId} component="overall_comment" {...fbOf("overall_comment")} commentOnly />
+                </Card>
+
                 {/* 학력 · 이력: 연혁 바 + 상세 목록 (우측 레일에서 이동). 리뷰어에게는 정량정보라 없음 */}
                 {!reviewer && <Card title="학력 · 이력" ask="edu_career">
                   {sourceFailed ? (
@@ -265,7 +271,7 @@ export default async function ApplicantDetailPage({
                   <Card
                     title="핵심인재 유사도"
                     desc="합격자 자기소개서와 비슷한 정도를 나타냅니다."
-                    action={
+                    action={!reviewer && (
                       <FeedbackButtons
                         jobId={id}
                         applicantId={decodedAppId}
@@ -273,7 +279,7 @@ export default async function ApplicantDetailPage({
                         {...fbOf("core_similarity")}
                         size="sm"
                       />
-                    }
+                    )}
                   >
                     <RadarCard data={coreData} color="#373282" baseline={coreBaseline} />
                     {/* 설명을 도형 아래에 두어 옆 직무 적합도와 설명 줄 수·도형 높이를 맞춤 */}
@@ -314,6 +320,9 @@ export default async function ApplicantDetailPage({
                 {/* 직무적합 역량별 근거 */}
                 {fitData.length > 0 && (
                   <Card title="직무적합 역량별 근거">
+                    {fitRes.missing && (
+                      <p className="mb-2 text-[15px] text-[var(--ink-muted)]">원문 문장이 남아 있지 않은 분석입니다.</p>
+                    )}
                     <div>
                       {Object.entries(applicant.scores?.job_fit ?? {}).map(([axis, v], idx) => (
                         <div
@@ -332,9 +341,17 @@ export default async function ApplicantDetailPage({
                               <ul className="mt-2 space-y-1.5">
                                 {fitEvidence[axis].map((e, i) => (
                                   <li key={i} className="text-[15px] leading-[1.7] text-[var(--ink)]">
-                                    <span className="mr-2 inline-flex items-center h-[20px] px-1.5 rounded-md bg-[var(--p-50)] text-[var(--p-700)] text-[11.5px] font-bold tabular-nums">
-                                      문항 {Number(/^essay_(\d+)$/.exec(e.question_id)?.[1]) || e.question_id}
-                                    </span>
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+                                      <span className="inline-flex items-center h-[20px] px-1.5 rounded-md bg-[var(--p-50)] text-[var(--p-700)] text-[11.5px] font-bold tabular-nums">
+                                        문항 {Number(/^essay_(\d+)$/.exec(e.question_id)?.[1]) || e.question_id}
+                                      </span>
+                                      {e.near && (
+                                        <span className="inline-flex items-center h-[20px] px-1.5 rounded-md border border-[var(--line-strong)] text-[var(--ink)] text-[11.5px] font-bold">
+                                          가까운 문장
+                                        </span>
+                                      )}
+                                      {e.question && <span className="min-w-0">{e.question}</span>}
+                                    </div>
                                     &ldquo;{e.text}&rdquo;
                                   </li>
                                 ))}
