@@ -33,6 +33,8 @@ import { CRITERIA_TABS, CriteriaLink } from "../guide/criteria";
 
 export type TabKey = "summary" | "essay" | "attach" | "pref" | "inx" | "exx" | "final" | "person";
 
+const LOAD_FAIL = "검토 결과를 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.";
+
 const TABS: [Exclude<TabKey, "person">, string][] = [
   ["summary", "요약"],
   ["essay", "자기소개서 위배"],
@@ -118,6 +120,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
   const writeChain = useRef<Promise<void>>(Promise.resolve());
   const writeSeq = useRef(0);
   const writesPending = useRef(0);
+  const shown = useRef(false);
 
   const load = useCallback(async () => {
     const seq = writeSeq.current;
@@ -130,8 +133,13 @@ export default function ResultView({ ticket }: { ticket: string }) {
       setVerdicts(r.verdicts);
       setUploads(r.uploads ?? {});
       setError(null);
+      shown.current = true;
+      setNotice((n) => (n === LOAD_FAIL ? null : n));
     } catch (e) {
-      setError(e);
+      if (writesPending.current > 0 || writeSeq.current !== seq) return;
+      // 이미 보이는 결과는 두고 일시 오류만 위 띠로 알림(저장 실패 안내는 덮지 않음). 없어진 검토(404·410) 등은 안내 화면으로
+      if (shown.current && (!(e instanceof ApiError) || e.status >= 500 || e.status === 429)) setNotice((n) => n ?? LOAD_FAIL);
+      else setError(e);
     }
   }, [ticket]);
 
@@ -325,7 +333,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
                   삭제 항목으로 이동
                 </Link>
               </>
-            ) : isNotFound(error) ? "검토를 찾을 수 없습니다." : "검토 결과를 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오."}
+            ) : isNotFound(error) ? "검토를 찾을 수 없습니다." : LOAD_FAIL}
           </div>
         </div>
       </div>
