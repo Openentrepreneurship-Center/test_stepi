@@ -194,7 +194,7 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
         </div>
 
         {pen != null && (
-          <button className="kpi pen" type="button" title="블라인드 최종 결과로 이동" onClick={() => go("final")}>
+          <div className="kpi">
             <div className="k-top">
               감점 대상 지원자
             </div>
@@ -202,7 +202,10 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
               {pen}
               <small>명</small>
             </div>
-          </button>
+            <button className="cta" type="button" onClick={() => go("final")}>
+              블라인드 최종 결과 →
+            </button>
+          </div>
         )}
       </section>
 

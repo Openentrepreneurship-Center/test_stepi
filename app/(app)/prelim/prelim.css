@@ -606,8 +606,6 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .penline b { color: var(--red-text); }
 .prelim .penline .chip { border-color: #f1c0c3; }
 .prelim .penline .rest { margin-left: auto; }
-.prelim .kpi.pen { text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.prelim .kpi.pen:hover { background: var(--surface); }
 /* 전공명 AI 비교(확정 제척 아님). 결과는 글자로 구분하고 색은 보조. 제척 확정의 빨강은 쓰지 않음 */
 .prelim .tag.ai-cand { border: 1px solid var(--orange); background: var(--warn-bg); color: var(--warn-text); font-weight: 600; }
 .prelim .tag.ai-rel { border: 1px solid var(--line-strong); background: #fff; color: var(--ink); }
