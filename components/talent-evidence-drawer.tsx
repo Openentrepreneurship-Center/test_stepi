@@ -169,8 +169,10 @@ export default function TalentEvidenceDrawer({
                 ? "지원서에서 충족을 확인한 문항이 없어 점수를 산출하지 않았습니다."
                 : axis.score === null
                 ? "판정 가능한 문항이 없어 점수를 산출하지 못하였습니다."
-                : axis.score_basis === "rank"
-                ? `문항 ${axis.items.length}개 중 ${axis.o_count}개를 충족하였습니다. 이 분석 지원자 ${axis.peer_count}명 안에서 충족한 문항 수의 순위로 환산하여 ${formatScore100(axis.score)}점입니다.`
+                : axis.score_basis === "mix"
+                ? `문항 ${axis.items.length}개 중 ${axis.o_count}개를 충족하였습니다. 충족한 문항 수와 이 분석 지원자 ${axis.peer_count}명 안에서의 순위를 함께 반영하여 ${formatScore100(axis.score)}점입니다.`
+                : axis.score_basis === "count"
+                ? `문항 ${axis.items.length}개 중 ${axis.o_count}개를 충족하였습니다. 이 분석 지원자가 적어 순위 없이 충족한 문항 수로 환산하여 ${formatScore100(axis.score)}점입니다.`
                 : axis.n_count > 0
                   ? `문항 ${axis.items.length}개 중 판정할 수 없는 ${axis.n_count}개는 계산에서 제외하였습니다. 나머지 ${axis.effective_total}개 중 ${axis.o_count}개를 충족하여 ${formatScore100(axis.score)}점입니다.`
                   : `문항 ${axis.items.length}개 중 ${axis.o_count}개를 충족하여 ${formatScore100(axis.score)}점입니다.`}

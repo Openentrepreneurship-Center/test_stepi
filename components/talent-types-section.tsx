@@ -297,9 +297,11 @@ export default function TalentTypesSection({
         count={`${evaluation.axes.length}개`}
         desc={
           <>
-            {evaluation.axes[0]?.score_basis === "rank"
-              ? `인재상마다 충족한 문항 수를 이 분석 지원자 ${evaluation.axes[0].peer_count}명 안의 순위로 환산해 점수를 냅니다. 충족한 문항이 없으면 확인되지 않음으로, 미확정 기준과 자료 부족은 판정 불가로 표시합니다.`
-              : `인재상마다 판정 가능한 문항 중 충족한 수로 점수를 냅니다. ${evaluation.axes[0]?.score_basis ? "충족한 문항이 없으면 확인되지 않음으로, " : ""}미확정 기준과 자료 부족은 판정 불가로 표시합니다.`}{" "}
+            {evaluation.axes[0]?.score_basis === "mix"
+              ? `인재상마다 충족한 문항 수와 이 분석 지원자 ${evaluation.axes[0].peer_count}명 안의 순위를 함께 반영해 점수를 냅니다. 충족한 문항이 없으면 확인되지 않음으로, 미확정 기준과 자료 부족은 판정 불가로 표시합니다.`
+              : evaluation.axes[0]?.score_basis === "count"
+              ? "인재상마다 충족한 문항 수로 점수를 냅니다. 이 분석 지원자가 적어 순위는 반영하지 않습니다. 충족한 문항이 없으면 확인되지 않음으로, 미확정 기준과 자료 부족은 판정 불가로 표시합니다."
+              : "인재상마다 판정 가능한 문항 중 충족한 수로 점수를 냅니다. 미확정 기준과 자료 부족은 판정 불가로 표시합니다."}{" "}
             <b className="font-bold text-[var(--ink)]">항목을 선택하면 판정 결과와 근거를 확인할 수 있습니다.</b>
           </>
         }

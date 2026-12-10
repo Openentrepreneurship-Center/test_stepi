@@ -75,8 +75,8 @@ export interface AxisResult {
   unfound_count?: number;
   /** 충족한 문항이 없어 점수를 내지 않음. 0점이 아님 */
   unconfirmed?: boolean;
-  /** rank 는 같은 분석 지원자 안의 충족 개수 순위, ratio 는 충족 ÷ 유효 문항 */
-  score_basis?: "rank" | "ratio";
+  /** mix 는 충족 개수와 같은 분석 지원자 안의 순위를 섞음, count 는 지원자가 적어 충족 개수만 씀 */
+  score_basis?: "mix" | "count";
   peer_count?: number;
   /** 사양서에 문항표가 있는 인재상인지. false 면 문항 자체가 목업임 */
   defined: boolean;
