@@ -79,14 +79,11 @@ export default function TalentEvidenceDrawer({
 
   if (typeof document === "undefined") return null;
 
-  // 판정 방식이 모두 규칙이면 줄마다 같은 말이 반복되므로 섞여 있을 때만 적음
-  const showMethod = axis.items.some((i) => i.judged_by !== "code");
   const row = (item: ItemResult) => (
     <ItemRow
       item={item}
       applicantId={applicantId}
       onReport={onReport}
-      showMethod={showMethod}
       open={open.includes(item.item_id)}
       onToggle={() => toggle(item.item_id)}
     />
@@ -278,22 +275,20 @@ function ItemRow({
   item,
   applicantId,
   onReport,
-  showMethod,
   open,
   onToggle,
 }: {
   item: ItemResult;
   applicantId: string;
   onReport?: (item: ItemResult, reported: boolean) => void;
-  showMethod: boolean;
   open: boolean;
   onToggle: () => void;
 }) {
   const review = item.flags.includes("judgment_boundary");
-  const method = showMethod ? (item.judged_by === "code" ? "규칙 판정" : item.judged_by === "pending" ? "판정 대기" : "AI 판정") : null;
+  const pending = item.judged_by === "pending";
   // 판정 불가는 펼치지 않아도 왜 못 했는지 보이게 사유를 줄에 적음
   const why = item.verdict === "N" ? item.reason : null;
-  const meta = why || method || item.reported || review || item.flags.includes("date_calc") || item.flags.includes("data_sparse");
+  const meta = why || pending || item.reported || review || item.flags.includes("date_calc") || item.flags.includes("data_sparse");
   // 근거는 펼칠 때만 만듦. 34유형 전부를 미리 만들면 대부분 버려짐
   const evidence = useMemo(
     () => (open ? evidenceFor(applicantId, item) : []),
@@ -313,7 +308,7 @@ function ItemRow({
           {meta && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--ink-soft)]">
               {why && <span>{why}</span>}
-              {method && <span>{method}</span>}
+              {pending && <span>판정 대기</span>}
               {item.reported && <span className="text-[var(--bad)]">판정 틀림</span>}
               {review && <span className="text-[var(--secondary-2)]">검토 권장</span>}
               {item.flags.includes("date_calc") && <span>날짜 계산</span>}
