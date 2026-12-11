@@ -90,17 +90,20 @@ export default async function ApplicantDetailPage({
     );
   }
 
-  // 내 피드백과 다른 계정 것(관리자에게만 옴). 공유 비밀번호 로그인은 계정 없는 것이 내 것
+  // 피드백은 리뷰어만 씀(CHG-002). 관리자는 모든 계정 것을 읽기만, 공유 비밀번호 로그인은 계정 없는 것이 내 것
   const me = viewer.account ?? "";
+  const readOnly = !reviewer && !!viewer.account;
   const fbOf = (component: string, itemKey = "") => {
     const here = fb.items.filter((f) => f.component === component && f.item_key === itemKey);
-    const mine = here.find((f) => f.account === me);
+    const mine = readOnly ? undefined : here.find((f) => f.account === me);
     return {
       initialRating: mine ? mine.rating : null,
       initialComment: mine?.comment ?? null,
       others: here.filter((f) => f !== mine),
+      readOnly,
     };
   };
+  const overallComment = fbOf("overall_comment");
 
   // AI 검출을 끈 서버는 결과에 ai_detection 을 싣지 않음. 그때는 칸·카드·버튼을 그리지 않음
   const aiOn = !reviewer && applicant.ai_detection !== undefined;
@@ -241,10 +244,10 @@ export default async function ApplicantDetailPage({
                   )}
                 </Card>
 
-                {/* 지원자 종합 의견(ACCT-002 FR-017). 적절함·부적절함 없이 의견만 */}
-                <Card title="종합 의견">
-                  <FeedbackButtons jobId={id} applicantId={decodedAppId} component="overall_comment" {...fbOf("overall_comment")} commentOnly />
-                </Card>
+                {/* 지원자 종합 의견(ACCT-002 FR-017). 리뷰어가 의견만 씀, 관리자는 남긴 것이 있을 때만 읽기 */}
+                {!(readOnly && overallComment.others.length === 0) && <Card title="종합 의견">
+                  <FeedbackButtons jobId={id} applicantId={decodedAppId} component="overall_comment" {...overallComment} commentOnly />
+                </Card>}
 
                 {/* 학력 · 이력: 연혁 바 + 상세 목록 (우측 레일에서 이동). 리뷰어에게는 정량정보라 없음 */}
                 {!reviewer && <Card title="학력 · 이력" ask="edu_career">
@@ -271,15 +274,6 @@ export default async function ApplicantDetailPage({
                   <Card
                     title="핵심인재 유사도"
                     desc="합격자 자기소개서와 비슷한 정도를 나타냅니다."
-                    action={!reviewer && (
-                      <FeedbackButtons
-                        jobId={id}
-                        applicantId={decodedAppId}
-                        component="core_similarity"
-                        {...fbOf("core_similarity")}
-                        size="sm"
-                      />
-                    )}
                   >
                     <RadarCard data={coreData} color="#373282" baseline={coreBaseline} />
                     {/* 설명을 도형 아래에 두어 옆 직무 적합도와 설명 줄 수·도형 높이를 맞춤 */}

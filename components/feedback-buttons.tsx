@@ -18,6 +18,8 @@ interface Props {
   size?: "sm" | "md";
   /** 적절함·부적절함 없이 의견 칸만 늘 펼침(종합 의견, ACCT-002 FR-017) */
   commentOnly?: boolean;
+  /** 관리자: 쓰는 단추·칸 없이 others 만 읽음(ACCT-002 CHG-002) */
+  readOnly?: boolean;
 }
 
 export default function FeedbackButtons({
@@ -31,6 +33,7 @@ export default function FeedbackButtons({
   label,
   size = "md",
   commentOnly = false,
+  readOnly = false,
 }: Props) {
   const [rating, setRating] = useState<boolean | null>(initialRating);
   const [comment, setComment] = useState<string>(initialComment ?? "");
@@ -99,6 +102,23 @@ export default function FeedbackButtons({
   const baseBtn = `${dim} inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border transition disabled:opacity-50`;
   const idleBtn = "border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)]";
 
+  const othersList = (
+    <ul className="space-y-3">
+      {others.map((o) => (
+        <li key={o.account} className="text-[14.5px] leading-[1.6]">
+          <span className="font-semibold text-[var(--ink)]">{o.account || "계정 없음"}</span>{" "}
+          {o.rating !== null && (
+            <span className={o.rating ? "text-[var(--good)]" : "text-[var(--bad)]"}>{o.rating ? "적절함" : "부적절함"}</span>
+          )}
+          {o.comment && <p className="mt-0.5 text-[var(--ink-muted)] whitespace-pre-wrap break-words">{o.comment}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+
+  // 관리자의 종합 의견 카드: 리뷰어들의 의견을 카드 안에 바로 보임
+  if (readOnly && commentOnly) return othersList;
+
   return (
     <div className={commentOnly ? "w-full" : "flex flex-col items-end gap-2"}>
       <div className="flex items-center gap-1.5">
@@ -107,7 +127,7 @@ export default function FeedbackButtons({
             {label}
           </span>
         )}
-        {!commentOnly && (
+        {!commentOnly && !readOnly && (
           <>
             <button
               type="button"
@@ -161,17 +181,7 @@ export default function FeedbackButtons({
             </button>
             <div id={`${popId}-o`} popover="auto" className="panel m-auto w-[min(560px,90vw)] max-h-[70vh] overflow-auto p-5">
               <div className="text-[14px] font-semibold text-[var(--ink)] mb-3">다른 계정의 피드백</div>
-              <ul className="space-y-3">
-                {others.map((o) => (
-                  <li key={o.account} className="text-[14.5px] leading-[1.6]">
-                    <span className="font-semibold text-[var(--ink)]">{o.account || "계정 없음"}</span>{" "}
-                    {o.rating !== null && (
-                      <span className={o.rating ? "text-[var(--good)]" : "text-[var(--bad)]"}>{o.rating ? "적절함" : "부적절함"}</span>
-                    )}
-                    {o.comment && <p className="mt-0.5 text-[var(--ink-muted)] whitespace-pre-wrap break-words">{o.comment}</p>}
-                  </li>
-                ))}
-              </ul>
+              {othersList}
             </div>
           </>
         )}
