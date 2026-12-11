@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BLABEL, Dash, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
 import { Viewer, attText, attachFileUrl, attachState, langLabel, pageLabel, unreadItem } from "./tab-attach";
-import { PrefCats, PrefFiles, PrefVerdict, PrefViewer, type PrefOpen } from "./tab-preference";
+import { PrefCats, PrefExempt, PrefFiles, PrefScore, PrefVerdict, PrefViewer, type PrefOpen } from "./tab-preference";
 
 function Sec({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -303,6 +303,9 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
                 <tr>
                   <th style={{ width: 260 }}>해당 항목</th>
                   <th>증빙 파일 · 원본 확인</th>
+                  <th style={{ width: 130 }}>가점 유형</th>
+                  <th style={{ width: 110 }}>가점 점수</th>
+                  <th style={{ width: 110 }}>서류 면제</th>
                   <th style={{ width: 200 }}>판정 내용</th>
                 </tr>
               </thead>
@@ -313,6 +316,13 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
                   </td>
                   <td>
                     <PrefFiles row={pref} onOpen={setPrefOpen} />
+                  </td>
+                  <td>{pref.score_type}</td>
+                  <td>
+                    <PrefScore row={pref} />
+                  </td>
+                  <td>
+                    <PrefExempt row={pref} />
                   </td>
                   <td>
                     <PrefVerdict row={pref} />
