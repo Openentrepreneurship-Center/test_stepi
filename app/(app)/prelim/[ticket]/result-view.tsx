@@ -437,8 +437,8 @@ export default function ResultView({ ticket }: { ticket: string }) {
       검토 공고명{" "}
       <b className="font-semibold text-[var(--ink)]">{data.notice || "-"}</b>
       <span className="mx-3 text-[var(--line)]">|</span>
-      평가기준일{" "}
-      <b className="font-semibold text-[var(--ink)] tabular-nums">
+      평가기준일{"\u00a0"}
+      <b className="font-semibold text-[var(--ink)] tabular-nums whitespace-nowrap">
         {derived.end || "-"}
       </b>
       <br />

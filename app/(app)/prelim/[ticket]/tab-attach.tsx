@@ -706,7 +706,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                 // 확인하지 못한 파일까지 본 서버 배지. api 재시작 전 응답이면 검출 파일만으로
                 const badge = derived.summary_fixed.attach_people?.[p.no]
                   ?? (p.items.some((a) => stateOf(a).value === "confirm") ? "confirm" : p.items.every(settled) ? "done" : "open");
-                const verdictSum = tally(p.items.map((a) => VERDICT_WORD[stateOf(a).value ?? ""]), Object.values(VERDICT_WORD)).join(" · ");
+                const verdictSum = tally(p.items.map((a) => VERDICT_WORD[stateOf(a).value ?? ""]), Object.values(VERDICT_WORD)).map((s) => s.replace(/ /g, "\u00a0")).join("\u00a0· ");
                 const toggle = () =>
                   setOpen((s) => {
                     const next = new Set(s);
