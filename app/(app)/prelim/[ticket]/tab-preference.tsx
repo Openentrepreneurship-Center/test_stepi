@@ -208,11 +208,17 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   // 상세 내역은 검토 필요만 보임(요약에서 눌러 온 지원자는 함께 보임)
   const detail = all ? rows : rows.filter((r) => r.review || r.no === focusNo || touched.has(r.no));
   // 반영 유형은 저장한 유형, 고르기만 한 유형, 지금 점수 유형, 점수 높은 유형 순으로 정함
+  // 목록에 없는 유형(보훈 가점 미적용으로 빠진 보훈)은 건너뜀
   const typeOf = (r: PrelimPrefRow) =>
-    r.verdict?.code ?? picks[r.no] ?? r.choices?.find((c) => c.type === r.score_type)?.code ?? r.choices?.[0]?.code ?? null;
-  const press = (r: PrelimPrefRow, val: string, code = typeOf(r)) => {
-    // 자동 판정된 값을 누르면 담당자 판정으로 저장함(지우지 않음). 가점 부여는 유형이 같을 때만 취소
-    const same = r.verdict?.value === val && !r.verdict.auto && (val !== "grant" || (r.verdict.code ?? null) === code);
+    [r.verdict?.code, picks[r.no], r.choices?.find((c) => c.type === r.score_type)?.code].find(
+      (code) => code && r.choices?.some((c) => c.code === code),
+    ) ??
+    r.choices?.[0]?.code ??
+    null;
+  const press = (r: PrelimPrefRow, val: string, code = typeOf(r), keep = false) => {
+    // 자동 판정된 값을 누르면 담당자 판정으로 저장함(지우지 않음). 가점 부여는 유형이 같거나 유형 없는 옛 판정일 때 취소
+    const same =
+      !keep && r.verdict?.value === val && !r.verdict.auto && (val !== "grant" || !r.verdict.code || r.verdict.code === code);
     const sent = val === "grant" && code ? `grant:${code}` : val;
     const next = same ? null : sent;
     setTouched((s) => new Set(s).add(r.no));
@@ -355,7 +361,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                           onChange={(e) => {
                             setPicks((p) => ({ ...p, [r.no]: e.target.value }));
                             // 이미 가점 부여한 줄은 바로 바꿔 저장함
-                            if (r.verdict?.value === "grant" && !r.verdict.auto) press(r, "grant", e.target.value);
+                            if (r.verdict?.value === "grant" && !r.verdict.auto) press(r, "grant", e.target.value, true);
                           }}
                         >
                           {r.choices!.map((c) => (
