@@ -24,6 +24,9 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 
 /** 관리자 개인 계정 목록과 만들기·비밀번호 초기화·사용 중지·다시 쓰기(ACCT-001). 바꾼 것은 권한 설정 기록에 남음 */
+// 시연 동안 리뷰어 분석 지정을 숨김(되돌리면 다시 보임)
+const SHOW_REVIEWER_JOBS = false;
+
 export default function AccountsPage() {
   const [list, setList] = useState<Account[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -109,7 +112,7 @@ export default function AccountsPage() {
         eyebrow="환경 설정"
         icon={Users}
         title="계정 관리"
-        description="관리자·리뷰어 개인 계정을 만들고, 리뷰어가 볼 분석 건을 지정하고, 비밀번호와 OTP 를 초기화하고, 사용 중지하거나 삭제합니다. 삭제한 계정은 복구할 수 없고 같은 아이디로 다시 만들 수 없습니다. 바꾼 내용은 권한 설정 기록에 남습니다."
+        description="관리자 개인 계정을 만들고, 비밀번호와 OTP 를 초기화하고, 사용 중지하거나 삭제합니다. 삭제한 계정은 복구할 수 없고 같은 아이디로 다시 만들 수 없습니다. 바꾼 내용은 권한 설정 기록에 남습니다."
       />
 
       <section className="mt-8 panel">
@@ -130,14 +133,12 @@ export default function AccountsPage() {
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">역할</span>
             <select className="input" value={role} onChange={(e) => setRole(e.target.value as "admin" | "reviewer")}>
               <option value="admin">관리자</option>
-              <option value="reviewer">리뷰어</option>
             </select>
           </label>
           <button type="submit" className="btn-primary" disabled={busy}>만들기</button>
         </form>
         <p className="mt-3 text-[13px] text-[var(--ink-muted)]">
           비밀번호는 9자 이상이고 영문자·숫자·특수문자를 모두 넣어야 합니다. 처음 로그인할 때 본인이 새 비밀번호로 바꿉니다.
-          리뷰어는 지정받은 지원자 분석 결과만 보고 피드백을 남깁니다.
         </p>
       </section>
 
@@ -222,7 +223,7 @@ export default function AccountsPage() {
                     )}
                   </div>
                 </div>
-                {a.role === "reviewer" && a.status === "active" && (
+                {SHOW_REVIEWER_JOBS && a.role === "reviewer" && a.status === "active" && (
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px]">
                     <span className="text-[var(--ink-muted)] mr-1">지정한 분석</span>
                     {(a.jobs ?? []).length === 0 && <span className="text-[var(--ink-soft)]">없음</span>}

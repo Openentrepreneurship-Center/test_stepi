@@ -100,7 +100,8 @@ export default async function ApplicantDetailPage({
     return {
       initialRating: mine ? mine.rating : null,
       initialComment: noComment ? null : mine?.comment ?? null,
-      others: here.filter((f) => f !== mine || (noComment && !!f.comment)),
+      // 시연 동안 관리자 화면에서 다른 계정 피드백과 종합 의견 카드를 숨김
+      others: reviewer ? here.filter((f) => f !== mine || (noComment && !!f.comment)) : [],
       noComment,
     };
   };
@@ -246,7 +247,7 @@ export default async function ApplicantDetailPage({
                 </Card>
 
                 {/* 지원자 종합 의견(ACCT-002 FR-017). 리뷰어가 의견만 씀, 관리자는 남긴 것이 있을 때만 읽기 */}
-                {!(noComment && overallComment.others.length === 0) && <Card title="종합 의견">
+                {reviewer && <Card title="종합 의견">
                   <FeedbackButtons jobId={id} applicantId={decodedAppId} component="overall_comment" {...overallComment} commentOnly />
                 </Card>}
 
