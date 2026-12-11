@@ -148,15 +148,16 @@ export default function ResultView({ ticket }: { ticket: string }) {
     void load();
   }, [load]);
 
-  // 엑셀 검토 중에는 3초, 첨부 검사 중에는 5초마다 다시 읽음
+  // 엑셀 검토·업데이트 중에는 3초, 첨부 검사 중에는 5초마다 다시 읽음
   const reviewing = data?.run_status === "running";
+  const updating = data?.files_used?.update_status === "running";
   const scanning =
     data && ["uploading", "queued", "scanning"].includes(data.attach_status);
   useEffect(() => {
-    if (!reviewing && !scanning) return;
-    const t = setInterval(() => void load(), reviewing ? 3000 : 5000);
+    if (!reviewing && !updating && !scanning) return;
+    const t = setInterval(() => void load(), reviewing || updating ? 3000 : 5000);
     return () => clearInterval(t);
-  }, [reviewing, scanning, load]);
+  }, [reviewing, updating, scanning, load]);
 
   const setQuery = useCallback(
     (next: Record<string, string | null>, scrollTop: boolean) => {
@@ -266,7 +267,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
     [ticket, enqueueWrite],
   );
 
-  // 섭외 심사위원 명단·기관 계열만 지금 제척 기준 정보로 다시 반영함. 판정은 그대로 둠
+  // 지금 제척 기준 정보로 다시 반영함. 서버가 뒤에서 돌리고 끝날 때까지 위에서 다시 읽음. 판정은 그대로 둠
   const update = useCallback(
     () =>
       enqueueWrite("update", async () => {
@@ -464,6 +465,20 @@ export default function ResultView({ ticket }: { ticket: string }) {
           </b>
         </>
       )}
+      {data.files_used?.update_status === "failed" && data.files_used.update_error && (
+        <>
+          <br />
+          <b className="font-semibold text-[var(--red-text)]">{data.files_used.update_error}</b>
+        </>
+      )}
+      {data.files_used?.ref_recount === false && (
+        <>
+          <br />
+          <b className="font-semibold text-[var(--red-text)]">
+            업데이트는 섭외 심사위원 목록과 기관 계열만 반영하였습니다. 바뀐 제척 기준 정보의 제척 걸림은 같은 파일로 새로 검토해야 반영됩니다.
+          </b>
+        </>
+      )}
       <br />
       검토 파일{" "}
       <b className="font-semibold text-[var(--ink)]">
@@ -482,7 +497,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
   const actions = (
     <div className="res-actions flex items-center gap-2">
       {!data.view?.legacy && (
-        <button className="btn-ghost" type="button" onClick={() => void update()} disabled={busy === "update"}>
+        <button className="btn-ghost" type="button" onClick={() => void update()} disabled={busy === "update" || updating}>
           업데이트
         </button>
       )}
