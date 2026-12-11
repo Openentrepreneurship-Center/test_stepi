@@ -18,8 +18,8 @@ interface Props {
   size?: "sm" | "md";
   /** 적절함·부적절함 없이 의견 칸만 늘 펼침(종합 의견, ACCT-002 FR-017) */
   commentOnly?: boolean;
-  /** 관리자: 쓰는 단추·칸 없이 others 만 읽음(ACCT-002 CHG-002) */
-  readOnly?: boolean;
+  /** 관리자·핵심인재 유사도: 의견 단추·칸 없이 적절함·부적절함만, 종합 의견은 others 만 읽음(ACCT-002 CHG-003) */
+  noComment?: boolean;
 }
 
 export default function FeedbackButtons({
@@ -33,7 +33,7 @@ export default function FeedbackButtons({
   label,
   size = "md",
   commentOnly = false,
-  readOnly = false,
+  noComment = false,
 }: Props) {
   const [rating, setRating] = useState<boolean | null>(initialRating);
   const [comment, setComment] = useState<string>(initialComment ?? "");
@@ -78,7 +78,7 @@ export default function FeedbackButtons({
     if (rating === next) return save(null, text, () => setDraft(text));
     save(next, text, () => {
       setDraft(text);
-      if (next === false) {
+      if (next === false && !noComment) {
         setOpen(true);
         requestAnimationFrame(() => textRef.current?.focus());
       }
@@ -117,7 +117,7 @@ export default function FeedbackButtons({
   );
 
   // 관리자의 종합 의견 카드: 리뷰어들의 의견을 카드 안에 바로 보임
-  if (readOnly && commentOnly) return othersList;
+  if (noComment && commentOnly) return othersList;
 
   return (
     <div className={commentOnly ? "w-full" : "flex flex-col items-end gap-2"}>
@@ -127,7 +127,7 @@ export default function FeedbackButtons({
             {label}
           </span>
         )}
-        {!commentOnly && !readOnly && (
+        {!commentOnly && (
           <>
             <button
               type="button"
@@ -155,7 +155,7 @@ export default function FeedbackButtons({
               <ThumbsDown size={iconSize} strokeWidth={1.8} aria-hidden="true" />
               부적절함
             </button>
-            <button
+            {!noComment && <button
               type="button"
               aria-expanded={open}
               aria-controls={`${popId}-t`}
@@ -167,7 +167,7 @@ export default function FeedbackButtons({
             >
               <MessageSquare size={iconSize} strokeWidth={1.8} aria-hidden="true" />
               의견
-            </button>
+            </button>}
           </>
         )}
         {others.length > 0 && (

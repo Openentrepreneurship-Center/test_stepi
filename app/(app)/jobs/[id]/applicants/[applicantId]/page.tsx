@@ -90,17 +90,18 @@ export default async function ApplicantDetailPage({
     );
   }
 
-  // 피드백은 리뷰어만 씀(CHG-002). 관리자는 모든 계정 것을 읽기만, 공유 비밀번호 로그인은 계정 없는 것이 내 것
+  // 의견 글은 리뷰어만 씀, 관리자는 적절함·부적절함만(CHG-003). 관리자의 옛 의견 글은 다른 계정 목록에 같이 보임
+  // 공유 비밀번호 로그인은 계정 없는 것이 내 것
   const me = viewer.account ?? "";
-  const readOnly = !reviewer && !!viewer.account;
+  const noComment = !reviewer && !!viewer.account;
   const fbOf = (component: string, itemKey = "") => {
     const here = fb.items.filter((f) => f.component === component && f.item_key === itemKey);
-    const mine = readOnly ? undefined : here.find((f) => f.account === me);
+    const mine = here.find((f) => f.account === me);
     return {
       initialRating: mine ? mine.rating : null,
-      initialComment: mine?.comment ?? null,
-      others: here.filter((f) => f !== mine),
-      readOnly,
+      initialComment: noComment ? null : mine?.comment ?? null,
+      others: here.filter((f) => f !== mine || (noComment && !!f.comment)),
+      noComment,
     };
   };
   const overallComment = fbOf("overall_comment");
@@ -245,7 +246,7 @@ export default async function ApplicantDetailPage({
                 </Card>
 
                 {/* 지원자 종합 의견(ACCT-002 FR-017). 리뷰어가 의견만 씀, 관리자는 남긴 것이 있을 때만 읽기 */}
-                {!(readOnly && overallComment.others.length === 0) && <Card title="종합 의견">
+                {!(noComment && overallComment.others.length === 0) && <Card title="종합 의견">
                   <FeedbackButtons jobId={id} applicantId={decodedAppId} component="overall_comment" {...overallComment} commentOnly />
                 </Card>}
 
@@ -274,6 +275,16 @@ export default async function ApplicantDetailPage({
                   <Card
                     title="핵심인재 유사도"
                     desc="합격자 자기소개서와 비슷한 정도를 나타냅니다."
+                    action={!reviewer && (
+                      <FeedbackButtons
+                        jobId={id}
+                        applicantId={decodedAppId}
+                        component="core_similarity"
+                        {...fbOf("core_similarity")}
+                        noComment
+                        size="sm"
+                      />
+                    )}
                   >
                     <RadarCard data={coreData} color="#373282" baseline={coreBaseline} />
                     {/* 설명을 도형 아래에 두어 옆 직무 적합도와 설명 줄 수·도형 높이를 맞춤 */}
