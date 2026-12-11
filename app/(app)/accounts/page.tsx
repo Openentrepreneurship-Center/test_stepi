@@ -24,8 +24,8 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 
 /** 관리자 개인 계정 목록과 만들기·비밀번호 초기화·사용 중지·다시 쓰기(ACCT-001). 바꾼 것은 권한 설정 기록에 남음 */
-// 시연 동안 리뷰어 분석 지정을 숨김(되돌리면 다시 보임)
-const SHOW_REVIEWER_JOBS = false;
+// 시연 동안 관리자 화면에서 리뷰어 표시·역할 선택·분석 지정을 숨김(되돌리면 다시 보임)
+const SHOW_REVIEWER = false;
 
 export default function AccountsPage() {
   const [list, setList] = useState<Account[] | null>(null);
@@ -129,12 +129,12 @@ export default function AccountsPage() {
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">처음 비밀번호</span>
             <PasswordInput placeholder="비밀번호 입력" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
           </label>
-          <label className="block">
+          {SHOW_REVIEWER && <label className="block">
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">역할</span>
             <select className="input" value={role} onChange={(e) => setRole(e.target.value as "admin" | "reviewer")}>
               <option value="admin">관리자</option>
             </select>
-          </label>
+          </label>}
           <button type="submit" className="btn-primary" disabled={busy}>만들기</button>
         </form>
         <p className="mt-3 text-[13px] text-[var(--ink-muted)]">
@@ -162,7 +162,7 @@ export default function AccountsPage() {
                 <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_27rem] items-center gap-4">
                   <div className="text-[15px] font-medium text-[var(--ink)] truncate">
                     {a.username}
-                    {a.role === "reviewer" && <span className="ml-2 text-[13px] font-normal text-[var(--ink-muted)]">리뷰어</span>}
+                    {SHOW_REVIEWER && a.role === "reviewer" && <span className="ml-2 text-[13px] font-normal text-[var(--ink-muted)]">리뷰어</span>}
                   </div>
                   <div className="text-[14px] text-[var(--ink-muted)]">
                     {a.status === "active" ? "사용 중" : "사용 중지"}
@@ -223,7 +223,7 @@ export default function AccountsPage() {
                     )}
                   </div>
                 </div>
-                {SHOW_REVIEWER_JOBS && a.role === "reviewer" && a.status === "active" && (
+                {SHOW_REVIEWER && a.role === "reviewer" && a.status === "active" && (
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px]">
                     <span className="text-[var(--ink-muted)] mr-1">지정한 분석</span>
                     {(a.jobs ?? []).length === 0 && <span className="text-[var(--ink-soft)]">없음</span>}
