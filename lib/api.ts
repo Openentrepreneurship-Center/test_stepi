@@ -461,7 +461,8 @@ export interface FeedbackEntry {
   applicant_id: string;
   component: string;
   item_key: string;
-  rating: boolean;
+  /** 의견만 남긴 것은 null(ACCT-002 CHG-001) */
+  rating: boolean | null;
   /** 남긴 계정. 계정 로그인 전 피드백은 빈 값(ACCT-002) */
   account: string;
   comment: string | null;
@@ -469,8 +470,8 @@ export interface FeedbackEntry {
   updated_at: string;
 }
 
-/** 직무적합 근거 한 줄과 가까운 자기소개서 원문 문장(ACCT-002 FR-015). 축 이름별 문장 최대 2개 */
-export type FitEvidence = Record<string, { question_id: string; text: string }[]>;
+/** 직무적합 근거 한 줄과 가까운 자기소개서 원문 문장(ACCT-002 FR-015). near: 글자 겹침으로 못 찾아 뜻으로 찾은 문장 */
+export type FitEvidence = Record<string, { question_id: string; question?: string; text: string; near?: boolean }[]>;
 
 /** 인재상 기준 문장 한 줄(TALENT-001). judged_by: 규칙 판정(code) 또는 판정 대기(pending) */
 export type TalentCriterion = {
@@ -702,7 +703,7 @@ export const api = {
   upsertFeedback: (
     id: string,
     applicantId: string,
-    body: { component: string; item_key?: string; rating: boolean; comment?: string | null },
+    body: { component: string; item_key?: string; rating: boolean | null; comment?: string | null },
   ) =>
     http<FeedbackEntry>(`/analysis-jobs/${id}/applicants/${encodeURIComponent(applicantId)}/feedback`, {
       method: "PUT",
@@ -720,7 +721,7 @@ export const api = {
     });
   },
   getFitEvidence: (id: string, applicantId: string) =>
-    http<{ items: FitEvidence }>(`/analysis-jobs/${id}/applicants/${encodeURIComponent(applicantId)}/fit-evidence`),
+    http<{ items: FitEvidence; missing?: boolean }>(`/analysis-jobs/${id}/applicants/${encodeURIComponent(applicantId)}/fit-evidence`),
   getSourceInput: (id: string) =>
     http<{
       job_id: string;
