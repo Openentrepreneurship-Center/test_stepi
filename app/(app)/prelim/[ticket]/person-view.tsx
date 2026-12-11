@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BLABEL, Dash, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
-import { Viewer, attText, attachFileUrl, attachState, langLabel, pageLabel } from "./tab-attach";
+import { Viewer, attText, attachFileUrl, attachState, langLabel, pageLabel, unreadItem } from "./tab-attach";
 import { PrefCats, PrefFiles, PrefVerdict, PrefViewer, type PrefOpen } from "./tab-preference";
 
 function Sec({ title, children }: { title: string; children: React.ReactNode }) {
@@ -26,6 +26,8 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
   };
   const essay = data.view.essay.filter((b) => b.no === no);
   const attach = data.view.attach.filter((a) => a.no === no);
+  const unread = (derived.attach_unread ?? []).filter((r) => r.no === no && r.judge);
+  const notViolation = attach.filter((a) => attachState(a, verdicts.attach).value === "dismiss").length;
   const internal = derived.inx.internal.filter((f) => f.no === no);
   const external = derived.exx_detail.filter((f) => f.no === no);
   const inxHits = (derived.inx.items ?? []).filter((it) => it.no === no && it.win);
@@ -54,7 +56,7 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
           </div>
           <div>
             첨부 실적 위배<b>{p.attach}건</b>
-            {attach.length > p.attach && <small>위배 아님 {attach.length - p.attach}건 제외</small>}
+            {notViolation > 0 && <small>위배 아님 {notViolation}건 제외</small>}
           </div>
           <div>
             제척(내부)<b>{p.internal}건</b>
@@ -102,7 +104,7 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
       </Sec>
 
       <Sec title="첨부 실적 내 위배">
-        {attach.length ? (
+        {attach.length || unread.length ? (
           <div className="tblwrap">
             <table className="dtable">
               <thead>
@@ -138,6 +140,31 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
                       </td>
                       <td>{langLabel(a)}</td>
                       <td className="mono">{pageLabel(a)}</td>
+                      <td>
+                        <span className={`jtext ${t.cls}`}>{t.t}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {unread.map((r) => {
+                  const t = attText(attachState(unreadItem(r), verdicts.attach));
+                  return (
+                    <tr key={r.id}>
+                      <td>{r.cat}</td>
+                      <td>
+                        <div className="fcell">
+                          <span className="fname2">{r.file}</span>
+                          {r.stored && (
+                            <div className="jbtns">
+                              <a className="jbtn" href={attachFileUrl(ticket, r.id)} style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", color: "inherit" }}>
+                                다운로드
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td />
+                      <td>확인하지 못한 파일 · {r.why}</td>
                       <td>
                         <span className={`jtext ${t.cls}`}>{t.t}</span>
                       </td>

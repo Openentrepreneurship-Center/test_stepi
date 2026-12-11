@@ -5,8 +5,8 @@ export type { JudgedBy, SourceField, ItemFlag };
 export type Verdict = "O" | "X" | "N";
 
 export interface Evidence {
-  /** AI 판정의 논문 줄은 papers 로 옴 */
-  type: "paper" | "papers" | "education" | "career" | "essay";
+  /** AI 판정의 논문 줄은 papers 로, 그 밖의 지원정보 줄은 certificates 등 지원정보 묶음 이름으로 옴 */
+  type: "paper" | "papers" | "education" | "career" | "essay" | "certificates" | "languages" | "projects" | "books" | "theses" | "skills";
   // paper
   title?: string;
   journal?: string;

@@ -1040,6 +1040,11 @@ export interface PrelimFinalRow {
   id: string; no: string; kind: "자기소개서" | "첨부 실적"; cat: string; word: string;
   file: string | null; where: string; st: "confirm" | "hold" | "dismiss" | ""; reason: string | null;
 }
+/** 확인하지 못한 파일 한 줄. stored 면 보관된 원본이 있어 보기·다운로드. judge 가 아니면(수험번호 폴더 안내, 검사하지 않는 폴더 파일) 보이기만 */
+export interface PrelimUnreadRow {
+  id: string; no: string; name: string; cat: string; file: string; path: string;
+  why: string; total: number; stored: boolean; judge: boolean;
+}
 export interface PrelimFinal {
   rows: PrelimFinalRow[];
   penalty: { no: string; count: number }[];
@@ -1061,6 +1066,8 @@ export interface PrelimDerived {
     };
     tab_counts: { essay: number; attach: number; inx: number; exx: number; final?: number; pref?: number };
     attach_confirmed: number;
+    /** 첨부 탭 지원자 줄 배지(확인하지 못한 파일 포함). api 재시작 전 응답에는 없음 */
+    attach_people?: Record<string, "confirm" | "done" | "open">;
     progress: { done: number; total: number };
     org_bars: [string, number][];
     internal_staff: PrelimStaffRow[];
@@ -1083,6 +1090,8 @@ export interface PrelimDerived {
   };
   /** api 재시작 전 응답에는 없음 */
   final?: PrelimFinal;
+  /** 확인하지 못한 파일 줄(첨부 탭 표). api 재시작 전 응답에는 없음 */
+  attach_unread?: PrelimUnreadRow[];
   exx: Record<PrelimStage, {
     org_rows: PrelimOrgRow[]; limited_org_rows: PrelimOrgRow[]; limited_org_count: number;
     restricted_committee: PrelimCommittee[]; gone_orgs: string[];

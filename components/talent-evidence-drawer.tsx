@@ -442,6 +442,13 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+/** 인용 근거 이름표. 지원정보 엑셀 머리글의 묶음 이름(백엔드 talent_ai_judge._TABLES)과 같음 */
+const EV_LABEL: Record<Evidence["type"], string> = {
+  education: "학력", career: "경력", paper: "논문", papers: "논문", essay: "자기소개서",
+  certificates: "자격증", languages: "공인 외국어시험", projects: "연구과제 참여",
+  books: "저서 및 기타", theses: "학위논문", skills: "경력사항과 보유기술",
+};
+
 /**
  * 근거는 종류마다 다르게 보여줌.
  * 자소서 인용은 papers-section.tsx 의 관례를 그대로 따름
@@ -462,11 +469,11 @@ function EvidenceView({ ev }: { ev: Evidence }) {
   }
 
   if (ev.quote) {
-    // AI 판정이 댄 학력·경력·논문 줄
+    // AI 판정이 댄 학력·경력·논문·그 밖의 지원정보 줄
     return (
       <div className="rounded border border-[var(--line)] px-2.5 py-2">
         <p className="text-[13.5px] leading-[1.55] text-[var(--ink)]">{ev.quote}</p>
-        <p className="mt-1 text-[12px] text-[var(--ink-soft)]">{ev.type === "education" ? "학력" : ev.type === "career" ? "경력" : "논문"}</p>
+        <p className="mt-1 text-[12px] text-[var(--ink-soft)]">{EV_LABEL[ev.type]}</p>
       </div>
     );
   }
