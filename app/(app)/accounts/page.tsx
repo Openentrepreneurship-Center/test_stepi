@@ -157,7 +157,7 @@ export default function AccountsPage() {
               <div className="text-right">관리</div>
             </div>
             {/* 로그인한 계정을 맨 위로, 사용 중지 계정은 맨 아래로 */}
-            {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
+            {list.filter((a) => SHOW_REVIEWER || a.role !== "reviewer").sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
               <div key={a.username} className="min-w-[56rem] px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
                 <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_27rem] items-center gap-4">
                   <div className="text-[15px] font-medium text-[var(--ink)] truncate">

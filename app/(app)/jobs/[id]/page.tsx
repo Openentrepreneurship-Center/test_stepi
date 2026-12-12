@@ -12,6 +12,8 @@ import JobControlButtons from "@/components/job-control-buttons";
 import TalentAiJudgePanel from "@/components/talent-ai-judge-panel";
 
 export const dynamic = "force-dynamic";
+// 시연 동안 인재상 AI 판정 패널을 숨김(되돌리면 다시 보임)
+const SHOW_TALENT = false;
 
 export default async function JobDetailPage({
   params,
@@ -130,7 +132,7 @@ export default async function JobDetailPage({
         </div>
       )}
 
-      {!reviewer && <TalentAiJudgePanel jobId={id} />}
+      {SHOW_TALENT && !reviewer && <TalentAiJudgePanel jobId={id} />}
 
       {!!status.warnings?.length && (
         <div role="note" className="mt-8 border-l-2 border-[var(--gold)] pl-4 py-2">

@@ -29,6 +29,8 @@ import { apiFetch } from "@/lib/api";
 import { leave } from "@/components/session-timer";
 
 const STORAGE_KEY = "stepi-sidebar-collapsed";
+// 시연 동안 인재상 메뉴와 인재상 선택을 숨김(되돌리면 다시 보임)
+const SHOW_TALENT = false;
 
 // turing. 의 끝 점만 민트(int. 브랜드 색)로 칠함. 팔레트 밖 예외는 이 점뿐(TURING-001 FR-011)
 const withDot = (label: string) =>
@@ -133,12 +135,16 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
           icon: LayoutDashboard,
           match: (p) => p.startsWith("/jobs") && p !== "/jobs/new",
         },
-        {
-          href: "/talent",
-          label: "인재상 기준",
-          icon: ListChecks,
-          match: (p) => p.startsWith("/talent"),
-        },
+        ...(SHOW_TALENT
+          ? [
+              {
+                href: "/talent",
+                label: "인재상 기준",
+                icon: ListChecks,
+                match: (p: string) => p.startsWith("/talent"),
+              },
+            ]
+          : []),
         {
           href: "/trash",
           label: "삭제 항목",
@@ -350,7 +356,7 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
 
         {/* 이 분석: 분석작업 안에서만 나타나는 상황별 메뉴.
             링크가 아니라 팝업을 여는 버튼이라 features/allLeaves 배열에 못 넣음 */}
-        {jobId && !reviewer && (
+        {SHOW_TALENT && jobId && !reviewer && (
           <div className={collapsed ? "" : "mt-2 pt-4 border-t border-[var(--line)]"}>
             {!collapsed && (
               <div className="px-2.5 pb-1 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[var(--ink-soft)]">
@@ -411,7 +417,7 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
       </nav>
 
       {/* 팝업: 열림 상태는 사이드바가 들고 있음 */}
-      {jobId && talentOpenFor === jobId && (
+      {SHOW_TALENT && jobId && talentOpenFor === jobId && (
         <TalentSelectModal
           jobId={jobId}
           current={talentSets}

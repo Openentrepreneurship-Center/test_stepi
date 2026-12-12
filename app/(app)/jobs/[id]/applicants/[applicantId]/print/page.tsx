@@ -15,6 +15,9 @@ import { cleanReason } from "@/lib/clean-reason";
 import { PRINT_LIMIT, fitList, fitText } from "@/lib/print-frame";
 
 export const dynamic = "force-dynamic";
+// 시연 동안 인쇄본의 AI 사용 의심도 칸과 인재상 유형을 숨김(되돌리면 다시 보임)
+const SHOW_AI_USAGE = false;
+const SHOW_TALENT = false;
 
 // 브라우저가 문서 제목을 PDF 파일명으로 씀. 일괄 다운로드와 같이 지원자 번호로 맞춤
 export async function generateMetadata({
@@ -202,7 +205,7 @@ export default async function ApplicantPrintPage({
             ) : (
               <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit="/ 100" accent />
             )}
-            {applicant.ai_detection !== undefined && (
+            {SHOW_AI_USAGE && applicant.ai_detection !== undefined && (
               <HeaderStat
                 label="AI 사용 의심도"
                 value={aiUsageHead.value}
@@ -446,9 +449,11 @@ export default async function ApplicantPrintPage({
 
         {/* 인재상 유형: 화면에서는 별도 탭. 인쇄에서는 34개를 처음부터 펼침 */}
         {/* 원자료가 없는 지원자는 인재상 조회가 늘 404 라 실패로 치지 않음 */}
-        <div className="print-talent" data-print-alert-error={sourceFailed || sourceApplicant ? "" : undefined}>
-          <TalentTypesSection jobId={id} applicantId={decodedAppId} printMode />
-        </div>
+        {SHOW_TALENT && (
+          <div className="print-talent" data-print-alert-error={sourceFailed || sourceApplicant ? "" : undefined}>
+            <TalentTypesSection jobId={id} applicantId={decodedAppId} printMode />
+          </div>
+        )}
       </div>
     </div>
   );

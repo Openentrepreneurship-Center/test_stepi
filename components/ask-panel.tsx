@@ -8,8 +8,10 @@ import { api, ApiError, failText, type AskCitation } from "@/lib/api";
 const POLL_MS = 2000;
 // 질문 글자 수 한도. 서버 ASK_MAX_QUESTION_CHARS 와 같은 값(넘으면 서버가 400)
 const MAX_CHARS = 500;
+// 시연 동안 인재상 추천 질문과 인재상 탭으로 옮기기를 숨김(되돌리면 다시 보임)
+const SHOW_TALENT = false;
 // 추천 질문(임시값, CHAT-001 FR-011)
-const SUGGESTIONS = ["직무 적합도가 가장 낮은 축의 근거는?", "면접에서 더 확인할 점은?", "인재상 O 판정 근거는?"];
+const SUGGESTIONS = ["직무 적합도가 가장 낮은 축의 근거는?", "면접에서 더 확인할 점은?", ...(SHOW_TALENT ? ["인재상 O 판정 근거는?"] : [])];
 
 const SECTION_NAMES: Record<string, string> = {
   profile: "기본 정보",
@@ -29,6 +31,7 @@ let hitTimer: ReturnType<typeof setTimeout> | undefined;
 /** 근거가 있는 상세 화면 칸(data-ask)으로 탭을 옮기고 스크롤해 강조함. 같은 칸이 여럿이면 인용 문장이 든 칸.
  *  칸이 화면에 없으면(표시 설정으로 숨긴 면접 질문 등) missing 을 부름 */
 function showSource(c: AskCitation, missing: () => void) {
+  if (!SHOW_TALENT && c.section === "talent") return missing();
   // 기본 정보(머리 카드)는 탭 밖이라 탭을 옮기지 않음
   if (c.section !== "profile")
     window.dispatchEvent(new CustomEvent("detail-tab", { detail: c.section === "talent" ? "talent" : "essay" }));

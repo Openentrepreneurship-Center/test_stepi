@@ -19,6 +19,8 @@ import ApplicantPdfButton from "@/components/applicant-pdf-button";
 import AskPanel from "@/components/ask-panel";
 
 export const dynamic = "force-dynamic";
+// 시연 동안 AI 사용 의심도 칸·근거 카드·AI 검토 실행 단추를 숨김(되돌리면 다시 보임)
+const SHOW_AI_USAGE = false;
 
 
 
@@ -108,7 +110,7 @@ export default async function ApplicantDetailPage({
   const overallComment = fbOf("overall_comment");
 
   // AI 검출을 끈 서버는 결과에 ai_detection 을 싣지 않음. 그때는 칸·카드·버튼을 그리지 않음
-  const aiOn = !reviewer && applicant.ai_detection !== undefined;
+  const aiOn = SHOW_AI_USAGE && !reviewer && applicant.ai_detection !== undefined;
   const aiUsageHead = aiUsageHeadline(applicant.ai_detection);
   const fitVals = Object.values(applicant.scores?.job_fit ?? {});
   // LLM 채점은 1-10 scale 로 들어오지만 UI 는 /100 로 표시 (직군적합도 v2 와 통일)
