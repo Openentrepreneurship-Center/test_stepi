@@ -6,8 +6,12 @@ import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Bar, Skeleton } from "@/components/page-skeleton";
 
-const STATS = ["직무적합 평균", "AI 사용 의심도", "상위 부서", "학술지 게재"];
-const TABS = ["자기소개서 분석", "학술지 게재", "인재상 유형"];
+// 시연 동안 AI 사용 의심도 칸과 인재상 유형 탭 이름을 숨김(되돌리면 다시 보임)
+const SHOW_AI_USAGE = false;
+const SHOW_TALENT = false;
+
+const STATS = ["직무적합 평균", "AI 사용 의심도", "상위 부서", "학술지 게재"].filter((s) => SHOW_AI_USAGE || s !== "AI 사용 의심도");
+const TABS = ["자기소개서 분석", "학술지 게재", "인재상 유형"].filter((t) => SHOW_TALENT || t !== "인재상 유형");
 
 // 지원자 상세와 같은 배치. 맨 위(돌아가기·지표 이름·탭)만 글자로 두고 지원자 번호·값·카드는 제목까지 막대로
 // loading 은 params 를 받지 못해 주소에서 분석 번호를 읽음
