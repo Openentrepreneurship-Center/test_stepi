@@ -135,7 +135,7 @@ export default function AccountsPage() {
               <option value="admin">관리자</option>
             </select>
           </label>}
-          <button type="submit" className="btn-primary" disabled={busy}>만들기</button>
+          <button type="submit" className="btn-primary h-[calc(3.16rem+2px)]" disabled={busy}>만들기</button>
         </form>
         <p className="mt-3 text-[13px] text-[var(--ink-muted)]">
           비밀번호는 9자 이상이고 영문자·숫자·특수문자를 모두 넣어야 합니다. 처음 로그인할 때 본인이 새 비밀번호로 바꿉니다.

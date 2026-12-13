@@ -356,7 +356,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .pgimg img { width: 100%; height: auto; display: block; user-select: none; }
 .prelim .pgimg .hl { position: absolute; box-sizing: border-box; background: rgba(255, 200, 0, .38); border: 2px solid var(--orange); pointer-events: none; }
 .prelim .stageseg { display: flex; flex-wrap: wrap; gap: 0; }
-.prelim .stageseg button { min-height: 44px; padding: 0 18px; font-size: 15.5px; background: #fff; border: 1px solid var(--line-strong); margin-right: -1px; }
+.prelim .stageseg button { min-height: 48px; padding: 0 18px; font-size: 15.5px; background: #fff; border: 1px solid var(--line-strong); margin-right: -1px; }
 .prelim .stageseg button[aria-pressed=true] { position: relative; background: var(--navy); border-color: var(--navy); color: #fff; }
 .prelim .outbtns { display: flex; gap: 4px; flex-wrap: wrap; }
 .prelim .outbtn { min-height: 30px; padding: 0 8px; font-size: 13.5px; border: 1px solid var(--line-strong); background: #fff; white-space: nowrap; }
@@ -645,3 +645,4 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .hdtools > .upbtn.done { border-color: var(--green); color: var(--green); }
 .prelim .hdtools > :is(.upbtn, .xbtn, .tpl-link):hover { background: var(--surface); }
 .prelim .hdtools > .xbtn svg { width: 18px; height: 18px; }
+.prelim.result .hdtools > .stageseg button { height: 36px; min-height: 36px; }

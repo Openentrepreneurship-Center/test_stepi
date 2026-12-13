@@ -220,21 +220,21 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
         ) : trashed ? (
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
             <div className={`${TRASH_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]`}>
-              <div className="col-span-5">검토</div>
+              <div className="col-span-4">검토</div>
               <div className="col-span-2">평가기준일</div>
               <div className="col-span-2 text-right">지원자 수</div>
-              <div className="col-span-3 text-right">삭제일 / 작업</div>
+              <div className="col-span-4 text-right">삭제일 / 작업</div>
             </div>
             {items.map((r) => (
               <div key={r.ticket} className={`${TRASH_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
-                <div className="col-span-5 min-w-0">
+                <div className="col-span-4 min-w-0">
                   <div className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{name(r)}</div>
                   <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">{r.ticket}</div>
                 </div>
                 <div className="col-span-2 text-[15px] tabular-nums text-[var(--ink-muted)]">{r.eval_date || "-"}</div>
                 <div className="col-span-2 text-right text-[15px] tabular-nums text-[var(--ink-muted)]">{people(r)}</div>
-                <div className="col-span-3 flex items-center justify-end gap-3">
-                  <span className="text-[13px] text-[var(--ink-soft)] tabular-nums">
+                <div className="col-span-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+                  <span className="text-[13px] text-[var(--ink-soft)] tabular-nums whitespace-nowrap">
                     {r.deleted_at
                       ? new Date(r.deleted_at).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" })
                       : "-"}
@@ -246,7 +246,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                       title="복구"
                       aria-label="복구"
                       onClick={() => act(r.ticket, () => prelim.restore(r.ticket))}
-                      className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink)] hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-white transition disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink)] hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-white transition disabled:opacity-50"
                     >
                       <Undo2 size={13} strokeWidth={1.7} />
                       복구
@@ -260,7 +260,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                         if (confirm("이 검토를 영구 삭제합니다.\n검토 결과·판정·업로드한 파일이 모두 삭제되며 복구할 수 없습니다. 계속하시겠습니까?"))
                           void act(r.ticket, () => prelim.remove(r.ticket, true));
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink-muted)] hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink-muted)] hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
                     >
                       <Trash2 size={13} strokeWidth={1.7} />
                       영구 삭제

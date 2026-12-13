@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { api, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
@@ -667,7 +667,7 @@ export default function UploadForm() {
                     : made.jobId && !made.ticket && withPrelim
                       ? "사전스크리닝 검토 다시 시도"
                       : withPrelim ? "검토 실행" : "분석 시작"}{" "}
-                <span aria-hidden="true">→</span>
+                <ArrowRight size={18} aria-hidden="true" />
               </button>
               <span role={failMsg ? "alert" : undefined} style={failMsg ? { color: "var(--red-text)" } : undefined}>
                 {failMsg ||

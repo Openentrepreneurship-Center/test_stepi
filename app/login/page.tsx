@@ -280,7 +280,7 @@ function LoginInner() {
 
             <button
               type="submit"
-              className="btn-primary w-full"
+              className="btn-primary w-full py-[calc(0.78rem+1px)]!"
               disabled={loading || accountLogin === null}
             >
               {loading ? "확인 중" : changing ? "비밀번호 바꾸기" : coding ? "확인" : "로그인"}

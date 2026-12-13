@@ -690,7 +690,9 @@ function RefRow({
             저장됨
           </span>
         ) : (
-          "수정 ›"
+          <>
+            수정 <ChevronRight size={14} aria-hidden="true" style={{ display: "inline", verticalAlign: "-2px" }} />
+          </>
         )}
       </span>
     </button>

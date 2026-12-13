@@ -341,7 +341,7 @@ export default function TalentSelectModal({
                 {saveError}
               </span>
             )}
-            <button onClick={onClose} disabled={saving} className="btn-ghost">
+            <button onClick={onClose} disabled={saving} className="btn-ghost py-[calc(0.72rem-1px)]! px-[calc(1.35rem-1px)]! text-[0.95rem]!">
               취소
             </button>
             <button

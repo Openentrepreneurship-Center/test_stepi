@@ -329,7 +329,7 @@ export default function TalentCriteriaPage() {
                     삭제
                   </button>
                 )}
-                <button type="button" className="btn-ghost" onClick={() => setForm(null)} disabled={saving}>
+                <button type="button" className="btn-ghost py-[calc(0.72rem-1px)]! px-[calc(1.35rem-1px)]! text-[0.95rem]!" onClick={() => setForm(null)} disabled={saving}>
                   취소
                 </button>
                 <button type="submit" className="btn-primary" disabled={saving}>
@@ -379,7 +379,7 @@ export default function TalentCriteriaPage() {
                     삭제
                   </button>
                 )}
-                <button type="button" className="btn-ghost" onClick={() => setAxisForm(null)} disabled={saving}>
+                <button type="button" className="btn-ghost py-[calc(0.72rem-1px)]! px-[calc(1.35rem-1px)]! text-[0.95rem]!" onClick={() => setAxisForm(null)} disabled={saving}>
                   취소
                 </button>
                 <button type="submit" className="btn-primary" disabled={saving}>
