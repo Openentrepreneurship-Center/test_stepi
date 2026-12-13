@@ -8,10 +8,8 @@ import { api, ApiError, failText, type AskCitation } from "@/lib/api";
 const POLL_MS = 2000;
 // 질문 글자 수 한도. 서버 ASK_MAX_QUESTION_CHARS 와 같은 값(넘으면 서버가 400)
 const MAX_CHARS = 500;
-// 시연 동안 인재상 추천 질문과 인재상 근거를 숨김(되돌리면 다시 보임)
-const SHOW_TALENT = false;
 // 추천 질문(임시값, CHAT-001 FR-011)
-const SUGGESTIONS = ["직무 적합도가 가장 낮은 축의 근거는?", "면접에서 더 확인할 점은?", ...(SHOW_TALENT ? ["인재상 O 판정 근거는?"] : [])];
+const SUGGESTIONS = ["직무 적합도가 가장 낮은 축의 근거는?", "면접에서 더 확인할 점은?", "인재상 O 판정 근거는?"];
 
 const SECTION_NAMES: Record<string, string> = {
   profile: "기본 정보",
@@ -110,7 +108,7 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
           return null;
         });
         if (res?.status === "done") {
-          update(i, { answer: res.answer, citations: res.citations?.filter((c) => SHOW_TALENT || c.section !== "talent") });
+          update(i, { answer: res.answer, citations: res.citations });
           break;
         }
       }

@@ -2,9 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-// 시연 동안 인재상 유형 탭을 숨김(되돌리면 다시 보임)
-const SHOW_TALENT = false;
-
 interface Props {
   essayContent: ReactNode;
   paperContent: ReactNode;
@@ -50,11 +47,9 @@ export default function DetailTabs({
         <TabButton active={tab === "paper"} onClick={() => show("paper")}>
           학술지 게재
         </TabButton>
-        {SHOW_TALENT && (
-          <TabButton active={tab === "talent"} onClick={() => show("talent")}>
-            인재상 유형
-          </TabButton>
-        )}
+        <TabButton active={tab === "talent"} onClick={() => show("talent")}>
+          인재상 유형
+        </TabButton>
       </div>
       <div className={tab === "essay" ? "block" : "hidden"}>
         {visited.includes("essay") && essayContent}
