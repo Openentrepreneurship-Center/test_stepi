@@ -83,7 +83,7 @@ export default function FinalTab({ ctx, final }: { ctx: Ctx; final: PrelimFinal 
                   <td>{r.kind}</td>
                   <td>{r.cat}</td>
                   <td>
-                    <mark>{r.word}</mark>
+                    {r.word && <mark>{r.word}</mark>}
                     {r.file && <span className="sub">{r.file}</span>}
                   </td>
                   <td>{r.where}</td>
