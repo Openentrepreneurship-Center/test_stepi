@@ -116,21 +116,8 @@ export interface JobListResponse {
 
 export type JobStatus = "pending" | "running" | "done" | "failed" | "cancelled";
 
-export interface JobProgress {
-  total: number;
-  done: number;
-  /** 오류 횟수 누적. 같은 지원자가 재시도에서 또 실패하면 여러 번 셈 */
-  failed: number;
-  /** 실패한 지원자 수 */
-  failed_applicants: number;
-}
-
-/** "실패 2명" 또는 오류가 더 많으면 "실패 2명, 오류 3번" */
-export function failedLabel(p: JobProgress, withAttempts = true): string | null {
-  const people = p.failed_applicants > 0 ? p.failed_applicants : p.failed;
-  if (people <= 0) return null;
-  return withAttempts && p.failed > people ? `실패 ${people}명, 오류 ${p.failed}회` : `실패 ${people}명`;
-}
+export { failedLabel, showFailureNotice, type JobProgress } from "./job-progress";
+import type { JobProgress } from "./job-progress";
 
 export interface JobStatusResponse {
   job_id: string;

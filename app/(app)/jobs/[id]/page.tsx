@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Download, LayoutDashboard } from "lucide-react";
-import { api, asError, failedLabel, isNotFound, viewerIsReviewer, type JobFailuresResponse } from "@/lib/api";
+import { api, asError, failedLabel, isNotFound, showFailureNotice, viewerIsReviewer, type JobFailuresResponse } from "@/lib/api";
 import ApplicantDeleteButton from "@/components/applicant-delete-button";
 import ApplicantPdfButton from "@/components/applicant-pdf-button";
 import BulkPdfButton from "@/components/bulk-pdf-button";
@@ -39,9 +39,7 @@ export default async function JobDetailPage({
   const result = resultFailed ? null : resultRes;
 
   // 첫 지원자 전에 크래시하거나 등록에 실패하면 failed_count 는 0 이지만 error 는 있음
-  const showFailure =
-    !!status &&
-    (status.progress.failed > 0 || status.status === "failed" || !!status.error);
+  const showFailure = !!status && showFailureNotice(status);
   const failures = showFailure && !reviewer ? await api.getFailures(id).catch(() => null) : null;
 
   // v2 dept-fit + 논문 분석 상태를 단일 배치 endpoint 로 한 번에 fetch (N+1 회피)
