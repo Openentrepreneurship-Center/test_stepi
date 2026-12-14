@@ -506,7 +506,12 @@ function MetricCard({ card, values, active, onPick }: { card: TuringCard; values
   const title = detailLine(card) ?? undefined;
   const body = (
     <>
-      <div className="text-[13.5px] font-semibold text-[var(--ink-2)] leading-snug min-h-[36px]">{card.name}</div>
+      {/* 좋은 방향은 둘째 줄 오른쪽에 띄우고 이름 글자가 그 자리를 피해 흐름 */}
+      <div className="text-[13.5px] font-semibold text-[var(--ink-2)] leading-snug min-h-[36px]">
+        <span className="float-right h-[19px]" aria-hidden="true" />
+        <span className="float-right clear-right max-w-full text-right break-keep text-[11px] font-normal text-[var(--ink-soft)]">{goodWay(card.id)}</span>
+        {card.name}
+      </div>
       {/* 앞 기간과의 변화 표시는 당장 빼 둠(CHG-004). API 의 delta 는 그대로 */}
       <div className="mt-1 numeral text-[28px] leading-none text-[var(--ink)]">{fmtValue(card)}</div>
       <div className="mt-1.5 text-[12.5px] text-[var(--ink-muted)] tabular-nums truncate">{den ?? " "}</div>
