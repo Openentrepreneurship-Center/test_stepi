@@ -319,10 +319,10 @@ const kindOf = (item: TuringRiskItem) => {
     case "llm_contradiction": return "내용 모순";
     case "llm_unsupported": return "근거 없음";
     case "nli_contradiction": return "자료와 불일치";
-    default: return "충실성 점수";
+    default: return "정합률";
   }
 };
-const shortLabel = (item: TuringRiskItem) => (isFlag(item) ? kindOf(item) : `충실성 점수 ${item.score != null ? item.score.toFixed(1) : "-"}`);
+const shortLabel = (item: TuringRiskItem) => (isFlag(item) ? kindOf(item) : `정합률 ${item.score != null ? item.score.toFixed(1) : "-"}`);
 const missCount = (item: TuringRiskItem) => item.numeric_misses.length + item.entity_misses.length + (item.invalid_quotes?.length ?? 0);
 
 export function RiskList({ risks, risksError, onLog }: {
@@ -429,7 +429,7 @@ function RiskDetail({ item, prev, next, onLog }: { item: TuringRiskItem; prev?: 
 
       <div className="mt-4 grid grid-cols-3 rounded-xl border border-[var(--line)] divide-x divide-[var(--line)]">
         {[
-          ["충실성 점수", item.score != null ? item.score.toFixed(1) : "-"],
+          ["정합률", item.score != null ? item.score.toFixed(1) : "-"],
           ["원문에 없음", `${missCount(item)}개`],
           ["검사 · 확인", item.checked != null ? `${item.checked} · ${item.confirmed ?? 0}` : "-"],
         ].map(([label, value]) => (
