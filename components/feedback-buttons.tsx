@@ -194,8 +194,8 @@ export default function FeedbackButtons({
     </ul>
   );
   // 리뷰어를 위에, 관리자 옛 글과 계정 없는 줄은 접어 둠. 리뷰어 줄이 없으면 펼친 채로(ACCT-002 CHG-005)
-  // 역할 칸이 없는 옛 서버 응답이면 묶지 않고 전처럼 한 목록
-  const grouped = others.some((o) => o.account_role !== undefined);
+  // 역할을 받지 못했으면(옛 서버 응답, 계정 없는 로그인) 묶지 않고 전처럼 한 목록
+  const grouped = others.some((o) => o.account_role != null);
   const reviewers = others.filter((o) => o.account_role === "reviewer");
   const rest = others.filter((o) => o.account_role !== "reviewer");
   const othersList = !grouped ? (
