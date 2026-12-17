@@ -1129,11 +1129,17 @@ export interface PrelimResult extends PrelimRunResponse {
   applicant_count: number;
   notice: string | null;
   deleted_at: string | null;
-  /** reference 는 제척 기준 정보 건수·수정일 (9/23 이후 검토) */
-  files_used: Record<
+  /** reference 는 제척 기준 정보 건수·수정일 (9/23 이후 검토), ref_applied_at 은 업데이트 시각(PRELIM-008).
+   * update_status 는 업데이트 진행(running·done·failed)과 실패 사유 update_error, ref_recount 는 제척 걸림까지 다시 셌는지(CHG-003) */
+  files_used: ({
+    ref_applied_at?: string;
+    ref_recount?: boolean;
+    update_status?: "running" | "done" | "failed";
+    update_error?: string;
+  } & Record<
     string,
-    string | null | { staff: number; orgs: number; reviewers?: number; updated_at: string | null }
-  > | null;
+    string | boolean | null | { staff: number; orgs: number; reviewers?: number; updated_at: string | null }
+  >) | null;
   attach_status: "none" | "uploading" | "queued" | "scanning" | "done" | "failed";
   attach_done: number | null; attach_total: number | null;
   attach_error?: string | null;
@@ -1277,6 +1283,14 @@ export const prelim = {
       });
       return prelimJson<{ verdicts: PrelimVerdicts; derived: PrelimDerived }>(res);
     },
+  },
+  /** 섭외 심사위원 명단·기관 계열을 지금 제척 기준 정보로 다시 반영(PRELIM-008). 응답은 result 와 같음 */
+  async update(ticket: string) {
+    const res = await apiFetch(`/prelim/results/${encodeURIComponent(ticket)}/update`, {
+      method: "POST",
+      signal: timeoutSignal(30_000),
+    });
+    return prelimJson<PrelimResult>(res);
   },
   upload: {
     async put(ticket: string, kind: PrelimUploadKind, file: File) {
