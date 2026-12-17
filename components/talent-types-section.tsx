@@ -527,7 +527,7 @@ function SetBox({
         <ul className="space-y-4 py-2">
           {items.map((a, i) => (
             <li key={a.no}>
-              <Row axis={a} index={index + i} highlight onOpen={onOpen} />
+              <Row axis={a} index={index + i} highlight dense={printMode} onOpen={onOpen} />
             </li>
           ))}
         </ul>
