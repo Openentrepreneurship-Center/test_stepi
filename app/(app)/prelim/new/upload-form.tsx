@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { api, ApiError, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
+import { api, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
 import "../prelim.css";
 import { acceptsName, EXTRAS, minus2y, uploadExtras } from "./extras";
@@ -219,20 +219,13 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
     }
     setFiles((prev) => ({ ...prev, [slot]: f }));
     if (slot === "essay" || slot === "origin") {
-      // 엑셀로 못 읽는 파일(400)은 고른 채로 두지 않고 서버 까닭을 바로 알림. 서버가 잠깐 안 될 때는 파일을 남김
-      let unreadable = false;
-      const names = f
-        ? await api.listExcelSheets(f).catch((e: unknown) => {
-            if (e instanceof ApiError && e.status === 400) {
-              unreadable = true;
-              window.alert(failReason(e));
-            } else setError("시트 목록을 읽을 수 없습니다.");
-            return [];
-          })
-        : [];
+      // 못 읽는 파일은 고른 채로 두지 않고 서버 까닭을 바로 알림
+      let fail: unknown = null;
+      const names = f ? await api.listExcelSheets(f).catch((e: unknown) => ((fail = e), [])) : [];
       // 그사이 다른 파일을 골랐으면 늦게 온 결과는 버림
       if (picked.get(slot) !== f) return true;
-      if (unreadable) {
+      if (fail) {
+        window.alert(failReason(fail));
         setFiles((prev) => ({ ...prev, [slot]: null }));
         return false;
       }
@@ -245,10 +238,10 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
   // 분석명(request_id) 은 80자라, 분석도 만들 때는 검토 저장명도 같은 80자로 맞춤
   const label = jobOn ? saveName.slice(0, 80) : saveName;
   const roundsKey = [...roundsOn].sort().join("\n");
-  const prelimIn = [files.essay, files.origin, files.attach, evalDate, label, roundsKey];
+  const prelimIn = [files.essay, files.origin, files.attach, evalDate, saveName, roundsKey];
   const evalIso = toIsoDate(evalDate);
   // 평가기준일은 인재상 기준일로도 씀. 검토 체크를 껐다 켜도 같은 분석을 다시 씀
-  const jobIn = [files.essay, files.origin, label, track, mode, sheet.essay, sheet.origin, evalIso];
+  const jobIn = [files.essay, files.origin, saveName, track, mode, sheet.essay, sheet.origin, evalIso];
   const same = (a: unknown[] | undefined, b: unknown[]) => !!a?.every((v, i) => v === b[i]);
   const jobSame = same(madeAt.jobIn, jobIn);
   // 첨부가 있으면 분석 입력을 고쳤을 때 검토도 다시 만듦(새 분석 번호를 실어야 논문 PDF 가 넘어감)
