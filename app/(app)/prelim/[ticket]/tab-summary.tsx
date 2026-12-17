@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { XBtn, shownNo } from "./parts";
 import type { Ctx, TabKey } from "./result-view";
-import { PrefText } from "./tab-preference";
+import { PrefScoreText } from "./tab-preference";
 
 const CELL_TITLE: Record<string, string> = {
   essay: "자기소개서 위배",
@@ -144,6 +144,9 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
               <div>
                 보류·미판정 <span className="chip">{prefRows.length - prefDone}</span>
               </div>
+              <div>
+                검토 필요 <span className="chip">{derived.summary_fixed.kpi.pref_review ?? 0}</span>
+              </div>
             </div>
             <button className="cta" type="button" onClick={() => go("pref")}>
               증빙 파일 →
@@ -282,7 +285,7 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
                               }
                             }}
                           >
-                            <PrefText value={p.pref.verdict} auto={p.pref.auto} />
+                            <PrefScoreText p={p.pref} />
                           </span>
                         ) : (
                           <span className="cell none" aria-label="없음" />

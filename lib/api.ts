@@ -1005,22 +1005,37 @@ export interface PrelimPersonRow {
   essay_done: boolean; out: string | null;
   penalty?: boolean;
   /** 가산점 증빙 검토 대상자면 구분과 판정(grant·deny·hold, 미판정 null). 대상자 아니면 null */
-  pref?: { cats: string[]; verdict: string | null; auto?: boolean } | null;
+  pref?: ({ cats: string[]; verdict: string | null; auto?: boolean } & Partial<PrelimPrefScore>) | null;
 }
 /** 가산점 증빙 검토 한 줄(PRELIM-001) */
 // read·hits: 글자를 읽었는지와 서류 낱말이 나온 구분. 이 기능 전에 검사한 파일에는 없음
-export interface PrelimPrefFile { id: string; file: string; total: number; renderable: boolean; read?: boolean; hits?: string[] }
-export interface PrelimPrefRow {
+// rel: 보훈 서류 글의 관계(본인·가족). CHG-003 전에 검사한 파일에는 없음
+export interface PrelimPrefFile { id: string; file: string; total: number; renderable: boolean; read?: boolean; hits?: string[]; rel?: string | null }
+/** 가점 유형·점수·서류 면제(PRELIM-001 CHG-003). score null 은 검토 필요 또는 점수 대상 아님(no_points) */
+export interface PrelimPrefScore {
+  score: number | null; score_type: string | null;
+  exempt: "auto" | "yes" | "no" | "review" | null;
+  review: boolean; no_points: boolean;
+  /** 요약·개인별 가산점 글(백엔드가 정함)과 자동 표시 */
+  score_text: string; score_auto: boolean;
+}
+export interface PrelimPrefRow extends Partial<PrelimPrefScore> {
   no: string; name: string;
-  cats: { cat: string; raw: string }[];
+  /** type·pts: 반영할 수 있는 유형과 점수, used: 점수에 반영한 구분인지(점수가 정해진 줄만) */
+  cats: { cat: string; raw: string; type?: string | null; pts?: number | null; used?: boolean | null }[];
+  /** 가점 부여 때 고를 유형. 앞이 기본(점수 높은 순) */
+  choices?: { code: string; type: string; pts: number }[];
   folders: { folder: string; files: PrelimPrefFile[] }[];
-  verdict: PrelimVerdict | null;
+  /** code: 담당자가 가점 부여 때 고른 유형 코드(저장 값 grant:<코드> 의 뒤) */
+  verdict: (PrelimVerdict & { code?: string | null }) | null;
   /** 자동 판정되지 않은 이유 */
   auto_why?: string | null;
 }
 export interface PrelimPref {
   /** 지원정보 엑셀을 올렸는지. legacy 는 이 기능 전에 만든 검토 */
   read: boolean | null; missing_cols: string[]; rows: PrelimPrefRow[]; legacy: boolean;
+  /** 보훈 가점 미적용(최종합격 3명 이하) */
+  no_vet?: boolean;
 }
 /** 블라인드 최종 결과 한 줄. st 빈 글자는 미판정 */
 export interface PrelimFinalRow {
@@ -1050,6 +1065,8 @@ export interface PrelimDerived {
       missing: { count: number; rows: number[] };
       penalty_people?: number;
       pref_people?: number;
+      pref_review?: number;
+      pref_auto?: number;
     };
     tab_counts: { essay: number; attach: number; inx: number; exx: number; final?: number; pref?: number };
     attach_confirmed: number;
@@ -1103,6 +1120,8 @@ export interface PrelimVerdicts {
   advisor?: Record<string, PrelimVerdict>;
   /** 비슷한 과제명 후보 확정. 값은 후보 id */
   proj?: Record<string, PrelimVerdict>;
+  /** 가산점 보훈 가점 미적용. 키 no_vet, 값 on */
+  prefopt?: Record<string, PrelimVerdict>;
 }
 export type PrelimUploadKind = "inx" | "work";
 export interface PrelimResult extends PrelimRunResponse {
