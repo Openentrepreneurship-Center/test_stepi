@@ -8,7 +8,7 @@ import PageHeader from "@/components/page-header";
 import { api, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
 import "../prelim.css";
-import { EXTRAS, minus2y, uploadExtras } from "./extras";
+import { acceptsName, EXTRAS, minus2y, uploadExtras } from "./extras";
 import { jobChoices, pickRounds } from "./round-pick";
 
 type Slot = "essay" | "attach" | "origin" | PrelimUploadKind;
@@ -80,6 +80,7 @@ function DropBox({
   file,
   onPick,
   onClick,
+  onClear,
   disabled,
 }: {
   accept: string;
@@ -87,9 +88,11 @@ function DropBox({
   file: File | null;
   onPick: (f: File | null) => Promise<boolean>;
   onClick?: (e: React.MouseEvent<HTMLInputElement>) => void;
+  onClear: () => void;
   disabled?: boolean;
 }) {
   const [over, setOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const cls = ["drop", over && "over", file && "filled"]
     .filter(Boolean)
     .join(" ");
@@ -103,6 +106,7 @@ function DropBox({
     >
       <span className="fname">{file ? file.name : EMPTY_TEXT}</span>
       <input
+        ref={inputRef}
         type="file"
         accept={accept}
         disabled={disabled}
@@ -110,11 +114,31 @@ function DropBox({
         onClick={onClick}
         onChange={async (e) => {
           const input = e.currentTarget;
+          const f = input.files?.[0] ?? null;
+          // 끌어다 놓기는 accept 를 거치지 않음
+          if (f && !acceptsName(accept, f.name)) {
+            window.alert(`${accept.replaceAll(",", " 또는 ")} 파일만 업로드할 수 있습니다.`);
+            input.value = "";
+            return;
+          }
           // 거절한 파일은 입력칸에서도 비워 같은 파일을 다시 골라도 반응하게 함
-          if (!(await onPick(input.files?.[0] ?? null))) input.value = "";
+          if (!(await onPick(f))) input.value = "";
         }}
       />
       <span className="btn tertiary">{file ? "변경" : "파일 선택"}</span>
+      {file && !disabled && (
+        <button
+          type="button"
+          className="btn tertiary"
+          style={{ pointerEvents: "auto", zIndex: 1 }}
+          onClick={() => {
+            if (inputRef.current) inputRef.current.value = "";
+            onClear();
+          }}
+        >
+          선택 해제
+        </button>
+      )}
     </div>
   );
 }
@@ -192,12 +216,12 @@ export default function UploadForm() {
     }
     setFiles((prev) => ({ ...prev, [slot]: f }));
     if (slot === "essay" || slot === "origin") {
-      const names = f
-        ? await api.listExcelSheets(f).catch(() => {
-            setError("시트 목록을 읽을 수 없습니다.");
-            return [];
-          })
-        : [];
+      // 못 읽는 파일은 고른 채로 두지 않고 서버 까닭을 바로 알림
+      const names = f ? await api.listExcelSheets(f).catch((e: unknown) => (window.alert(failReason(e)), null)) : [];
+      if (!names) {
+        setFiles((prev) => ({ ...prev, [slot]: null }));
+        return false;
+      }
       setSheets((prev) => ({ ...prev, [slot]: names }));
       setSheet((prev) => ({ ...prev, [slot]: names.length === 1 ? names[0] : "" }));
     }
@@ -343,6 +367,7 @@ export default function UploadForm() {
                   label="자기소개서 xlsx 파일 선택"
                   file={files.essay}
                   onPick={pick("essay", "자기소개서")}
+                  onClear={() => void pick("essay")(null)}
                 />
               </div>
 
@@ -360,6 +385,7 @@ export default function UploadForm() {
                   label="지원정보 파일 선택"
                   file={files.origin}
                   onPick={pick("origin", "지원정보")}
+                  onClear={() => void pick("origin")(null)}
                 />
               </div>
 
@@ -377,6 +403,7 @@ export default function UploadForm() {
                   label="첨부 실적 zip 파일 선택"
                   file={withPrelim ? files.attach : null}
                   onPick={pick("attach")}
+                  onClear={() => void pick("attach")(null)}
                   disabled={!withPrelim}
                   onClick={(e) =>
                     browseZip(e, (file, handle) => {
@@ -403,6 +430,7 @@ export default function UploadForm() {
                     label={`${label} 파일 선택`}
                     file={withPrelim ? files[kind] : null}
                     onPick={pick(kind, label)}
+                    onClear={() => void pick(kind)(null)}
                     disabled={!withPrelim}
                   />
                 </div>
