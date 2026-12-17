@@ -24,9 +24,9 @@ async function apiToken(minLeft = 60): Promise<string | null> {
   browserTokenReq ??= fetch("/api/api-token", { method: "POST", cache: "no-store" })
     .then(async (res) => {
       if (res.status === 401 || res.redirected) {
-        // proxy.ts 가 붙인 자동 로그아웃 까닭을 이어 줌
-        const reason = res.redirected ? new URL(res.url).searchParams.get("reason") : null;
-        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}${reason ? `&reason=${reason}` : ""}`);
+        // proxy.ts 가 붙인 자동 로그아웃 까닭을 이어 줌. 까닭을 모르면(쿠키가 없어짐) 로그인이 끊긴 것으로 알림
+        const reason = (res.redirected ? new URL(res.url).searchParams.get("reason") : (await res.json().catch(() => null))?.reason) || "session";
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}&reason=${encodeURIComponent(reason)}`);
         throw new Error("로그인이 필요합니다.");
       }
       if (!res.ok) throw new Error("접속 확인에 실패하였습니다. 잠시 후 다시 시도해 주십시오.");
