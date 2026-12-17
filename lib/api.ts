@@ -1338,6 +1338,9 @@ export const prelim = {
       `/prelim/results/${encodeURIComponent(ticket)}/export/${encodeURIComponent(key)}` +
         (stage ? `?stage=${encodeURIComponent(stage)}` : ""),
     ),
+  /** 표별 xlsx 를 묶은 zip 하나. stage 는 안의 외부위원 목록에 씀 */
+  exportAllUrl: (ticket: string, stage: PrelimStage) =>
+    downloadUrl(`/prelim/results/${encodeURIComponent(ticket)}/export-all.zip?stage=${encodeURIComponent(stage)}`),
 };
 
 /** 외부위원 섭외 회차 정리. 기준일·경계일·대상은 서버가 계산한 값을 그대로 씀 */
