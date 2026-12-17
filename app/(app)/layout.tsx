@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import DeniedNotice from "@/components/denied-notice";
 import SessionTimer from "@/components/session-timer";
 import Sidebar from "@/components/sidebar";
 import { viewerIsReviewer } from "@/lib/api";
@@ -10,6 +12,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="relative">
           <SessionTimer />
         </div>
+        <Suspense fallback={null}>
+          <DeniedNotice />
+        </Suspense>
         {children}
       </main>
     </div>

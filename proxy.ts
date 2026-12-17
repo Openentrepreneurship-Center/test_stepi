@@ -33,7 +33,8 @@ export async function proxy(req: NextRequest) {
   }
   if (s.reviewer && !reviewerMayOpen(pathname)) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ detail: "이 계정으로는 볼 수 없는 화면입니다.", code: "reviewer_forbidden" }, { status: 403 });
-    return NextResponse.redirect(new URL("/jobs", req.nextUrl));
+    // 로그인 뒤 기본 화면(/prelim)으로 온 것은 알리지 않음
+    return NextResponse.redirect(new URL(pathname === "/" || pathname === "/prelim" ? "/jobs" : "/jobs?denied=1", req.nextUrl));
   }
   const res = NextResponse.next();
   // 활동이면 무활동 시간을 다시 셈: 주소창·새로고침으로 연 화면, 화면이 알린 조작(x-user-activity), /api/ 의 바꾸는 요청(일괄 PDF 등).
