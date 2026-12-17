@@ -25,22 +25,12 @@ export function PrefText({ value, auto }: { value?: string | null; auto?: boolea
   );
 }
 
-// 첨부를 안 올렸거나 검사가 실패했을 때 증빙 없음 대신 보이는 글
-const ATTACH_MSG: Record<string, string> = {
-  none: "첨부 실적 zip 파일을 업로드하지 않았습니다.",
-  failed: "첨부 실적 검사에 실패하였습니다.",
-};
-
-/** 판정 글과 그 아래 한 줄: 자동 판정되지 않은 이유. attach 는 PrefFiles 와 같음 */
-export function PrefVerdict({ row, attach }: { row: PrelimPrefRow; attach?: string }) {
-  const parts = row.auto_why?.split(", ") ?? [];
-  const msg = !row.folders.length && attach && parts.includes("증빙 없음") ? ATTACH_MSG[attach] : undefined;
-  const why = (msg ? parts.filter((w) => w !== "증빙 없음") : parts).join(", ");
+/** 판정 글과 그 아래 한 줄: 자동 판정되지 않은 이유 */
+export function PrefVerdict({ row }: { row: PrelimPrefRow }) {
   return (
     <>
       <PrefText value={row.verdict?.value} auto={row.verdict?.auto} />
-      {msg && <div className="hint mt-1">{msg}</div>}
-      {why && <div className="hint mt-1">{why}</div>}
+      {row.auto_why && <div className="hint mt-1">{row.auto_why}</div>}
     </>
   );
 }
@@ -93,7 +83,8 @@ export type PrefOpen = { file: PrelimPrefFile; folder: string; row: PrelimPrefRo
 
 /** attach: 첨부 상태. 첨부를 안 올렸거나 검사가 실패했으면 증빙을 안 낸 것과 구분해 보임 */
 export function PrefFiles({ row, onOpen, attach }: { row: PrelimPrefRow; onOpen: (o: PrefOpen) => void; attach?: string }) {
-  if (!row.folders.length && attach && ATTACH_MSG[attach]) return <span>{ATTACH_MSG[attach]}</span>;
+  if (!row.folders.length && attach === "none") return <span>첨부 실적 zip 파일을 업로드하지 않았습니다.</span>;
+  if (!row.folders.length && attach === "failed") return <span>첨부 실적 검사에 실패하였습니다.</span>;
   if (!row.folders.length) return <span className="font-semibold text-[var(--red-text)]">증빙 없음</span>;
   return (
     <div className="grid gap-2">
@@ -310,7 +301,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                       <PrefExempt row={r} />
                     </td>
                     <td>
-                      <PrefVerdict row={r} attach={status} />
+                      <PrefVerdict row={r} />
                     </td>
                   </tr>
                 ))
@@ -406,7 +397,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                       onBlur={() => saveReason(r)}
                     />
                     <div>
-                      <PrefVerdict row={r} attach={status} />
+                      <PrefVerdict row={r} />
                     </div>
                   </div>
                 </div>
