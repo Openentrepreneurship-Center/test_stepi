@@ -147,11 +147,6 @@ export default function TalentEvidenceDrawer({
                       </span>
                     )}
                   </div>
-                  {axis.n_count > 0 && (
-                    <div className="mt-1.5 text-[12.5px] text-[var(--secondary-2)] tabular-nums">
-                      유효 {axis.effective_total}문항 기준
-                    </div>
-                  )}
                 </div>
                 <button
                   onClick={onClose}
