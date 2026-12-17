@@ -143,7 +143,7 @@ function DropBox({
   );
 }
 
-export default function UploadForm() {
+export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
   const router = useRouter();
   const [files, setFiles] = useState<Record<Slot, File | null>>({
     essay: null,
@@ -167,8 +167,8 @@ export default function UploadForm() {
   const roundPages = Math.ceil(rounds.length / 5);
   // 고른 zip 을 기억해 두면 새로고침 뒤 다시 고르지 않고 이어 올림(PRELIM-002)
   const zipHandle = useRef<{ file: File; handle: ZipHandle } | null>(null);
-  // 같은 파일로 지원자 분석 만들기(PRELIM-003). 시트가 여럿이면 분석 쪽만 시트 이름이 필요함
-  const [withJob, setWithJob] = useState(true);
+  // 같은 파일로 지원자 분석 만들기(PRELIM-003). 시트가 여럿이면 분석 쪽만 시트 이름이 필요함. 검토 현황에서 오면 꺼 둠
+  const [withJob, setWithJob] = useState(!fromPrelim);
   // 한 화면 입구(CHG-002). 검토를 끄면 분석만 만듦
   const [withPrelim, setWithPrelim] = useState(true);
   const [track, setTrack] = useState("");
@@ -339,7 +339,7 @@ export default function UploadForm() {
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
       <PageHeader
-        title="신규 분석 생성"
+        title={fromPrelim ? "신규 검토 생성" : "신규 분석 생성"}
         description="파일을 한 번 올려 사전스크리닝 검토와 지원자 분석을 함께 만듭니다."
         wideDescription
       />
