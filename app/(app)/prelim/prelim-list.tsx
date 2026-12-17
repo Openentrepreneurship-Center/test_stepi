@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CircleAlert, Pin, ShieldAlert, Trash2, Undo2 } from "lucide-react";
 import JobStatusBadge from "@/components/job-status-badge";
@@ -56,7 +57,9 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  const [q, setQ] = useState("");
+  const sp = useSearchParams();
+  // 검토 현황 검색어는 주소(?q=)에 둬서 검토에 들어갔다 뒤로 와도 남김
+  const [q, setQ] = useState(() => (trashed ? "" : (sp.get("q") ?? "")));
 
   const load = useCallback(async () => {
     try {
@@ -188,6 +191,13 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               onQ={(v) => {
                 setQ(v);
                 reset();
+                if (!trashed) {
+                  const u = new URLSearchParams(window.location.search);
+                  if (v) u.set("q", v);
+                  else u.delete("q");
+                  const qs = u.toString();
+                  window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+                }
               }}
               placeholder="공고명 검색"
             />}

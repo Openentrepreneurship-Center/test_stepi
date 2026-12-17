@@ -86,7 +86,7 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
                 className={`grid ${COLS} gap-2 items-center px-4 py-3.5 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition text-[14px] tabular-nums`}
               >
                 <div className="min-w-0">
-                  <div className="truncate text-[var(--ink)]">{row.request_id || row.job_id}</div>
+                  <div className="truncate text-[var(--ink)]" title={row.request_id || row.job_id}>{row.request_id || row.job_id}</div>
                   <div className="truncate text-[12px] text-[var(--ink-soft)]">{row.job_id}</div>
                 </div>
                 <div className="text-center text-[13px] text-[var(--ink-muted)]">{statusLabel(row.status)}</div>
