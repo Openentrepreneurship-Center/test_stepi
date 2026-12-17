@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { api, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
+import { api, ApiError, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
 import "../prelim.css";
 import { acceptsName, EXTRAS, minus2y, uploadExtras } from "./extras";
@@ -200,7 +200,10 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
     };
   }, []);
 
+  // 칸마다 마지막으로 고른 파일. 앞서 고른 파일의 늦은 시트 목록 응답을 거르는 데 씀
+  const [picked] = useState(() => new Map<Slot, File | null>());
   const pick = (slot: Slot, label?: string) => async (f: File | null) => {
+    picked.set(slot, f);
     if (f && label && (await isLockedExcel(f))) {
       setFiles((prev) => ({ ...prev, [slot]: null }));
       window.alert(
@@ -216,9 +219,20 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
     }
     setFiles((prev) => ({ ...prev, [slot]: f }));
     if (slot === "essay" || slot === "origin") {
-      // 못 읽는 파일은 고른 채로 두지 않고 서버 까닭을 바로 알림
-      const names = f ? await api.listExcelSheets(f).catch((e: unknown) => (window.alert(failReason(e)), null)) : [];
-      if (!names) {
+      // 엑셀로 못 읽는 파일(400)은 고른 채로 두지 않고 서버 까닭을 바로 알림. 서버가 잠깐 안 될 때는 파일을 남김
+      let unreadable = false;
+      const names = f
+        ? await api.listExcelSheets(f).catch((e: unknown) => {
+            if (e instanceof ApiError && e.status === 400) {
+              unreadable = true;
+              window.alert(failReason(e));
+            } else setError("시트 목록을 읽을 수 없습니다.");
+            return [];
+          })
+        : [];
+      // 그사이 다른 파일을 골랐으면 늦게 온 결과는 버림
+      if (picked.get(slot) !== f) return true;
+      if (unreadable) {
         setFiles((prev) => ({ ...prev, [slot]: null }));
         return false;
       }
