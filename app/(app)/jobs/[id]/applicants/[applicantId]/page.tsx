@@ -105,6 +105,7 @@ export default async function ApplicantDetailPage({
     };
   };
   const overallComment = fbOf("overall_comment");
+  const overallReviewers = overallComment.others.filter((f) => f.account_role === "reviewer").length;
 
   // AI 검출을 끈 서버는 결과에 ai_detection 을 싣지 않음. 그때는 칸·카드·버튼을 그리지 않음
   const aiOn = !reviewer && applicant.ai_detection !== undefined;
@@ -246,7 +247,7 @@ export default async function ApplicantDetailPage({
                 </Card>
 
                 {/* 지원자 종합 의견(ACCT-002 FR-017). 리뷰어가 의견만 씀, 관리자는 남긴 것이 있을 때만 읽기 */}
-                {!(noComment && overallComment.others.length === 0) && <Card title="종합 의견">
+                {!(noComment && overallComment.others.length === 0) && <Card title="종합 의견" badge={overallReviewers > 0 ? <span className="inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] text-[var(--ink-muted)] tabular-nums">리뷰어 {overallReviewers}</span> : undefined}>
                   <FeedbackButtons jobId={id} applicantId={decodedAppId} component="overall_comment" {...overallComment} commentOnly />
                 </Card>}
 
