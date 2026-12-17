@@ -1,8 +1,11 @@
 "use client";
 
 import { MessageSquare, ThumbsUp, ThumbsDown } from "lucide-react";
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { api, type FeedbackEntry } from "@/lib/api";
+
+// 서버 의견 길이 한도(schemas.py FeedbackUpsertRequest.comment max_length)
+const MAX_COMMENT = 1000;
 
 interface Props {
   jobId: string;
@@ -47,6 +50,18 @@ export default function FeedbackButtons({
   const dim = size === "sm" ? "h-7 px-2 text-[12.5px]" : "h-8 px-2.5 text-[13px]";
   const iconSize = size === "sm" ? 14 : 16;
   const commentOpen = commentOnly || open;
+  const dirty = draft.trim() !== comment;
+
+  // 저장하지 않은 의견이 있으면 새로고침·창 닫기 때 묻고 떠남(화면 안 이동은 칸을 벗어날 때 저장됨)
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   // 평가와 의견을 한 건으로 저장. 둘 다 비면 지움(서버는 둘 다 빈 저장을 422 로 거절)
   const save = (nextRating: boolean | null, nextComment: string, after?: () => void) => {
@@ -194,7 +209,7 @@ export default function FeedbackButtons({
             id={`${popId}-t`}
             ref={textRef}
             value={draft}
-            maxLength={1000}
+            maxLength={MAX_COMMENT}
             rows={commentOnly ? 4 : 3}
             aria-label="의견 (선택, 1,000자 이내)"
             placeholder={rating === false ? "어떤 점이 부적절한지 적어 주십시오." : "의견 (선택, 1,000자 이내)"}
@@ -202,11 +217,14 @@ export default function FeedbackButtons({
             onBlur={flush}
             className="w-full rounded-md border border-[var(--line-strong)] p-2.5 text-[14.5px] leading-[1.6]"
           />
-          <div className="mt-2 flex justify-end gap-2">
+          <div className="mt-2 flex items-center justify-end gap-2">
+            <span className={`mr-auto text-[12.5px] tabular-nums ${draft.length >= MAX_COMMENT ? "text-[var(--bad)] font-bold" : "text-[var(--ink-muted)]"}`}>
+              {draft.length}/{MAX_COMMENT}
+            </span>
             <button
               type="button"
               onMouseDown={keepFocus}
-              disabled={isPending || draft.trim() === comment}
+              disabled={isPending || !dirty}
               onClick={() => {
                 const text = draft.trim();
                 save(rating, text, () => {
