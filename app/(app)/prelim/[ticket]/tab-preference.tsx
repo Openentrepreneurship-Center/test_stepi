@@ -82,7 +82,10 @@ export function PrefCats({ row }: { row: PrelimPrefRow }) {
       {row.cats.map((c) => (
         <div key={c.cat}>
           <span className="font-semibold">{c.cat}</span> <span className="text-[var(--ink-muted)]">{c.raw}</span>
-          {c.used === false && <span className="tag opt ml-1">반영 안 함(더 유리한 가점 반영)</span>}
+          {/* 담당자가 점수 낮은 유형을 골랐으면 "더 유리한" 을 붙이지 않음 */}
+          {c.used === false && (
+            <span className="tag opt ml-1">{c.pts != null && row.score != null && c.pts > row.score ? "반영 안 함" : "반영 안 함(더 유리한 가점 반영)"}</span>
+          )}
         </div>
       ))}
     </div>
@@ -225,9 +228,8 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
     r.choices?.[0]?.code ??
     null;
   const press = (r: PrelimPrefRow, val: string, code = typeOf(r), keep = false) => {
-    // 자동 판정된 값을 누르면 담당자 판정으로 저장함(지우지 않음). 가점 부여는 유형이 같거나 유형 없는 옛 판정일 때 취소
-    const same =
-      !keep && r.verdict?.value === val && !r.verdict.auto && (val !== "grant" || !r.verdict.code || r.verdict.code === code);
+    // 자동 판정된 값을 누르면 담당자 판정으로 저장함. 눌린 단추를 다시 누르면 저장한 유형이 목록에 없어도 취소함
+    const same = !keep && r.verdict?.value === val && !r.verdict.auto;
     const sent = val === "grant" && code ? `grant:${code}` : val;
     const next = same ? null : sent;
     setTouched((s) => new Set(s).add(r.no));
