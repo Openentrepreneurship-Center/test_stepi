@@ -97,7 +97,6 @@ export interface ApplicantEvaluation {
 
 export const TALENT_SCORE_MAX = 10;
 export const TALENT_SCORE_DISPLAY_MAX = 100;
-export const MIN_EFFECTIVE_ITEMS = 3;
 export function formatScore100(score: number | null): string {
   return score === null ? "판정 불가" : (score * 10).toFixed(0);
 }

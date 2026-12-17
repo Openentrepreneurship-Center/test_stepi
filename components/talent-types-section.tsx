@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import { useTalentSets, type TalentSet } from "@/lib/talent-selection";
 import {
   getEvaluation,
@@ -136,7 +136,7 @@ export default function TalentTypesSection({
       items: [...new Set(set.nos)]
         .map((no) => axisByNo.get(no))
         .filter((a): a is AxisResult => a !== undefined)
-        .sort(byEvidenceThenScore),
+        .sort((a, b) => legacyTier(a) - legacyTier(b) || byScoreDesc(a, b)),
     }));
     // start 는 막대 등장 애니메이션 지연용. 구획을 가로질러 이어져야 순차로 보임
     return built.map((g, i) => ({
@@ -371,38 +371,25 @@ export default function TalentTypesSection({
 }
 
 /**
- * 목록 정렬 규칙
+ * 선정 구획과 「그 외」 정렬: 점수 내림차순
  *
- * 점수만으로 줄 세우면 안 됨. 유효 문항이 1개인데 그 하나가 O 면 10점이 되어
- * 실제로 열 문항을 다 통과한 인재상과 같은 자리에 섬. 문항표조차 없는
- * 예시 유형도 마찬가지임. 그래서 근거의 두께를 먼저 보고 점수를 나중에 봄
- *   1) 문항표가 있는 유형 먼저
- *   2) 유효 문항이 충분한 것 먼저, 판정 불가는 맨 뒤
- *   3) 점수 내림차순
- *   4) 번호 (동점이 잦으므로 타이브레이커가 없으면 정렬이 흔들려 보임)
- */
-function byEvidenceThenScore(a: AxisResult, b: AxisResult): number {
-  const tier = (x: AxisResult) => (x.score === null ? 2 : x.enough ? 0 : 1);
-  return (
-    Number(b.defined) - Number(a.defined) ||
-    tier(a) - tier(b) ||
-    (b.score ?? 0) - (a.score ?? 0) ||
-    a.no - b.no
-  );
-}
-
-/**
- * 「그 외」 정렬: 점수 내림차순
- *
- * 선정 구획과 달리 근거 두께(유효 문항 수)를 앞세우지 않음. 선정되지 않은
- * 29개는 훑어보는 목록이라 높은 점수가 위에 있는 편이 읽기 쉬움
- * 판정 불가는 순위를 매길 수 없어 맨 뒤로 보냄
+ * 점수 없는 줄은 맨 뒤로 보내고, 그 안에서는 확인되지 않음을 판정 불가보다 앞에 둠
  */
 function byScoreDesc(a: AxisResult, b: AxisResult): number {
   if (a.score === null || b.score === null) {
-    return Number(a.score === null) - Number(b.score === null) || a.no - b.no;
+    return (
+      Number(a.score === null) - Number(b.score === null) ||
+      Number(!!b.unconfirmed) - Number(!!a.unconfirmed) ||
+      a.no - b.no
+    );
   }
   return b.score - a.score || a.no - b.no;
+}
+
+/** 옛 분석(코드 규칙 판정, score_basis 없음)은 점수가 충족 ÷ (충족 + 미충족) 이라 문항이 적으면 부풀려짐. 선정 구획에서만 아래로 보냄 */
+function legacyTier(x: AxisResult): number {
+  if (x.score_basis !== undefined) return 0;
+  return x.score === null ? 2 : x.enough ? 0 : 1;
 }
 
 /**
@@ -596,14 +583,12 @@ function Block({
   );
 }
 
-/** 점수 + 유효 문항 표기. 목록과 세트 박스가 같은 문장을 쓰도록 한곳에 둠 */
+/** 점수 표기. 목록과 세트 박스가 같은 모양을 쓰도록 한곳에 둠 */
 function ScoreText({
   axis,
-  hideValid = false,
   small = false,
 }: {
   axis: AxisResult;
-  hideValid?: boolean;
   /** 인쇄용 축소 표시 */
   small?: boolean;
 }) {
@@ -617,21 +602,28 @@ function ScoreText({
           </span>
         )}
       </span>
-      {/* N 문항이 있으면 분모가 10이 아님. 패널을 열어야 알 수 있으면 늦음.
-          유효 문항이 너무 적으면 점수를 그대로 믿으면 안 되므로 더 눈에 띄게 적음 */}
-      {!hideValid && axis.n_count > 0 && axis.score !== null && (
-        <span
-          className={`ml-1.5 text-[11.5px] tabular-nums ${
-            axis.enough ? "text-[var(--secondary-2)]" : "font-semibold text-[var(--secondary-2)]"
-          }`}
-        >
-          유효 문항 {axis.effective_total}개
-          {!axis.enough && "뿐"}
-        </span>
-      )}
     </span>
   );
 }
+
+/** 점수가 몇 문항에서 나왔는지 근거 창과 같은 말로 적음 */
+function countText(axis: AxisResult): string {
+  const n = axis.items.length;
+  if (n > 0 && axis.n_count === n) return `문항 ${n}개 모두 판정 불가`;
+  return `문항 ${n}개 중 ${axis.o_count}개 충족${axis.n_count > 0 ? ` · 판정 불가 ${axis.n_count}개` : ""}`;
+}
+
+/** 옛 분석은 문항 수 문구가 없는 좁은 줄에도 판정 불가 수를 남김 (점수 분모가 줄어든 것을 알림) */
+function LegacyNote({ axis, small = false }: { axis: AxisResult; small?: boolean }) {
+  if (axis.score_basis !== undefined || axis.score === null || axis.n_count === 0) return null;
+  return (
+    <span className={`ml-1.5 shrink-0 ${small ? "text-[10px]" : "text-[11.5px]"} tabular-nums text-[var(--secondary-2)]`}>
+      판정 불가 {axis.n_count}개
+    </span>
+  );
+}
+
+const CHEVRON_CLASS = "shrink-0 translate-y-[3px] text-[var(--ink-muted)] transition group-hover:text-[var(--ink)] group-focus-visible:text-[var(--ink)]";
 
 function Row({
   axis,
@@ -655,7 +647,8 @@ function Row({
       type="button"
       onClick={(e) => onOpen(axis, e.currentTarget)}
       aria-label={`${axis.axis} 판정 근거 보기`}
-      className={`block w-full rounded px-1 ${dense ? "py-0.5" : "py-2"} text-left transition hover:bg-[var(--bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--secondary)]`}
+      title="판정 근거 보기"
+      className={`group block w-full cursor-pointer rounded px-1 ${dense ? "py-0.5" : "py-2"} text-left transition hover:bg-[var(--bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--secondary)]`}
     >
       <span className="min-w-0 block">
         {/* 이름과 점수를 왼쪽에 붙여 둠. 양 끝으로 벌려 놓으면 34줄을 훑을 때
@@ -669,6 +662,14 @@ function Row({
             {axis.axis}
           </span>
           <ScoreText axis={axis} small={dense} />
+          {/* 인쇄(dense)는 세 단 폭이 좁고 누를 수 없어 문항 수와 꺾쇠를 뺌 */}
+          {dense && <LegacyNote axis={axis} small />}
+          {!dense && (
+            <>
+              <span className="min-w-0 shrink-[99] truncate text-[13.5px] tabular-nums text-[var(--ink-muted)]">{countText(axis)}</span>
+              <ChevronRight size={17} aria-hidden="true" className={`ml-auto ${CHEVRON_CLASS}`} />
+            </>
+          )}
         </span>
         {/* 판정 불가는 폭 0 막대로 그리면 0점처럼 보임. 아예 다른 표시로 바꿈 */}
         {axis.score === null ? (
@@ -708,7 +709,7 @@ function CompactRow({
 }: {
   axis: AxisResult;
   onOpen: (axis: AxisResult, el: HTMLElement) => void;
-  /** 인쇄에서는 유효 문항 표기를 빼 점수 끝을 가지런히 맞춤. 붙는 줄과 안 붙는 줄이 섞여 들쭉날쭉함 */
+  /** 인쇄용 축소 표시. 꺾쇠도 뺌 */
   printMode?: boolean;
 }) {
   return (
@@ -716,12 +717,17 @@ function CompactRow({
       type="button"
       onClick={(e) => onOpen(axis, e.currentTarget)}
       aria-label={`${axis.axis} 판정 근거 보기`}
-      className={`grid w-full grid-cols-[auto_1fr_auto] items-baseline gap-2 rounded px-1.5 ${printMode ? "py-0" : "py-1"} text-left transition hover:bg-[var(--bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--secondary)]`}
+      title="판정 근거 보기"
+      className={`group grid w-full cursor-pointer ${printMode ? "grid-cols-[auto_1fr_auto]" : "grid-cols-[auto_1fr_auto_auto]"} items-baseline gap-2 rounded px-1.5 ${printMode ? "py-0" : "py-1"} text-left transition hover:bg-[var(--bg-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--secondary)]`}
     >
       <span className={`min-w-0 truncate ${printMode ? "text-[12px]" : "text-[16px]"} text-[var(--ink)]`}>{axis.axis}</span>
       {/* 안내선: 이름과 점수가 멀어도 눈이 같은 줄을 따라감 (목차 방식) */}
       <span className="translate-y-[-4px] border-b border-[var(--line-mid)]" />
-      <ScoreText axis={axis} hideValid={printMode} small={printMode} />
+      <span className="shrink-0">
+        <ScoreText axis={axis} small={printMode} />
+        {!printMode && <LegacyNote axis={axis} />}
+      </span>
+      {!printMode && <ChevronRight size={16} aria-hidden="true" className={CHEVRON_CLASS} />}
     </button>
   );
 }
