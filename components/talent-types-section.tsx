@@ -502,6 +502,7 @@ function SetBox({
             max={TALENT_SCORE_DISPLAY_MAX}
             height={height}
             labelSize={labelSize}
+            tooltip={!printMode}
           />
         )}
       </div>
