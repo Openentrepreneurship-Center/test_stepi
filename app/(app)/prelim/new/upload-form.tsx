@@ -242,11 +242,13 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
     return true;
   };
   const jobOn = withJob && !!files.essay;
+  // 분석명(request_id) 은 80자라, 분석도 만들 때는 검토 저장명도 같은 80자로 맞춤
+  const label = jobOn ? saveName.slice(0, 80) : saveName;
   const roundsKey = [...roundsOn].sort().join("\n");
-  const prelimIn = [files.essay, files.origin, files.attach, evalDate, saveName, roundsKey];
+  const prelimIn = [files.essay, files.origin, files.attach, evalDate, label, roundsKey];
   const evalIso = toIsoDate(evalDate);
   // 평가기준일은 인재상 기준일로도 씀. 검토 체크를 껐다 켜도 같은 분석을 다시 씀
-  const jobIn = [files.essay, files.origin, saveName, track, mode, sheet.essay, sheet.origin, evalIso];
+  const jobIn = [files.essay, files.origin, label, track, mode, sheet.essay, sheet.origin, evalIso];
   const same = (a: unknown[] | undefined, b: unknown[]) => !!a?.every((v, i) => v === b[i]);
   const jobSame = same(madeAt.jobIn, jobIn);
   // 첨부가 있으면 분석 입력을 고쳤을 때 검토도 다시 만듦(새 분석 번호를 실어야 논문 PDF 가 넘어감)
@@ -303,7 +305,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
       // zip 은 검토를 만든 뒤 따로 올림. 첨부만 올려도 검토를 만들 수 있게 알림
       if (files.attach) form.append("has_attach", "true");
       if (evalIso) form.append("eval_date", evalIso);
-      if (saveName.trim()) form.append("label", saveName.trim());
+      if (label.trim()) form.append("label", label.trim());
       if (jobId) form.append("job_id", jobId);
       if (roundsOn.length) form.append("rounds", `[${roundsOn.join(",")}]`);
       const res = await prelim.run(form);
@@ -320,7 +322,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
         ? (made.jobId ??
           api
             .uploadExcel(files.essay!, {
-              request_id: saveName.trim() || undefined,
+              request_id: label.trim() || undefined,
               mode,
               job_track: track || undefined,
               info_file: files.origin ?? undefined,
@@ -542,7 +544,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
                     placeholder="예: 2026년 1차"
                     // 서버 한도: 검토 이름 120자, 분석명(request_id) 80자
                     maxLength={jobOn ? 80 : 120}
-                    value={saveName}
+                    value={label}
                     onChange={(e) => setSaveName(e.target.value)}
                   />
                   <span className="hint">검토 결과를 구분하는 이름입니다.</span>

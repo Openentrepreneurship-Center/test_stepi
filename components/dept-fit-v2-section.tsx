@@ -80,8 +80,8 @@ export default function DeptFitV2Section({
     );
   }
 
-  // 원문을 지운 분석은 재계산이 늘 409 라 단추를 끄고 까닭을 단추 옆에 둠
-  const purged = !!data?.sources_purged;
+  // 원문을 지운 분석은 재계산이 늘 409 라 단추를 끄고 까닭을 단추 옆에 둠(단추 없는 리뷰어 화면은 안 보임)
+  const purged = !!data?.sources_purged && !readOnly;
   const note = purged ? "원문을 삭제하여 이 분석에서는 재계산할 수 없습니다." : error;
   const noteCls = `text-[13px] ${purged ? "text-[var(--ink-muted)]" : "text-red-600"} break-all`;
   const errorLine = note && <p className={`mt-2 ${noteCls}`}>{note}</p>;
