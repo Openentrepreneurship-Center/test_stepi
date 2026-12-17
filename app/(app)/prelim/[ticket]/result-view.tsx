@@ -30,8 +30,9 @@ import FinalTab from "./tab-final";
 import NotUploaded, { notUploadedKind } from "./not-uploaded";
 import PersonView from "./person-view";
 import { CRITERIA_TABS, CriteriaLink } from "../guide/criteria";
+import { tabOf, type TabKey } from "./tab-key";
 
-export type TabKey = "summary" | "essay" | "attach" | "pref" | "inx" | "exx" | "final" | "person";
+export type { TabKey };
 
 const LOAD_FAIL = "검토 결과를 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.";
 
@@ -97,7 +98,7 @@ export interface Ctx {
 
 export default function ResultView({ ticket }: { ticket: string }) {
   const sp = useSearchParams();
-  const tab = ((sp.get("tab") as TabKey) || "summary") as TabKey;
+  const tab = tabOf(sp.get("tab"));
   const person = sp.get("person");
   const focusNo = sp.get("focus");
   const stage = (STAGES as readonly string[]).includes(sp.get("stage") ?? "")
