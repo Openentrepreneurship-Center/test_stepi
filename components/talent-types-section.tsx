@@ -136,7 +136,7 @@ export default function TalentTypesSection({
       items: [...new Set(set.nos)]
         .map((no) => axisByNo.get(no))
         .filter((a): a is AxisResult => a !== undefined)
-        .sort(byScoreDesc),
+        .sort((a, b) => legacyTier(a) - legacyTier(b) || byScoreDesc(a, b)),
     }));
     // start 는 막대 등장 애니메이션 지연용. 구획을 가로질러 이어져야 순차로 보임
     return built.map((g, i) => ({
@@ -386,6 +386,12 @@ function byScoreDesc(a: AxisResult, b: AxisResult): number {
   return b.score - a.score || a.no - b.no;
 }
 
+/** 옛 분석(코드 규칙 판정, score_basis 없음)은 점수가 충족 ÷ (충족 + 미충족) 이라 문항이 적으면 부풀려짐. 선정 구획에서만 아래로 보냄 */
+function legacyTier(x: AxisResult): number {
+  if (x.score_basis !== undefined) return 0;
+  return x.score === null ? 2 : x.enough ? 0 : 1;
+}
+
 /**
  * 구획 머리: 세트 이름으로 목록을 나눔. 세트가 한 벌이어도 붙임
  * onToggle 을 주면 머리 줄 전체가 펼치기 버튼이 됨 (「그 외」 전용)
@@ -607,6 +613,16 @@ function countText(axis: AxisResult): string {
   return `문항 ${n}개 중 ${axis.o_count}개 충족${axis.n_count > 0 ? ` · 판정 불가 ${axis.n_count}개` : ""}`;
 }
 
+/** 옛 분석은 문항 수 문구가 없는 좁은 줄에도 판정 불가 수를 남김 (점수 분모가 줄어든 것을 알림) */
+function LegacyNote({ axis, small = false }: { axis: AxisResult; small?: boolean }) {
+  if (axis.score_basis !== undefined || axis.score === null || axis.n_count === 0) return null;
+  return (
+    <span className={`ml-1.5 shrink-0 ${small ? "text-[10px]" : "text-[11.5px]"} tabular-nums text-[var(--secondary-2)]`}>
+      판정 불가 {axis.n_count}개
+    </span>
+  );
+}
+
 const CHEVRON_CLASS = "shrink-0 translate-y-[3px] text-[var(--ink-muted)] transition group-hover:text-[var(--ink)] group-focus-visible:text-[var(--ink)]";
 
 function Row({
@@ -647,9 +663,10 @@ function Row({
           </span>
           <ScoreText axis={axis} small={dense} />
           {/* 인쇄(dense)는 세 단 폭이 좁고 누를 수 없어 문항 수와 꺾쇠를 뺌 */}
+          {dense && <LegacyNote axis={axis} small />}
           {!dense && (
             <>
-              <span className="min-w-0 truncate text-[13.5px] tabular-nums text-[var(--ink-muted)]">{countText(axis)}</span>
+              <span className="min-w-0 shrink-[99] truncate text-[13.5px] tabular-nums text-[var(--ink-muted)]">{countText(axis)}</span>
               <ChevronRight size={17} aria-hidden="true" className={`ml-auto ${CHEVRON_CLASS}`} />
             </>
           )}
@@ -706,7 +723,10 @@ function CompactRow({
       <span className={`min-w-0 truncate ${printMode ? "text-[12px]" : "text-[16px]"} text-[var(--ink)]`}>{axis.axis}</span>
       {/* 안내선: 이름과 점수가 멀어도 눈이 같은 줄을 따라감 (목차 방식) */}
       <span className="translate-y-[-4px] border-b border-[var(--line-mid)]" />
-      <ScoreText axis={axis} small={printMode} />
+      <span className="shrink-0">
+        <ScoreText axis={axis} small={printMode} />
+        {!printMode && <LegacyNote axis={axis} />}
+      </span>
       {!printMode && <ChevronRight size={16} aria-hidden="true" className={CHEVRON_CLASS} />}
     </button>
   );
