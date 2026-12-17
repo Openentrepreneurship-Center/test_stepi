@@ -448,50 +448,46 @@ export default function ResultView({ ticket }: { ticket: string }) {
 
   const meta = (
     <>
-      저장명 <b className="font-semibold text-[var(--ink)]">{data.label || "-"}</b>
-      <span className="mx-3 text-[var(--line)]">|</span>
-      검토 공고명{" "}
-      <b className="font-semibold text-[var(--ink)]">{data.notice || "-"}</b>
-      <span className="mx-3 text-[var(--line)]">|</span>
-      평가기준일{"\u00a0"}
-      <b className="font-semibold text-[var(--ink)] tabular-nums whitespace-nowrap">
-        {derived.end || "-"}
-      </b>
-      {typeof data.files_used?.ref_applied_at === "string" && (
-        <>
-          <span className="mx-3 text-[var(--line)]">|</span>
-          업데이트{" "}
-          <b className="font-semibold text-[var(--ink)] tabular-nums">
-            {data.files_used.ref_applied_at.replace("T", " ").slice(0, 16)}
-          </b>
-        </>
-      )}
+      {/* 칸마다 왼쪽 구분선, 줄이 바뀐 칸의 구분선은 밖으로 밀어 잘라 줄 끝·줄 앞에 선이 혼자 남지 않게 함 */}
+      <span className="block overflow-hidden">
+        <span className="flex flex-wrap -ml-[25px] [&>span]:ml-3 [&>span]:pl-3 [&>span]:border-l [&>span]:border-[var(--line)]">
+          <span>
+            저장명 <b className="font-semibold text-[var(--ink)]">{data.label || "-"}</b>
+          </span>
+          <span>
+            검토 공고명 <b className="font-semibold text-[var(--ink)]">{data.notice || "-"}</b>
+          </span>
+          <span className="whitespace-nowrap">
+            평가기준일 <b className="font-semibold text-[var(--ink)] tabular-nums">{derived.end || "-"}</b>
+          </span>
+          {typeof data.files_used?.ref_applied_at === "string" && (
+            <span className="whitespace-nowrap">
+              업데이트{" "}
+              <b className="font-semibold text-[var(--ink)] tabular-nums">
+                {data.files_used.ref_applied_at.replace("T", " ").slice(0, 16)}
+              </b>
+            </span>
+          )}
+        </span>
+      </span>
       {data.files_used?.update_status === "failed" && data.files_used.update_error && (
-        <>
-          <br />
-          <b className="font-semibold text-[var(--red-text)]">{data.files_used.update_error}</b>
-        </>
+        <b className="block font-semibold text-[var(--red-text)]">{data.files_used.update_error}</b>
       )}
       {data.files_used?.ref_recount === false && (
-        <>
-          <br />
-          <b className="font-semibold text-[var(--red-text)]">
-            업데이트는 섭외 심사위원 목록과 기관 계열만 반영하였습니다. 바뀐 제척 기준 정보의 제척 걸림은 같은 파일로 새로 검토해야 반영됩니다.
-          </b>
-        </>
+        <b className="block font-semibold text-[var(--red-text)]">
+          업데이트는 섭외 심사위원 목록과 기관 계열만 반영하였습니다. 바뀐 제척 기준 정보의 제척 걸림은 같은 파일로 새로 검토해야 반영됩니다.
+        </b>
       )}
-      <br />
-      검토 파일{" "}
-      <b className="font-semibold text-[var(--ink)]">
-        {files.length ? files.join(" · ") : "자기소개서"}
-      </b>
+      <span className="block">
+        검토 파일{" "}
+        <b className="font-semibold text-[var(--ink)]">
+          {files.length ? files.join(" · ") : "자기소개서"}
+        </b>
+      </span>
       {derived.old_rules && (
-        <>
-          <br />
-          <b className="font-semibold text-[var(--red-text)]">
-            이전 규칙으로 만든 검토 결과입니다. 그 뒤 바뀐 블라인드·제척 판정 규칙은 같은 파일로 새로 검토해야 반영됩니다.
-          </b>
-        </>
+        <b className="block font-semibold text-[var(--red-text)]">
+          이전 규칙으로 만든 검토 결과입니다. 그 뒤 바뀐 블라인드·제척 판정 규칙은 같은 파일로 새로 검토해야 반영됩니다.
+        </b>
       )}
     </>
   );

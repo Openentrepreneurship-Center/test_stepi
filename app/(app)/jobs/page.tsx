@@ -39,7 +39,9 @@ export default async function DashboardPage() {
       ) : jobs.length === 0 ? (
         <div className="panel mt-8 py-16 text-center">
           <p className="text-[22px] font-bold mb-3">분석 이력이 없습니다.</p>
-          {!reviewer && (
+          {reviewer ? (
+            <p className="text-[14px] text-[var(--ink-muted)]">관리자가 지정한 분석만 보입니다.</p>
+          ) : (
             <>
               <p className="text-[14px] text-[var(--ink-muted)]">
                 자기소개서 엑셀 파일을 업로드하여 분석을 시작할 수 있습니다.
