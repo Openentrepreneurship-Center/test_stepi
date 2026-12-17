@@ -230,7 +230,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             {items.map((r) => (
               <div key={r.ticket} className={`${TRASH_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
                 <div className="col-span-4 min-w-0">
-                  <div className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{name(r)}</div>
+                  <div title={name(r)} className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{name(r)}</div>
                   <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">{r.ticket}</div>
                 </div>
                 <div className="col-span-2 text-[15px] tabular-nums text-[var(--ink-muted)]">{r.eval_date || "-"}</div>
