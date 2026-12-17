@@ -25,6 +25,8 @@ interface Props {
   height?: number;
   /** 꼭짓점 라벨 크기(px). 칸이 좁아지면 라벨끼리 붙어 읽기 어려움 */
   labelSize?: number;
+  /** 인쇄에서는 끔. 숨은 툴팁(role=status)이 pdf-renderer 의 불러오기 끝 기다림을 막음 */
+  tooltip?: boolean;
 }
 
 export default function RadarCard({
@@ -36,6 +38,7 @@ export default function RadarCard({
   baselineLabel = "합격자 평균",
   height = 320,
   labelSize = 13,
+  tooltip = true,
 }: Props) {
   const hasBaseline = baseline != null && Object.keys(baseline).length > 0;
   const merged = data.map((d) => ({
@@ -81,7 +84,7 @@ export default function RadarCard({
               wrapperStyle={{ fontSize: 12, color: "var(--ink-muted)" }}
             />
           )}
-          <Tooltip
+          {tooltip && <Tooltip
             contentStyle={{
               background: "#fff",
               border: "1px solid var(--line-strong)",
@@ -91,7 +94,7 @@ export default function RadarCard({
               color: "var(--ink)",
             }}
             formatter={(v, name) => [typeof v === "number" ? v.toFixed(1) : String(v), String(name)]}
-          />
+          />}
         </RadarChart>
       </ResponsiveContainer>
     </div>
