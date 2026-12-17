@@ -119,7 +119,7 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
                   type="button"
                   aria-pressed={p.key === period}
                   onClick={() => pickPeriod(p.key)}
-                  className={`px-3.5 h-9 text-[14px] border-l border-[var(--line)] first:border-l-0 transition ${p.key === period ? "bg-[var(--ink)] text-white font-semibold" : "bg-[var(--paper)] text-[var(--ink-2)] hover:bg-[var(--bg-2)]"}`}
+                  className={`px-3.5 h-9 text-[14px] border-l border-[var(--line)] first:border-l-0 transition ${p.key === period ? "bg-[var(--ink)] text-white" : "bg-[var(--paper)] text-[var(--ink-2)] hover:bg-[var(--bg-2)]"}`}
                 >
                   {p.label}
                 </button>
@@ -147,9 +147,10 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
             className={`h-12 px-5 -mb-px text-[16px] border-b-[3px] transition ${t.key === tab ? "border-[var(--ink)] text-[var(--ink)] font-semibold" : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
           >
             {t.label}
-            {t.key === "risks" && risks && (
-              <span className="ml-1.5 text-[13px] font-semibold tabular-nums text-[var(--ink-muted)]">
-                {risks.length}건{risks.length >= RISK_LIMIT && " 이상"}
+            {/* 건수를 불러오기 전에도 자리를 남겨 오른쪽 탭이 밀리지 않게 함 */}
+            {t.key === "risks" && (
+              <span className={`ml-1.5 text-[13px] font-semibold tabular-nums text-[var(--ink-muted)] ${risks ? "" : "invisible"}`}>
+                {risks ? <>{risks.length}건{risks.length >= RISK_LIMIT && " 이상"}</> : "0건"}
               </span>
             )}
           </button>
