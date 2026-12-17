@@ -317,6 +317,8 @@ export interface DeptFitResponse {
   items: DeptFitItem[];
   computed_at: string | null;
   prompt_version: string | null;
+  /** 원문을 지운 분석(재계산 불가) */
+  sources_purged?: boolean;
 }
 
 
