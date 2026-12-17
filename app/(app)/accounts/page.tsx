@@ -118,17 +118,17 @@ export default function AccountsPage() {
           <h2 className="text-[16px] font-bold tracking-[-0.01em] text-[var(--ink)]">계정 만들기</h2>
         </div>
         <form onSubmit={create} className="flex flex-wrap items-end gap-3">
-          <label className="block">
+          <label className="block flex-1 min-w-[12rem]">
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">아이디</span>
             <input className="input" placeholder="아이디 입력" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="off" autoCapitalize="none" />
           </label>
-          <label className="block">
+          <label className="block flex-1 min-w-[12rem]">
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">처음 비밀번호</span>
             <PasswordInput placeholder="비밀번호 입력" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
           </label>
-          <label className="block">
+          <label className="block w-[8.5rem]">
             <span className="block text-[13px] text-[var(--ink-muted)] mb-2">역할</span>
-            <select className="input" value={role} onChange={(e) => setRole(e.target.value as "admin" | "reviewer")}>
+            <select className="input h-[calc(3.16rem+2px)]" value={role} onChange={(e) => setRole(e.target.value as "admin" | "reviewer")}>
               <option value="admin">관리자</option>
               <option value="reviewer">리뷰어</option>
             </select>
@@ -148,8 +148,9 @@ export default function AccountsPage() {
           !err && <SkeletonTable rows={3} />
         ) : (
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-x-auto">
-            <div className="grid min-w-[56rem] grid-cols-[repeat(4,minmax(0,1fr))_27rem] gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
+            <div className="grid min-w-[56rem] grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)_7.25rem_minmax(0,.8fr)_27rem] gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
               <div>아이디</div>
+              <div>역할</div>
               <div>상태</div>
               <div>비밀번호 바꾼 날</div>
               <div>만든 사람</div>
@@ -158,11 +159,9 @@ export default function AccountsPage() {
             {/* 로그인한 계정을 맨 위로, 사용 중지 계정은 맨 아래로 */}
             {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
               <div key={a.username} className="min-w-[56rem] px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
-                <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_27rem] items-center gap-4">
-                  <div className="text-[15px] font-medium text-[var(--ink)] truncate">
-                    {a.username}
-                    {a.role === "reviewer" && <span className="ml-2 text-[13px] font-normal text-[var(--ink-muted)]">리뷰어</span>}
-                  </div>
+                <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)_7.25rem_minmax(0,.8fr)_27rem] items-center gap-4">
+                  <div className="text-[15px] font-medium text-[var(--ink)] truncate" title={a.username}>{a.username}</div>
+                  <div className="text-[14px] text-[var(--ink-muted)]">{a.role === "reviewer" ? "리뷰어" : "관리자"}</div>
                   <div className="text-[14px] text-[var(--ink-muted)]">
                     {a.status === "active" ? "사용 중" : "사용 중지"}
                     {a.must_change && a.status === "active" ? " · 바꾸기 전" : ""}
