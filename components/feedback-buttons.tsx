@@ -1,8 +1,37 @@
 "use client";
 
 import { MessageSquare, ThumbsUp, ThumbsDown } from "lucide-react";
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { api, type FeedbackEntry } from "@/lib/api";
+
+// 서버 의견 길이 한도(schemas.py FeedbackUpsertRequest.comment max_length)
+const MAX_COMMENT = 1000;
+
+/** 긴 종합 의견은 세 줄까지 보이고 넘치면 전체 보기. 숨었다가 보일 때도 다시 잼 */
+function Clamp({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [long, setLong] = useState(false);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || full) return;
+    const ob = new ResizeObserver(() => setLong(el.scrollHeight > el.clientHeight + 1));
+    ob.observe(el);
+    return () => ob.disconnect();
+  }, [full]);
+  return (
+    <>
+      <p ref={ref} className={`mt-0.5 max-w-[68ch] text-[var(--ink-muted)] whitespace-pre-wrap break-words ${full ? "" : "line-clamp-3"}`}>
+        {text}
+      </p>
+      {long && (
+        <button type="button" aria-expanded={full} onClick={() => setFull(!full)} className="mt-0.5 text-[13.5px] font-semibold text-[var(--ink)] underline underline-offset-2">
+          {full ? "접기" : "전체 보기"}
+        </button>
+      )}
+    </>
+  );
+}
 
 interface Props {
   jobId: string;
@@ -47,10 +76,43 @@ export default function FeedbackButtons({
   const dim = size === "sm" ? "h-7 px-2 text-[12.5px]" : "h-8 px-2.5 text-[13px]";
   const iconSize = size === "sm" ? 14 : 16;
   const commentOpen = commentOnly || open;
+  const dirty = draft.trim() !== comment;
+
+  // 저장하지 않은 의견이 있으면 새로고침·창 닫기 때 묻고 떠남(화면 안 이동은 칸을 벗어날 때 저장됨)
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  // 뒤로 가기처럼 칸이 초점을 잃지 않고 떠나도 쓰던 의견을 저장함. 저장 중이면 그 저장이 보낸 값과 견줌
+  const sent = useRef<{ rating: boolean | null; comment: string }>({ rating, comment });
+  const latest = useRef({ rating, comment, draft, isPending });
+  useEffect(() => {
+    latest.current = { rating, comment, draft, isPending };
+  });
+  useEffect(
+    () => () => {
+      const { rating: r0, comment: c, draft: d, isPending: busy } = latest.current;
+      const r = busy ? sent.current.rating : r0;
+      const text = d.trim();
+      if (d === c || text === (busy ? sent.current.comment : c)) return;
+      void (r === null && !text
+        ? api.deleteFeedback(jobId, applicantId, component, itemKey)
+        : api.upsertFeedback(jobId, applicantId, { component, item_key: itemKey, rating: r, comment: text || null })
+      ).catch(() => {});
+    },
+    [jobId, applicantId, component, itemKey],
+  );
 
   // 평가와 의견을 한 건으로 저장. 둘 다 비면 지움(서버는 둘 다 빈 저장을 422 로 거절)
   const save = (nextRating: boolean | null, nextComment: string, after?: () => void) => {
     setError(null);
+    sent.current = { rating: nextRating, comment: nextComment };
     startTransition(async () => {
       try {
         if (nextRating === null && !nextComment) {
@@ -102,18 +164,48 @@ export default function FeedbackButtons({
   const baseBtn = `${dim} inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border transition disabled:opacity-50`;
   const idleBtn = "border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)]";
 
+  // 판정은 줄 오른쪽 한 열에 아이콘과 글자로. 종합 의견 카드만 긴 글을 세 줄로 접음
   const othersList = (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-[var(--line)]">
       {others.map((o) => (
-        <li key={o.account} className="text-[14.5px] leading-[1.6]">
-          <span className="font-semibold text-[var(--ink)]">{o.account || "계정 없음"}</span>{" "}
-          {o.rating !== null && (
-            <span className={o.rating ? "text-[var(--good)]" : "text-[var(--bad)]"}>{o.rating ? "적절함" : "부적절함"}</span>
-          )}
-          {o.comment && <p className="mt-0.5 text-[var(--ink-muted)] whitespace-pre-wrap break-words">{o.comment}</p>}
+        <li key={o.account} className="py-2.5 first:pt-0 last:pb-0 text-[14.5px] leading-[1.6]">
+          <div className="flex items-start justify-between gap-3">
+            <span className="font-semibold text-[var(--ink)] break-all" translate="no">{o.account || "계정 없음"}</span>
+            {o.rating !== null && (
+              <span className={`inline-flex shrink-0 items-center gap-1 ${o.rating ? "text-[var(--good)]" : "text-[var(--bad)]"}`}>
+                {o.rating ? <ThumbsUp size={14} aria-hidden="true" /> : <ThumbsDown size={14} aria-hidden="true" />}
+                {o.rating ? "적절함" : "부적절함"}
+              </span>
+            )}
+          </div>
+          {o.comment &&
+            (commentOnly ? (
+              <Clamp text={o.comment} />
+            ) : (
+              <p className="mt-0.5 max-w-[68ch] text-[var(--ink-muted)] whitespace-pre-wrap break-words">{o.comment}</p>
+            ))}
         </li>
       ))}
     </ul>
+  );
+  // 다른 계정 단추와 창 머리에 붙이는 적절함·부적절함 수(보이는 줄 전부를 셈, 없는 쪽은 안 그림)
+  const up = others.filter((o) => o.rating === true).length;
+  const down = others.filter((o) => o.rating === false).length;
+  const tally = (
+    <>
+      {up > 0 && (
+        <span className="inline-flex items-center gap-0.5 text-[var(--good)]">
+          <ThumbsUp size={13} aria-hidden="true" />
+          {up}
+        </span>
+      )}
+      {down > 0 && (
+        <span className="inline-flex items-center gap-0.5 text-[var(--bad)]">
+          <ThumbsDown size={13} aria-hidden="true" />
+          {down}
+        </span>
+      )}
+    </>
   );
 
   // 관리자의 종합 의견 카드: 리뷰어들의 의견을 카드 안에 바로 보임
@@ -175,12 +267,18 @@ export default function FeedbackButtons({
             <button
               type="button"
               popoverTarget={`${popId}-o`}
+              aria-label={`다른 계정 ${others.length}${up ? `, 적절함 ${up}` : ""}${down ? `, 부적절함 ${down}` : ""}`}
               className={`${baseBtn} ${idleBtn} tabular-nums`}
             >
               다른 계정 {others.length}
+              {(up > 0 || down > 0) && <span aria-hidden="true" className="h-3.5 border-l border-[var(--line-strong)]" />}
+              {tally}
             </button>
-            <div id={`${popId}-o`} popover="auto" className="panel m-auto w-[min(560px,90vw)] max-h-[70vh] overflow-auto p-5">
-              <div className="text-[14px] font-semibold text-[var(--ink)] mb-3">다른 계정의 피드백</div>
+            <div id={`${popId}-o`} popover="auto" aria-labelledby={`${popId}-oh`} className="panel m-auto w-[min(560px,90vw)] max-h-[70vh] overflow-auto p-5">
+              <div className="mb-3 flex items-center justify-between gap-3 text-[14px] font-semibold text-[var(--ink)]">
+                <span id={`${popId}-oh`}>다른 계정의 피드백</span>
+                <span className="inline-flex items-center gap-2 tabular-nums">{tally}</span>
+              </div>
               {othersList}
             </div>
           </>
@@ -194,7 +292,7 @@ export default function FeedbackButtons({
             id={`${popId}-t`}
             ref={textRef}
             value={draft}
-            maxLength={1000}
+            maxLength={MAX_COMMENT}
             rows={commentOnly ? 4 : 3}
             aria-label="의견 (선택, 1,000자 이내)"
             placeholder={rating === false ? "어떤 점이 부적절한지 적어 주십시오." : "의견 (선택, 1,000자 이내)"}
@@ -202,11 +300,14 @@ export default function FeedbackButtons({
             onBlur={flush}
             className="w-full rounded-md border border-[var(--line-strong)] p-2.5 text-[14.5px] leading-[1.6]"
           />
-          <div className="mt-2 flex justify-end gap-2">
+          <div className="mt-2 flex items-center justify-end gap-2">
+            <span className={`mr-auto text-[12.5px] tabular-nums ${draft.length >= MAX_COMMENT ? "text-[var(--bad)] font-bold" : "text-[var(--ink-muted)]"}`}>
+              {draft.length}/{MAX_COMMENT}
+            </span>
             <button
               type="button"
               onMouseDown={keepFocus}
-              disabled={isPending || draft.trim() === comment}
+              disabled={isPending || !dirty}
               onClick={() => {
                 const text = draft.trim();
                 save(rating, text, () => {

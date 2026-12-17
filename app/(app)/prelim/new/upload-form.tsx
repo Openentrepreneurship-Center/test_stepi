@@ -8,7 +8,7 @@ import PageHeader from "@/components/page-header";
 import { api, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
 import "../prelim.css";
-import { EXTRAS, minus2y, uploadExtras } from "./extras";
+import { acceptsName, EXTRAS, minus2y, uploadExtras } from "./extras";
 import { jobChoices, pickRounds } from "./round-pick";
 
 type Slot = "essay" | "attach" | "origin" | PrelimUploadKind;
@@ -80,6 +80,7 @@ function DropBox({
   file,
   onPick,
   onClick,
+  onClear,
   disabled,
 }: {
   accept: string;
@@ -87,9 +88,11 @@ function DropBox({
   file: File | null;
   onPick: (f: File | null) => Promise<boolean>;
   onClick?: (e: React.MouseEvent<HTMLInputElement>) => void;
+  onClear: () => void;
   disabled?: boolean;
 }) {
   const [over, setOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const cls = ["drop", over && "over", file && "filled"]
     .filter(Boolean)
     .join(" ");
@@ -103,6 +106,7 @@ function DropBox({
     >
       <span className="fname">{file ? file.name : EMPTY_TEXT}</span>
       <input
+        ref={inputRef}
         type="file"
         accept={accept}
         disabled={disabled}
@@ -110,16 +114,36 @@ function DropBox({
         onClick={onClick}
         onChange={async (e) => {
           const input = e.currentTarget;
+          const f = input.files?.[0] ?? null;
+          // 끌어다 놓기는 accept 를 거치지 않음
+          if (f && !acceptsName(accept, f.name)) {
+            window.alert(`${accept.replaceAll(",", " 또는 ")} 파일만 업로드할 수 있습니다.`);
+            input.value = "";
+            return;
+          }
           // 거절한 파일은 입력칸에서도 비워 같은 파일을 다시 골라도 반응하게 함
-          if (!(await onPick(input.files?.[0] ?? null))) input.value = "";
+          if (!(await onPick(f))) input.value = "";
         }}
       />
       <span className="btn tertiary">{file ? "변경" : "파일 선택"}</span>
+      {file && !disabled && (
+        <button
+          type="button"
+          className="btn tertiary"
+          style={{ pointerEvents: "auto", zIndex: 1 }}
+          onClick={() => {
+            if (inputRef.current) inputRef.current.value = "";
+            onClear();
+          }}
+        >
+          선택 해제
+        </button>
+      )}
     </div>
   );
 }
 
-export default function UploadForm() {
+export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
   const router = useRouter();
   const [files, setFiles] = useState<Record<Slot, File | null>>({
     essay: null,
@@ -143,8 +167,8 @@ export default function UploadForm() {
   const roundPages = Math.ceil(rounds.length / 5);
   // 고른 zip 을 기억해 두면 새로고침 뒤 다시 고르지 않고 이어 올림(PRELIM-002)
   const zipHandle = useRef<{ file: File; handle: ZipHandle } | null>(null);
-  // 같은 파일로 지원자 분석 만들기(PRELIM-003). 시트가 여럿이면 분석 쪽만 시트 이름이 필요함
-  const [withJob, setWithJob] = useState(true);
+  // 같은 파일로 지원자 분석 만들기(PRELIM-003). 시트가 여럿이면 분석 쪽만 시트 이름이 필요함. 검토 현황에서 오면 꺼 둠
+  const [withJob, setWithJob] = useState(!fromPrelim);
   // 한 화면 입구(CHG-002). 검토를 끄면 분석만 만듦
   const [withPrelim, setWithPrelim] = useState(true);
   const [track, setTrack] = useState("");
@@ -176,7 +200,10 @@ export default function UploadForm() {
     };
   }, []);
 
+  // 칸마다 마지막으로 고른 파일. 앞서 고른 파일의 늦은 시트 목록 응답을 거르는 데 씀
+  const [picked] = useState(() => new Map<Slot, File | null>());
   const pick = (slot: Slot, label?: string) => async (f: File | null) => {
+    picked.set(slot, f);
     if (f && label && (await isLockedExcel(f))) {
       setFiles((prev) => ({ ...prev, [slot]: null }));
       window.alert(
@@ -192,18 +219,24 @@ export default function UploadForm() {
     }
     setFiles((prev) => ({ ...prev, [slot]: f }));
     if (slot === "essay" || slot === "origin") {
-      const names = f
-        ? await api.listExcelSheets(f).catch(() => {
-            setError("시트 목록을 읽을 수 없습니다.");
-            return [];
-          })
-        : [];
+      // 못 읽는 파일은 고른 채로 두지 않고 서버 까닭을 바로 알림
+      let fail: unknown = null;
+      const names = f ? await api.listExcelSheets(f).catch((e: unknown) => ((fail = e), [])) : [];
+      // 그사이 다른 파일을 골랐으면 늦게 온 결과는 버림
+      if (picked.get(slot) !== f) return true;
+      if (fail) {
+        window.alert(failReason(fail));
+        setFiles((prev) => ({ ...prev, [slot]: null }));
+        return false;
+      }
       setSheets((prev) => ({ ...prev, [slot]: names }));
       setSheet((prev) => ({ ...prev, [slot]: names.length === 1 ? names[0] : "" }));
     }
     return true;
   };
   const jobOn = withJob && !!files.essay;
+  // 분석명(request_id) 은 80자라, 분석도 만들 때는 검토 저장명도 같은 80자로 맞춤
+  const label = jobOn ? saveName.slice(0, 80) : saveName;
   const roundsKey = [...roundsOn].sort().join("\n");
   const prelimIn = [files.essay, files.origin, files.attach, evalDate, saveName, roundsKey];
   const evalIso = toIsoDate(evalDate);
@@ -265,7 +298,7 @@ export default function UploadForm() {
       // zip 은 검토를 만든 뒤 따로 올림. 첨부만 올려도 검토를 만들 수 있게 알림
       if (files.attach) form.append("has_attach", "true");
       if (evalIso) form.append("eval_date", evalIso);
-      if (saveName.trim()) form.append("label", saveName.trim());
+      if (label.trim()) form.append("label", label.trim());
       if (jobId) form.append("job_id", jobId);
       if (roundsOn.length) form.append("rounds", `[${roundsOn.join(",")}]`);
       const res = await prelim.run(form);
@@ -282,7 +315,7 @@ export default function UploadForm() {
         ? (made.jobId ??
           api
             .uploadExcel(files.essay!, {
-              request_id: saveName.trim() || undefined,
+              request_id: label.trim() || undefined,
               mode,
               job_track: track || undefined,
               info_file: files.origin ?? undefined,
@@ -315,7 +348,7 @@ export default function UploadForm() {
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
       <PageHeader
-        title="신규 분석 생성"
+        title={fromPrelim ? "신규 검토 생성" : "신규 분석 생성"}
         description="파일을 한 번 올려 사전스크리닝 검토와 지원자 분석을 함께 만듭니다."
         wideDescription
       />
@@ -343,6 +376,7 @@ export default function UploadForm() {
                   label="자기소개서 xlsx 파일 선택"
                   file={files.essay}
                   onPick={pick("essay", "자기소개서")}
+                  onClear={() => void pick("essay")(null)}
                 />
               </div>
 
@@ -360,6 +394,7 @@ export default function UploadForm() {
                   label="지원정보 파일 선택"
                   file={files.origin}
                   onPick={pick("origin", "지원정보")}
+                  onClear={() => void pick("origin")(null)}
                 />
               </div>
 
@@ -377,6 +412,7 @@ export default function UploadForm() {
                   label="첨부 실적 zip 파일 선택"
                   file={withPrelim ? files.attach : null}
                   onPick={pick("attach")}
+                  onClear={() => void pick("attach")(null)}
                   disabled={!withPrelim}
                   onClick={(e) =>
                     browseZip(e, (file, handle) => {
@@ -403,6 +439,7 @@ export default function UploadForm() {
                     label={`${label} 파일 선택`}
                     file={withPrelim ? files[kind] : null}
                     onPick={pick(kind, label)}
+                    onClear={() => void pick(kind)(null)}
                     disabled={!withPrelim}
                   />
                 </div>
@@ -498,7 +535,9 @@ export default function UploadForm() {
                     id="prelim-savename"
                     type="text"
                     placeholder="예: 2026년 1차"
-                    value={saveName}
+                    // 서버 한도: 검토 이름 120자, 분석명(request_id) 80자
+                    maxLength={jobOn ? 80 : 120}
+                    value={label}
                     onChange={(e) => setSaveName(e.target.value)}
                   />
                   <span className="hint">검토 결과를 구분하는 이름입니다.</span>

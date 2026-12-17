@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, useCallback } from "react";
 import { SELECTED_TALENT_NOS } from "./talent-types";
-import { ApiError, api, type TalentSetPayload } from "./api";
+import { ApiError, api, isNotFound, type TalentSetPayload } from "./api";
 
 /**
  * 선정 인재상 세트: 분석 하나마다 따로 저장함
@@ -138,6 +138,8 @@ export type TalentSnapshot = {
   status: TalentStatus;
   /** 서버에 저장된 세트 대신 기본 예시를 보여주는지 여부 */
   isDefault: boolean;
+  /** 분석이 없음(404). 사이드바가 이 분석 메뉴를 숨김 */
+  missing?: boolean;
 };
 
 /**
@@ -148,6 +150,7 @@ export type TalentSnapshot = {
 const cache = new Map<string, TalentSnapshot>();
 const LOADING: TalentSnapshot = { sets: DEFAULT_TALENT_SETS, status: "loading", isDefault: true };
 const FAILED: TalentSnapshot = { sets: DEFAULT_TALENT_SETS, status: "error", isDefault: true };
+const MISSING: TalentSnapshot = { ...FAILED, missing: true };
 /**
  * 이미 서버에 물어본 분석.
  *
@@ -175,7 +178,7 @@ function loadOnce(jobId: string): void {
       // 서버가 죽었거나 분석이 없음. 화면은 기본 세트로 그리되 status 를 error 로
       // 남겨, 그 값을 저장해 서버를 덮어쓰는 일이 없게 함
       console.warn("[talent-selection] 불러오기 실패:", e);
-      cache.set(jobId, FAILED);
+      cache.set(jobId, isNotFound(e) ? MISSING : FAILED);
       notify();
     });
 }

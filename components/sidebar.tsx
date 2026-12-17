@@ -64,7 +64,7 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
   // 연 분석 번호를 기억해, 다른 화면으로 옮기면 창을 닫음(다음 분석에서 저절로 뜨지 않게)
   const [talentOpenFor, setTalentOpenFor] = useState<string | null>(null);
   if (talentOpenFor && talentOpenFor !== jobId) setTalentOpenFor(null);
-  const { sets: talentSets, status: talentStatus, isDefault: talentIsDefault } = useTalentSets(jobId ?? "");
+  const { sets: talentSets, status: talentStatus, isDefault: talentIsDefault, missing: talentMissing } = useTalentSets(jobId ?? "");
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -241,7 +241,7 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
     )}
     <aside
       data-print-hide
-      className={`${mobileOpen ? "flex fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw]" : "hidden"} md:flex ${widthClass} shrink-0 flex-col md:sticky md:top-0 md:h-screen border-r border-[var(--line-strong)] bg-[var(--bg)] transition-[width] duration-200`}
+      className={`${mobileOpen ? "flex fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw]" : "hidden"} md:flex ${widthClass} shrink-0 flex-col md:sticky md:top-0 md:h-screen overflow-y-auto overflow-x-hidden border-r border-[var(--line-strong)] bg-[var(--bg)] transition-[width] duration-200`}
     >
       {/* 헤더: 로고, 접기 토글 */}
       <div
@@ -272,7 +272,7 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
       </div>
 
       {/* 네비게이션 */}
-      <nav className={`flex-1 overflow-y-auto ${collapsed ? "px-2 py-4 flex flex-col items-center gap-1" : "px-3 lg:px-4 py-5"}`}>
+      <nav className={`flex-[1_0_auto] ${collapsed ? "px-2 py-4 flex flex-col items-center gap-1" : "px-3 lg:px-4 py-5"}`}>
         {collapsed ? (
           allLeaves.map(({ href, label, icon: Icon, match }) => {
             const active = match(pathname);
@@ -350,7 +350,7 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
 
         {/* 이 분석: 분석작업 안에서만 나타나는 상황별 메뉴.
             링크가 아니라 팝업을 여는 버튼이라 features/allLeaves 배열에 못 넣음 */}
-        {jobId && !reviewer && (
+        {jobId && !reviewer && !talentMissing && (
           <div className={collapsed ? "" : "mt-2 pt-4 border-t border-[var(--line)]"}>
             {!collapsed && (
               <div className="px-2.5 pb-1 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[var(--ink-soft)]">

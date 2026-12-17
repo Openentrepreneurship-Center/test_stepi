@@ -39,7 +39,7 @@ export default async function TrashPage() {
                   className="grid grid-cols-12 items-center gap-4 px-4 py-4 border-b border-[var(--line)] last:border-b-0"
                 >
                   <div className="col-span-4 min-w-0">
-                    <div className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{label}</div>
+                    <div title={label} className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{label}</div>
                     <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">
                       {j.job_id}
                     </div>

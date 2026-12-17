@@ -46,7 +46,8 @@ export default function RadarCard({
   return (
     <div className="print-figure w-full" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <RadarChart data={merged} outerRadius="65%">
+        {/* Tab 으로 닿는 그림이라 축 이름과 값을 그림 이름으로 줌 */}
+        <RadarChart data={merged} outerRadius="65%" title={data.map((d) => `${d.axis} ${d.value ?? "-"}`).join(", ")}>
           <PolarGrid stroke="var(--line)" />
           <PolarAngleAxis dataKey="axis" tick={{ fill: "var(--ink)", fontSize: labelSize, fontWeight: 600 }} />
           <PolarRadiusAxis domain={[0, max]} tick={false} axisLine={false} />

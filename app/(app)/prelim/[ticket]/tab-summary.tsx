@@ -305,6 +305,7 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
         <div className="panel">
           <header>
             <h2>제척 외부기관</h2>
+            {!s.org_bars.length && <span className="hint">해당 없음</span>}
           </header>
           <div className="bars">
             {s.org_bars.map(([org, n]) => (

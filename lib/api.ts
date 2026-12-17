@@ -24,9 +24,9 @@ async function apiToken(minLeft = 60): Promise<string | null> {
   browserTokenReq ??= fetch("/api/api-token", { method: "POST", cache: "no-store" })
     .then(async (res) => {
       if (res.status === 401 || res.redirected) {
-        // proxy.ts 가 붙인 자동 로그아웃 까닭을 이어 줌
-        const reason = res.redirected ? new URL(res.url).searchParams.get("reason") : null;
-        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}${reason ? `&reason=${reason}` : ""}`);
+        // proxy.ts 가 붙인 자동 로그아웃 까닭을 이어 줌. 까닭을 모르면(쿠키가 없어짐) 로그인이 끊긴 것으로 알림
+        const reason = (res.redirected ? new URL(res.url).searchParams.get("reason") : (await res.json().catch(() => null))?.reason) || "session";
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}&reason=${encodeURIComponent(reason)}`);
         throw new Error("로그인이 필요합니다.");
       }
       if (!res.ok) throw new Error("접속 확인에 실패하였습니다. 잠시 후 다시 시도해 주십시오.");
@@ -317,6 +317,8 @@ export interface DeptFitResponse {
   items: DeptFitItem[];
   computed_at: string | null;
   prompt_version: string | null;
+  /** 원문을 지운 분석(재계산 불가) */
+  sources_purged?: boolean;
 }
 
 
@@ -1110,11 +1112,17 @@ export interface PrelimResult extends PrelimRunResponse {
   applicant_count: number;
   notice: string | null;
   deleted_at: string | null;
-  /** reference 는 제척 기준 정보 건수·수정일 (9/23 이후 검토) */
-  files_used: Record<
+  /** reference 는 제척 기준 정보 건수·수정일 (9/23 이후 검토), ref_applied_at 은 업데이트 시각(PRELIM-008).
+   * update_status 는 업데이트 진행(running·done·failed)과 실패 사유 update_error, ref_recount 는 제척 걸림까지 다시 셌는지(CHG-003) */
+  files_used: ({
+    ref_applied_at?: string;
+    ref_recount?: boolean;
+    update_status?: "running" | "done" | "failed";
+    update_error?: string;
+  } & Record<
     string,
-    string | null | { staff: number; orgs: number; reviewers?: number; updated_at: string | null }
-  > | null;
+    string | boolean | null | { staff: number; orgs: number; reviewers?: number; updated_at: string | null }
+  >) | null;
   attach_status: "none" | "uploading" | "queued" | "scanning" | "done" | "failed";
   attach_done: number | null; attach_total: number | null;
   attach_error?: string | null;
@@ -1258,6 +1266,14 @@ export const prelim = {
       });
       return prelimJson<{ verdicts: PrelimVerdicts; derived: PrelimDerived }>(res);
     },
+  },
+  /** 섭외 심사위원 명단·기관 계열을 지금 제척 기준 정보로 다시 반영(PRELIM-008). 응답은 result 와 같음 */
+  async update(ticket: string) {
+    const res = await apiFetch(`/prelim/results/${encodeURIComponent(ticket)}/update`, {
+      method: "POST",
+      signal: timeoutSignal(30_000),
+    });
+    return prelimJson<PrelimResult>(res);
   },
   upload: {
     async put(ticket: string, kind: PrelimUploadKind, file: File) {

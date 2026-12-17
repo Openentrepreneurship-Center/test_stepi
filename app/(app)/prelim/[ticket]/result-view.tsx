@@ -30,8 +30,9 @@ import FinalTab from "./tab-final";
 import NotUploaded, { notUploadedKind } from "./not-uploaded";
 import PersonView from "./person-view";
 import { CRITERIA_TABS, CriteriaLink } from "../guide/criteria";
+import { tabOf, type TabKey } from "./tab-key";
 
-export type TabKey = "summary" | "essay" | "attach" | "pref" | "inx" | "exx" | "final" | "person";
+export type { TabKey };
 
 const LOAD_FAIL = "검토 결과를 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.";
 
@@ -97,7 +98,7 @@ export interface Ctx {
 
 export default function ResultView({ ticket }: { ticket: string }) {
   const sp = useSearchParams();
-  const tab = ((sp.get("tab") as TabKey) || "summary") as TabKey;
+  const tab = tabOf(sp.get("tab"));
   const person = sp.get("person");
   const focusNo = sp.get("focus");
   const stage = (STAGES as readonly string[]).includes(sp.get("stage") ?? "")
@@ -148,15 +149,16 @@ export default function ResultView({ ticket }: { ticket: string }) {
     void load();
   }, [load]);
 
-  // 엑셀 검토 중에는 3초, 첨부 검사 중에는 5초마다 다시 읽음
+  // 엑셀 검토·업데이트 중에는 3초, 첨부 검사 중에는 5초마다 다시 읽음
   const reviewing = data?.run_status === "running";
+  const updating = data?.files_used?.update_status === "running";
   const scanning =
     data && ["uploading", "queued", "scanning"].includes(data.attach_status);
   useEffect(() => {
-    if (!reviewing && !scanning) return;
-    const t = setInterval(() => void load(), reviewing ? 3000 : 5000);
+    if (!reviewing && !updating && !scanning) return;
+    const t = setInterval(() => void load(), reviewing || updating ? 3000 : 5000);
     return () => clearInterval(t);
-  }, [reviewing, scanning, load]);
+  }, [reviewing, updating, scanning, load]);
 
   const setQuery = useCallback(
     (next: Record<string, string | null>, scrollTop: boolean) => {
@@ -262,6 +264,20 @@ export default function ResultView({ ticket }: { ticket: string }) {
         const r = await prelim.upload.put(ticket, kind, file);
         setUploads(r.uploads);
         setDerived(r.derived);
+      }),
+    [ticket, enqueueWrite],
+  );
+
+  // 지금 제척 기준 정보로 다시 반영함. 서버가 뒤에서 돌리고 끝날 때까지 위에서 다시 읽음. 판정은 그대로 둠
+  const update = useCallback(
+    () =>
+      enqueueWrite("update", async () => {
+        const r = await prelim.update(ticket);
+        setData(r);
+        setDerived(r.derived);
+        seenVerdicts.current = r.verdicts;
+        setVerdicts(r.verdicts);
+        setUploads(r.uploads ?? {});
       }),
     [ticket, enqueueWrite],
   );
@@ -432,32 +448,56 @@ export default function ResultView({ ticket }: { ticket: string }) {
 
   const meta = (
     <>
-      저장명 <b className="font-semibold text-[var(--ink)]">{data.label || "-"}</b>
-      <span className="mx-3 text-[var(--line)]">|</span>
-      검토 공고명{" "}
-      <b className="font-semibold text-[var(--ink)]">{data.notice || "-"}</b>
-      <span className="mx-3 text-[var(--line)]">|</span>
-      평가기준일{" "}
-      <b className="font-semibold text-[var(--ink)] tabular-nums">
-        {derived.end || "-"}
-      </b>
-      <br />
-      검토 파일{" "}
-      <b className="font-semibold text-[var(--ink)]">
-        {files.length ? files.join(" · ") : "자기소개서"}
-      </b>
+      {/* 칸마다 왼쪽 구분선, 줄이 바뀐 칸의 구분선은 밖으로 밀어 잘라 줄 끝·줄 앞에 선이 혼자 남지 않게 함 */}
+      <span className="block overflow-hidden">
+        <span className="flex flex-wrap -ml-[25px] [&>span]:ml-3 [&>span]:pl-3 [&>span]:border-l [&>span]:border-[var(--line)]">
+          <span>
+            저장명 <b className="font-semibold text-[var(--ink)]">{data.label || "-"}</b>
+          </span>
+          <span>
+            검토 공고명 <b className="font-semibold text-[var(--ink)]">{data.notice || "-"}</b>
+          </span>
+          <span className="whitespace-nowrap">
+            평가기준일 <b className="font-semibold text-[var(--ink)] tabular-nums">{derived.end || "-"}</b>
+          </span>
+          {typeof data.files_used?.ref_applied_at === "string" && (
+            <span className="whitespace-nowrap">
+              업데이트{" "}
+              <b className="font-semibold text-[var(--ink)] tabular-nums">
+                {data.files_used.ref_applied_at.replace("T", " ").slice(0, 16)}
+              </b>
+            </span>
+          )}
+        </span>
+      </span>
+      {data.files_used?.update_status === "failed" && data.files_used.update_error && (
+        <b className="block font-semibold text-[var(--red-text)]">{data.files_used.update_error}</b>
+      )}
+      {data.files_used?.ref_recount === false && (
+        <b className="block font-semibold text-[var(--red-text)]">
+          업데이트는 섭외 심사위원 목록과 기관 계열만 반영하였습니다. 바뀐 제척 기준 정보의 제척 걸림은 같은 파일로 새로 검토해야 반영됩니다.
+        </b>
+      )}
+      <span className="block">
+        검토 파일{" "}
+        <b className="font-semibold text-[var(--ink)]">
+          {files.length ? files.join(" · ") : "자기소개서"}
+        </b>
+      </span>
       {derived.old_rules && (
-        <>
-          <br />
-          <b className="font-semibold text-[var(--red-text)]">
-            이전 규칙으로 만든 검토 결과입니다. 그 뒤 바뀐 블라인드·제척 판정 규칙은 같은 파일로 새로 검토해야 반영됩니다.
-          </b>
-        </>
+        <b className="block font-semibold text-[var(--red-text)]">
+          이전 규칙으로 만든 검토 결과입니다. 그 뒤 바뀐 블라인드·제척 판정 규칙은 같은 파일로 새로 검토해야 반영됩니다.
+        </b>
       )}
     </>
   );
   const actions = (
     <div className="res-actions flex items-center gap-2">
+      {!data.view?.legacy && (
+        <button className="btn-ghost" type="button" onClick={() => void update()} disabled={busy === "update" || updating}>
+          업데이트
+        </button>
+      )}
       {!scanning && (
         <button
           className="btn-ghost"
@@ -496,7 +536,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
             >
               {label}
               {counts[k] != null && (
-                <span className={`badge ${BADGE_CLS[k]}`}>{counts[k]}</span>
+                <span className={counts[k] ? `badge ${BADGE_CLS[k]}` : "badge"}>{counts[k]}</span>
               )}
             </button>
           ))}
