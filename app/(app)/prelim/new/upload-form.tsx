@@ -498,6 +498,8 @@ export default function UploadForm() {
                     id="prelim-savename"
                     type="text"
                     placeholder="예: 2026년 1차"
+                    // 서버 한도: 검토 이름 120자, 분석명(request_id) 80자
+                    maxLength={jobOn ? 80 : 120}
                     value={saveName}
                     onChange={(e) => setSaveName(e.target.value)}
                   />
