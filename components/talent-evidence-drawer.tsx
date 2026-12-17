@@ -385,10 +385,10 @@ function ItemRow({
             </Field>
           )}
 
-          {item.judged_by === "ai" && onOverride && (
+          {item.judged_by === "ai" && (onOverride || onReport) && (
             <Field label="판정 바꾸기">
               <div className="flex flex-wrap gap-1.5">
-                {(["O", "X", "N"] as const).map((v) => {
+                {onOverride && (["O", "X", "N"] as const).map((v) => {
                   const on = !!item.overridden && item.verdict === v;
                   return (
                     <button
@@ -404,7 +404,19 @@ function ItemRow({
                     </button>
                   );
                 })}
-                {item.overridden && (
+                {onReport && (
+                  <button
+                    type="button"
+                    aria-pressed={!!item.reported}
+                    onClick={() => onReport(item, !item.reported)}
+                    className={`rounded border px-2.5 py-1 text-[12.5px] transition hover:bg-[var(--bg-2)] ${
+                      item.reported ? "border-[var(--bad)] font-semibold text-[var(--bad)]" : "border-[var(--line-strong)] text-[var(--ink-muted)]"
+                    }`}
+                  >
+                    판정 틀림
+                  </button>
+                )}
+                {onOverride && item.overridden && (
                   <button
                     type="button"
                     onClick={() => onOverride(item, null)}
@@ -415,19 +427,6 @@ function ItemRow({
                 )}
               </div>
             </Field>
-          )}
-
-          {item.judged_by === "ai" && onReport && (
-            <button
-              type="button"
-              aria-pressed={!!item.reported}
-              onClick={() => onReport(item, !item.reported)}
-              className={`rounded border px-2.5 py-1 text-[12.5px] transition hover:bg-[var(--bg-2)] ${
-                item.reported ? "border-[var(--bad)] font-semibold text-[var(--bad)]" : "border-[var(--line-strong)] text-[var(--ink-muted)]"
-              }`}
-            >
-              판정 틀림
-            </button>
           )}
         </div>
       )}
