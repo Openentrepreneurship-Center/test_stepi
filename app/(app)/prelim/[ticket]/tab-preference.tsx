@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
-import type { PrelimPrefFile, PrelimPrefRow, PrelimPrefScore } from "@/lib/api";
+import type { PrelimPrefFile, PrelimPrefRow } from "@/lib/api";
 import NotUploaded from "./not-uploaded";
 import { Fold, XBtn, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
@@ -30,40 +30,9 @@ export function PrefVerdict({ row }: { row: PrelimPrefRow }) {
   return (
     <>
       <PrefText value={row.verdict?.value} auto={row.verdict?.auto} />
-      {row.auto_why && <div className="hint mt-1">{row.auto_why}</div>}
+      {!row.verdict && row.auto_why && <div className="hint mt-1">{row.auto_why}</div>}
     </>
   );
-}
-
-const NEED = <span className="font-semibold text-[var(--red-text)]">검토 필요</span>;
-const AUTO = <span className="tag opt ml-1">자동</span>;
-
-/** 요약 표 가산점 칸. 글은 백엔드(derive)가 정하고 엑셀 요약과 같음 */
-export function PrefScoreText({ p }: { p: Partial<PrelimPrefScore> }) {
-  if (!p.score_text || p.score_text === "검토 필요") return NEED;
-  return (
-    <>
-      {p.score_text}
-      {p.score_auto && AUTO}
-    </>
-  );
-}
-
-/** 가점 점수 칸. 점수 대상이 아니면 - */
-export function PrefScore({ row }: { row: PrelimPrefRow }) {
-  if (row.no_points) return <>-</>;
-  if (row.score == null) return NEED;
-  return (
-    <>
-      {row.score}점{row.score_auto && AUTO}
-    </>
-  );
-}
-
-export function PrefExempt({ row }: { row: PrelimPrefRow }) {
-  if (row.exempt === "review") return NEED;
-  if (row.exempt !== "auto" && row.exempt !== "yes") return null;
-  return <>해당{row.exempt === "auto" && AUTO}</>;
 }
 
 export function PrefCats({ row }: { row: PrelimPrefRow }) {
@@ -72,7 +41,6 @@ export function PrefCats({ row }: { row: PrelimPrefRow }) {
       {row.cats.map((c) => (
         <div key={c.cat}>
           <span className="font-semibold">{c.cat}</span> <span className="text-[var(--ink-muted)]">{c.raw}</span>
-          {c.used === false && <span className="tag opt ml-1">반영 안 함(더 유리한 가점 반영)</span>}
         </div>
       ))}
     </div>
@@ -170,10 +138,6 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   const { data, derived, judge, focusNo, exportUrl, ticket } = ctx;
   const [open, setOpen] = useState<PrefOpen | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [all, setAll] = useState(false);
-  const [picks, setPicks] = useState<Record<string, string>>({});
-  // 이 화면에서 판정한 지원자는 검토 필요가 풀려도 사유를 쓰게 상세 내역에 남김
-  const [touched, setTouched] = useState<Set<string>>(new Set());
   const pref = derived.pref;
   const status = data.attach_status;
   const t = useColFilter(
@@ -203,25 +167,9 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   // 보류는 판정 완료가 아님(요약·판정 진행과 같은 기준)
   const settled = (r: PrelimPrefRow) => r.verdict?.value === "grant" || r.verdict?.value === "deny";
   const done = rows.filter(settled).length;
-  const kpi = derived.summary_fixed.kpi;
-  const review = kpi.pref_review ?? 0;
-  // 상세 내역은 검토 필요만 보임(요약에서 눌러 온 지원자는 함께 보임)
-  const detail = all ? rows : rows.filter((r) => r.review || r.no === focusNo || touched.has(r.no));
-  // 반영 유형은 저장한 유형, 고르기만 한 유형, 지금 점수 유형, 점수 높은 유형 순으로 정함
-  // 목록에 없는 유형(보훈 가점 미적용으로 빠진 보훈)은 건너뜀
-  const typeOf = (r: PrelimPrefRow) =>
-    [r.verdict?.code, picks[r.no], r.choices?.find((c) => c.type === r.score_type)?.code].find(
-      (code) => code && r.choices?.some((c) => c.code === code),
-    ) ??
-    r.choices?.[0]?.code ??
-    null;
-  const press = (r: PrelimPrefRow, val: string, code = typeOf(r), keep = false) => {
-    // 자동 판정된 값을 누르면 담당자 판정으로 저장함(지우지 않음). 가점 부여는 유형이 같거나 유형 없는 옛 판정일 때 취소
-    const same =
-      !keep && r.verdict?.value === val && !r.verdict.auto && (val !== "grant" || !r.verdict.code || r.verdict.code === code);
-    const sent = val === "grant" && code ? `grant:${code}` : val;
-    const next = same ? null : sent;
-    setTouched((s) => new Set(s).add(r.no));
+  const press = (r: PrelimPrefRow, val: string) => {
+    // 자동 판정된 값을 누르면 담당자 판정으로 저장함(지우지 않음)
+    const next = r.verdict?.value === val && !r.verdict.auto ? null : val;
     setDrafts((d) => {
       const rest = { ...d };
       delete rest[r.no];
@@ -232,7 +180,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   const saveReason = (r: PrelimPrefRow) => {
     const text = drafts[r.no];
     if (text === undefined || !r.verdict || r.verdict.auto || text === (r.verdict.reason ?? "")) return;
-    void judge("pref", r.no, r.verdict.code ? `${r.verdict.value}:${r.verdict.code}` : r.verdict.value, text || null);
+    void judge("pref", r.no, r.verdict.value, text || null);
   };
 
   return (
@@ -247,19 +195,9 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
         <header>
           <h2>검토 결과 요약표</h2>
           <div className="hdtools">
-            {rows.some((r) => r.cats.some((c) => c.cat === "보훈")) && (
-              <label className="hint flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  checked={!!pref.no_vet}
-                  onChange={(e) => void judge("prefopt", "no_vet", e.target.checked ? "on" : null)}
-                />
-                보훈 가점 미적용(최종합격 3명 이하)
-              </label>
-            )}
             {t.note ?? (
               <span className="hint">
-                대상자 {rows.length}명 중 {done}명 판정 · 자동 {kpi.pref_auto ?? 0}명 · 검토 필요 {review}명
+                대상자 {rows.length}명 중 {done}명 판정
               </span>
             )}
             <XBtn href={exportUrl("pref")} title="전체 엑셀 다운로드" />
@@ -271,17 +209,15 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
               <tr>
                 <th style={{ width: 110 }}>{t.head("no", "수험번호")}</th>
                 <th style={{ width: 80 }}>성명</th>
-                <th>{t.head("cat", "해당 항목")}</th>
-                <th style={{ width: 130 }}>가점 유형</th>
-                <th style={{ width: 110 }}>가점 점수</th>
-                <th style={{ width: 110 }}>서류 면제</th>
-                <th style={{ width: 200 }}>{t.head("dec", "판정 내용")}</th>
+                <th style={{ width: 260 }}>{t.head("cat", "해당 항목")}</th>
+                <th>증빙 파일 · 원본 확인</th>
+                <th style={{ width: 130 }}>{t.head("dec", "판정 내용")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7}>
+                  <td colSpan={5}>
                     <div className="empty">가산점 증빙 검토 대상자가 없습니다.</div>
                   </td>
                 </tr>
@@ -293,12 +229,8 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                     <td>
                       <PrefCats row={r} />
                     </td>
-                    <td>{r.score_type}</td>
                     <td>
-                      <PrefScore row={r} />
-                    </td>
-                    <td>
-                      <PrefExempt row={r} />
+                      <PrefFiles row={r} onOpen={setOpen} attach={status} />
                     </td>
                     <td>
                       <PrefVerdict row={r} />
@@ -312,15 +244,9 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
       </div>
 
       {rows.length > 0 && (
-        <Fold title="지원자별 상세 내역" hint={`검토 필요 ${review}명 · 대상자 ${rows.length}명 · 펼쳐서 판정합니다`} open={!!focusNo || review > 0}>
-          <div className="flex justify-end mb-2">
-            <button className="btn quiet sm" type="button" aria-pressed={all} onClick={() => setAll((v) => !v)}>
-              {all ? "검토 필요만 보기" : "전체 보기"}
-            </button>
-          </div>
-          {detail.length === 0 && <div className="empty">검토 필요인 대상자가 없습니다.</div>}
+        <Fold title="지원자별 상세 내역" hint={`대상자 ${rows.length}명 · 펼쳐서 판정합니다`} open={!!focusNo}>
           <div className="bcards">
-            {detail.map((r) => (
+            {rows.map((r) => (
               <article className={`bcard ${settled(r) ? "done" : ""} ${focusNo === r.no ? "focus" : ""}`} key={r.no}>
                 <div className="b-side">
                   <h3>
@@ -341,9 +267,6 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                       ))}
                     </div>
                     <PrefCats row={r} />
-                    {r.cats.some((c) => c.cat === "STEPI인턴수료증") && (
-                      <div className="hint mt-1">STEPI인턴수료증 1회·2년 이내 여부는 담당자가 확인합니다.</div>
-                    )}
                   </div>
                   <div className="vblock">
                     <div className="vhead">
@@ -352,26 +275,6 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                     <PrefFiles row={r} onOpen={setOpen} attach={status} />
                   </div>
                   <div className="vblock jcell">
-                    {(r.choices?.length ?? 0) > 1 && (
-                      <label className="hint grid gap-1 mb-1">
-                        반영 유형
-                        <select
-                          className="input"
-                          value={typeOf(r) ?? ""}
-                          onChange={(e) => {
-                            setPicks((p) => ({ ...p, [r.no]: e.target.value }));
-                            // 이미 가점 부여한 줄은 바로 바꿔 저장함
-                            if (r.verdict?.value === "grant" && !r.verdict.auto) press(r, "grant", e.target.value, true);
-                          }}
-                        >
-                          {r.choices!.map((c) => (
-                            <option key={c.code} value={c.code}>
-                              {c.type} {c.pts}점
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
                     <div className="jbtns">
                       {PREF_BTN.map(([val, cls]) => (
                         <button
