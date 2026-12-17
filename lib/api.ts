@@ -454,6 +454,9 @@ export interface FeedbackEntry {
   rating: boolean | null;
   /** 남긴 계정. 계정 로그인 전 피드백은 빈 값(ACCT-002) */
   account: string;
+  /** 남긴 계정의 지금 역할(admin, reviewer)과 상태(active, disabled). 계정이 없거나 삭제됐으면 null */
+  account_role?: string | null;
+  account_status?: string | null;
   comment: string | null;
   created_at: string;
   updated_at: string;

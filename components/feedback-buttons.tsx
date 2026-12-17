@@ -165,12 +165,17 @@ export default function FeedbackButtons({
   const idleBtn = "border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)]";
 
   // 판정은 줄 오른쪽 한 열에 아이콘과 글자로. 종합 의견 카드만 긴 글을 세 줄로 접음
-  const othersList = (
+  const tagCls = "shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] font-normal text-[var(--ink-muted)]";
+  const rows = (list: FeedbackEntry[]) => (
     <ul className="divide-y divide-[var(--line)]">
-      {others.map((o) => (
+      {list.map((o) => (
         <li key={o.account} className="py-2.5 first:pt-0 last:pb-0 text-[14.5px] leading-[1.6]">
           <div className="flex items-start justify-between gap-3">
-            <span className="font-semibold text-[var(--ink)] break-all" translate="no">{o.account || "계정 없음"}</span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-[var(--ink)]">
+              <span className="break-all" translate="no">{o.account || "계정 없음"}</span>
+              {o.account_role === "admin" && <span className={tagCls}>관리자</span>}
+              {o.account_status === "disabled" && <span className={tagCls}>사용 중지</span>}
+            </span>
             {o.rating !== null && (
               <span className={`inline-flex shrink-0 items-center gap-1 ${o.rating ? "text-[var(--good)]" : "text-[var(--bad)]"}`}>
                 {o.rating ? <ThumbsUp size={14} aria-hidden="true" /> : <ThumbsDown size={14} aria-hidden="true" />}
@@ -187,6 +192,28 @@ export default function FeedbackButtons({
         </li>
       ))}
     </ul>
+  );
+  // 리뷰어를 위에, 관리자 옛 글과 계정 없는 줄은 접어 둠. 리뷰어 줄이 없으면 펼친 채로(ACCT-002 CHG-005)
+  // 역할을 받지 못했으면(옛 서버 응답, 계정 없는 로그인) 묶지 않고 전처럼 한 목록
+  const grouped = others.some((o) => o.account_role != null);
+  const reviewers = others.filter((o) => o.account_role === "reviewer");
+  const rest = others.filter((o) => o.account_role !== "reviewer");
+  const othersList = !grouped ? (
+    rows(others)
+  ) : (
+    <>
+      {/* 종합 의견 카드는 제목 옆에 리뷰어 수가 있어 묶음 이름을 되풀이하지 않음 */}
+      {reviewers.length > 0 && rest.length > 0 && !commentOnly && (
+        <div className="mb-2 text-[13px] text-[var(--ink-muted)] tabular-nums">리뷰어 {reviewers.length}</div>
+      )}
+      {rows(reviewers)}
+      {rest.length > 0 && (
+        <details open={reviewers.length === 0} className={reviewers.length > 0 ? "mt-2.5 border-t border-[var(--line)] pt-2.5" : ""}>
+          <summary className="cursor-pointer text-[13px] text-[var(--ink-muted)] tabular-nums">그 밖의 계정 {rest.length}</summary>
+          <div className="mt-2.5">{rows(rest)}</div>
+        </details>
+      )}
+    </>
   );
   // 다른 계정 단추와 창 머리에 붙이는 적절함·부적절함 수(보이는 줄 전부를 셈, 없는 쪽은 안 그림)
   const up = others.filter((o) => o.rating === true).length;
