@@ -388,7 +388,7 @@ export function RiskList({ risks, risksError, onLog }: {
                 >
                   <div className="min-w-0">
                     <div className="tabular-nums text-[14.5px] font-semibold truncate">{item.applicant_id}</div>
-                    <div className="tabular-nums text-[12px] text-[var(--ink-soft)] truncate">{item.request_id || item.job_id}</div>
+                    <div className="tabular-nums text-[12px] text-[var(--ink-soft)] truncate" title={item.request_id || item.job_id}>{item.request_id || item.job_id}</div>
                   </div>
                   <span className="shrink-0 text-[13px] font-semibold text-[var(--bad)] tabular-nums">{shortLabel(item)}</span>
                 </button>
@@ -418,7 +418,7 @@ function RiskDetail({ item, prev, next, onLog }: { item: TuringRiskItem; prev?: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="text-[20px] font-bold tabular-nums text-[var(--ink)]">{item.applicant_id}</span>
-          <span className="text-[14px] text-[var(--ink-muted)] truncate">{item.request_id || item.job_id}</span>
+          <span className="text-[14px] text-[var(--ink-muted)] truncate" title={item.request_id || item.job_id}>{item.request_id || item.job_id}</span>
           <span className="text-[13.5px] font-semibold text-[var(--bad)]">{flag ? flagLabel(item.risk_type) : shortLabel(item)}</span>
         </div>
         <div className="flex gap-2">
