@@ -80,7 +80,11 @@ export default function DeptFitV2Section({
     );
   }
 
-  const errorLine = error && <p className="mt-2 text-[12px] text-red-600 break-all">{error}</p>;
+  // 원문을 지운 분석은 재계산이 늘 409 라 단추를 끄고 까닭을 단추 옆에 둠
+  const purged = !!data?.sources_purged;
+  const note = purged ? "원문을 삭제하여 이 분석에서는 재계산할 수 없습니다." : error;
+  const noteCls = `text-[13px] ${purged ? "text-[var(--ink-muted)]" : "text-red-600"} break-all`;
+  const errorLine = note && <p className={`mt-2 ${noteCls}`}>{note}</p>;
 
   if (data?.skipped) {
     return (
@@ -103,7 +107,7 @@ export default function DeptFitV2Section({
           </p>
           {!readOnly && <button
             onClick={onRecompute}
-            disabled={enqueuing}
+            disabled={enqueuing || purged}
             className="h-8 px-2.5 text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)] transition disabled:opacity-50"
           >
             {enqueuing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} strokeWidth={1.8} />}
@@ -121,19 +125,21 @@ export default function DeptFitV2Section({
       items={data.items}
       computedAt={data.computed_at}
       action={
-        !readOnly && <button
-          onClick={onRecompute}
-          disabled={enqueuing}
-          data-print-hide
-          className="h-8 px-2.5 text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)] transition disabled:opacity-50"
-          title="강제 재계산"
-        >
-          {enqueuing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} strokeWidth={1.8} />}
-          재계산
-        </button>
+        !readOnly && <span className="inline-flex items-center gap-3" data-print-hide>
+          {note && <span role={purged ? undefined : "alert"} className={noteCls}>{note}</span>}
+          <button
+            onClick={onRecompute}
+            disabled={enqueuing || purged}
+            className="h-8 px-2.5 text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)] transition disabled:opacity-50"
+            title="강제 재계산"
+          >
+            {enqueuing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} strokeWidth={1.8} />}
+            재계산
+          </button>
+        </span>
       }
     />
-    {errorLine}
+    {readOnly && errorLine}
     </>
   );
 }

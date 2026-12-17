@@ -14,6 +14,7 @@ import {
   type PrelimRefKind,
   type PrelimRefRow,
 } from "@/lib/api";
+import { withTopic } from "@/lib/josa";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import "../prelim.css";
 
@@ -254,7 +255,7 @@ export default function ReferenceView() {
     if (!drawer || saving) return;
     const missing = FORMS[drawer.kind].flatMap((s) => s.fields).find((f) => f.required && !drawer.values[f.key]?.trim());
     if (missing) {
-      setDrawerError(`${missing.label}은(는) 필수 입력 항목입니다.`);
+      setDrawerError(`${withTopic(missing.label.replace(/\s*\(.*\)$/, ""))} 필수 입력 항목입니다.`);
       return;
     }
     const dateKeys = new Set(FORMS[drawer.kind].flatMap((s) => s.fields).filter((f) => f.type === "date").map((f) => f.key));

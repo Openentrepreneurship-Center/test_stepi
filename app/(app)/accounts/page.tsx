@@ -229,15 +229,16 @@ export default function AccountsPage() {
                     {(a.jobs ?? []).map((id) => (
                       <button
                         key={id}
-                        className="btn-ghost"
+                        className="btn-ghost inline-flex items-center gap-1.5 max-w-full"
                         disabled={busy}
-                        title="지정 빼기"
+                        title={`${jobLabel(id)} 지정 빼기`}
                         onClick={() =>
                           window.confirm(`${a.username} 에게서 ${jobLabel(id)} 지정을 뺍니다.`) &&
                           send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(id)}`, undefined, "DELETE")
                         }
                       >
-                        {jobLabel(id)} <X size={13} aria-hidden="true" />
+                        <span className="truncate">{jobLabel(id)}</span>
+                        <X size={13} aria-hidden="true" className="shrink-0" />
                       </button>
                     ))}
                     <select

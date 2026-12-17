@@ -96,6 +96,8 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
   }
 
   const name = (r: PrelimSummary) => r.notice || r.label || "이름 없는 검토";
+  // 확인 글용. 같은 공고명의 검토를 저장명으로 가림
+  const who = (r: PrelimSummary) => `"${name(r)}"${r.notice && r.label ? ` (저장명 ${r.label})` : ""}`;
   // 첨부만 올린 검토는 지원자 목록이 없어 0명
   const people = (r: PrelimSummary) => (r.applicant_count ? `${r.applicant_count}명` : "-");
 
@@ -228,7 +230,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             {items.map((r) => (
               <div key={r.ticket} className={`${TRASH_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
                 <div className="col-span-4 min-w-0">
-                  <div className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{name(r)}</div>
+                  <div title={name(r)} className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{name(r)}</div>
                   <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">{r.ticket}</div>
                 </div>
                 <div className="col-span-2 text-[15px] tabular-nums text-[var(--ink-muted)]">{r.eval_date || "-"}</div>
@@ -257,7 +259,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                       title="영구 삭제"
                       aria-label="영구 삭제"
                       onClick={() => {
-                        if (confirm("이 검토를 영구 삭제합니다.\n검토 결과·판정·업로드한 파일이 모두 삭제되며 복구할 수 없습니다. 계속하시겠습니까?"))
+                        if (confirm(`${who(r)} 검토를 영구 삭제합니다.\n검토 결과·판정·업로드한 파일이 모두 삭제되며 복구할 수 없습니다. 계속하시겠습니까?`))
                           void act(r.ticket, () => prelim.remove(r.ticket, true));
                       }}
                       className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink-muted)] hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
@@ -349,7 +351,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        if (confirm(`"${name(r)}" 검토를 삭제 항목으로 이동합니다.\n삭제 항목에서 복구할 수 있습니다. 계속하시겠습니까?`))
+                        if (confirm(`${who(r)} 검토를 삭제 항목으로 이동합니다.\n삭제 항목에서 복구할 수 있습니다. 계속하시겠습니까?`))
                           void act(r.ticket, () => prelim.remove(r.ticket));
                       }}
                       className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-[2px] border border-transparent text-[var(--ink-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
