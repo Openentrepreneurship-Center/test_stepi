@@ -539,7 +539,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
             >
               {label}
               {counts[k] != null && (
-                <span className={`badge ${BADGE_CLS[k]}`}>{counts[k]}</span>
+                <span className={counts[k] ? `badge ${BADGE_CLS[k]}` : "badge"}>{counts[k]}</span>
               )}
             </button>
           ))}
