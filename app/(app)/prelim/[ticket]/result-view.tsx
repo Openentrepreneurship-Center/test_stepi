@@ -53,21 +53,6 @@ const BADGE_CLS: Record<string, string> = {
   exx: "red",
   final: "red",
 };
-// 전체 엑셀은 담당자 HTML 과 같은 순서로 따로 내려받음. 전공명 AI 비교는 학위별 동일학력 다음
-const ALL_KEYS = [
-  "essay",
-  "attach",
-  "pref",
-  "inx-staff",
-  "inx",
-  "work",
-  "degree",
-  "degree-ai",
-  "exx-org",
-  "exx-com",
-  "exx",
-  "final",
-];
 const FILE_LABELS: [string, string][] = [
   ["apply_xlsx", "자기소개서"],
   ["attach", "첨부 실적"],
@@ -115,7 +100,6 @@ export default function ResultView({ ticket }: { ticket: string }) {
   const up = useAttachUpload(ticket);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState(false);
   const paneRef = useRef<HTMLDivElement>(null);
   // 판정·업로드 저장은 한 줄로 차례대로 보내고, 그사이 끝난 조회 결과는 버림
   const writeChain = useRef<Promise<void>>(Promise.resolve());
@@ -291,21 +275,6 @@ export default function ResultView({ ticket }: { ticket: string }) {
       ),
     [ticket, stage],
   );
-
-  async function downloadAll() {
-    setDownloading(true);
-    // api 재시작 전 응답에는 최종 결과가 없음
-    for (const key of ALL_KEYS.filter((k) => (k !== "final" || derived?.final) && (k !== "degree-ai" || derived?.inx.degree_ai))) {
-      const a = document.createElement("a");
-      a.href = exportUrl(key);
-      a.download = "";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      await new Promise((r) => setTimeout(r, 300));
-    }
-    setDownloading(false);
-  }
 
   // 신규 검토 생성에서 지원자 분석도 함께 만들었으면 그 분석 번호가 주소에 옴(PRELIM-003)
   const job = sp.get("job");
@@ -499,14 +468,9 @@ export default function ResultView({ ticket }: { ticket: string }) {
         </button>
       )}
       {!scanning && (
-        <button
-          className="btn-ghost"
-          type="button"
-          onClick={downloadAll}
-          disabled={downloading}
-        >
+        <a className="btn-ghost" href={prelim.exportAllUrl(ticket, stage)} download>
           전체 엑셀 다운로드
-        </button>
+        </a>
       )}
     </div>
   );
