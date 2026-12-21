@@ -60,7 +60,7 @@ export default function FinalTab({ ctx, final }: { ctx: Ctx; final: PrelimFinal 
               <th style={{ width: 120 }}>{t.head("kind", "구분")}</th>
               <th style={{ width: 150 }}>{t.head("cat", "위배 항목")}</th>
               <th>위배 단어</th>
-              <th style={{ width: 220 }}>위치</th>
+              <th style={{ width: 150 }}>위치</th>
               <th className="jcol" style={{ width: 140 }}>판정</th>
             </tr>
           </thead>

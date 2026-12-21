@@ -27,7 +27,7 @@ function ComHead() {
         <th style={{ width: "29%" }}>섭외 회차</th>
         <th style={{ width: "8%" }}>성명</th>
         <th>소속</th>
-        <th style={{ width: "14%" }}>직급(직위)</th>
+        <th style={{ width: "14%" }}>직급/직위</th>
         <th style={{ width: "15%" }}>구분</th>
       </tr>
     </thead>

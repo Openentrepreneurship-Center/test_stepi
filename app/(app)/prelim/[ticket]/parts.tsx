@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronsDown, ChevronsUp, ChevronUp, TableProperties } from "lucide-react";
+import { ArrowDown, ChevronDown, ChevronsDown, ChevronsUp, ChevronUp, TableProperties } from "lucide-react";
 import type { PrelimUploadKind } from "@/lib/api";
 
 /** 하단 상세표 접기. 처음엔 접힘, 요약에서 특정 지원자로 이동해 왔으면 펼침 */
@@ -24,6 +24,8 @@ export function Fold({ title, hint, tools, open = false, children }: { title: st
 }
 
 export const BLABEL: Record<string, string> = { confirm: "위배 확정", dismiss: "문제 없음", hold: "보류" };
+/** 값을 잇는 가운뎃점. 줄은 기호 앞에서만 바뀌어 기호가 줄 끝에 남지 않음(양쪽을 다 묶으면 긴 목록이 꺾이지 못해 넘침) */
+export const DOT = " ·\u00a0";
 export const STAGES = ["서류", "필기", "면접"] as const;
 export const OUT_STAGES = ["서류", "필기"] as const;
 
@@ -72,7 +74,7 @@ export function XBtn({ href, cap, title }: { href: string; cap?: string; title: 
       }}
     >
       <XIcon cap={!!cap} />
-      <span>{cap || "전체"}</span>
+      <span>{cap || "전체"} 엑셀</span>
     </button>
   );
 }
@@ -117,6 +119,23 @@ const detailPanel = () =>
   [...document.querySelectorAll<HTMLElement>(".prelim .panel")].find(
     (el) => el.querySelector(":scope > summary > h2, :scope > header > h2")?.textContent === "지원자별 상세 내역",
   );
+
+/** 표의 미판정. 누르면 지원자별 상세 내역을 펼치고 그 지원자 카드(data-no)로 바로 내려감 */
+export function Undecided({ no }: { no: string }) {
+  const open = () => {
+    const el = detailPanel();
+    if (!el) return;
+    if (el instanceof HTMLDetailsElement) el.open = true;
+    const card = el.querySelector(`[data-no="${CSS.escape(no)}"]`) ?? el;
+    scrollTo({ top: card.getBoundingClientRect().top + scrollY - tabsH() - 8 });
+  };
+  return (
+    <button type="button" className="undec" onClick={open}>
+      미판정
+      <ArrowDown size={14} aria-hidden="true" />
+    </button>
+  );
+}
 
 /** 긴 화면 오른쪽 아래 이동 버튼(12/2 회의, 상세 내역 이동은 12/7). 한 단계는 한 화면(Page Down 처럼 보이는 높이의 90%) */
 export function ScrollJump() {

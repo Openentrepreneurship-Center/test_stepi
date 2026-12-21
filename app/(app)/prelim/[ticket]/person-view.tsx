@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import { BLABEL, Dash, Y2, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
 import { Viewer, attText, attachFileUrl, attachState, langLabel, pageLabel, unreadItem } from "./tab-attach";
@@ -41,6 +42,7 @@ export default function PersonView({ ctx, no }: { ctx: Ctx; no: string }) {
   return (
     <>
       <button className="backlink" type="button" onClick={() => go("summary")}>
+        <ChevronLeft size={15} aria-hidden="true" />
         요약 화면으로 이동
       </button>
       <div className="phead">

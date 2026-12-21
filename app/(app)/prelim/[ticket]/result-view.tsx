@@ -19,7 +19,8 @@ import {
 } from "@/lib/api";
 import "../prelim.css";
 import { isPaused, useAttachUpload } from "../attach-upload";
-import { STAGES, ScrollJump } from "./parts";
+import { formatStamp } from "@/lib/format-date";
+import { DOT, STAGES, ScrollJump } from "./parts";
 import SummaryTab from "./tab-summary";
 import EssayTab from "./tab-essay";
 import AttachTab, { AttachResume } from "./tab-attach";
@@ -53,6 +54,8 @@ const BADGE_CLS: Record<string, string> = {
   exx: "red",
   final: "red",
 };
+// 탭 숫자의 단위(derive.py tab_counts): 가산점은 대상자, 블라인드 최종은 감점 대상자 수
+const BADGE_UNIT: Record<string, string> = { pref: "명", final: "명" };
 const FILE_LABELS: [string, string][] = [
   ["apply_xlsx", "자기소개서"],
   ["attach", "첨부 실적"],
@@ -427,34 +430,34 @@ export default function ResultView({ ticket }: { ticket: string }) {
             검토 공고명 <b className="font-semibold text-[var(--ink)]">{data.notice || "-"}</b>
           </span>
           <span className="whitespace-nowrap">
-            평가기준일 <b className="font-semibold text-[var(--ink)] tabular-nums">{derived.end || "-"}</b>
+            평가기준일 <b className="font-semibold text-[var(--ink)] tabular-nums">{derived.end ? formatStamp(derived.end) : "-"}</b>
           </span>
           {typeof data.files_used?.ref_applied_at === "string" && (
             <span className="whitespace-nowrap">
               업데이트{" "}
               <b className="font-semibold text-[var(--ink)] tabular-nums">
-                {data.files_used.ref_applied_at.replace("T", " ").slice(0, 16)}
+                {formatStamp(data.files_used.ref_applied_at)}
               </b>
             </span>
           )}
         </span>
       </span>
       {data.files_used?.update_status === "failed" && data.files_used.update_error && (
-        <b className="block font-semibold text-[var(--red-text)]">{data.files_used.update_error}</b>
+        <b className="block font-semibold text-[var(--bad)]">{data.files_used.update_error}</b>
       )}
       {data.files_used?.ref_recount === false && (
-        <b className="block font-semibold text-[var(--red-text)]">
+        <b className="block font-semibold text-[var(--bad)]">
           업데이트는 섭외 심사위원 목록과 기관 계열만 반영하였습니다. 바뀐 제척 기준 정보의 제척 걸림은 같은 파일로 새로 검토해야 반영됩니다.
         </b>
       )}
       <span className="block">
         검토 파일{" "}
         <b className="font-semibold text-[var(--ink)]">
-          {files.length ? files.join(" · ") : "자기소개서"}
+          {files.length ? files.join(DOT) : "자기소개서"}
         </b>
       </span>
       {derived.old_rules && (
-        <b className="block font-semibold text-[var(--red-text)]">
+        <b className="block font-semibold text-[var(--bad)]">
           이전 규칙으로 만든 검토 결과입니다. 그 뒤 바뀐 블라인드·제척 판정 규칙은 같은 파일로 새로 검토해야 반영됩니다.
         </b>
       )}
@@ -463,7 +466,13 @@ export default function ResultView({ ticket }: { ticket: string }) {
   const actions = (
     <div className="res-actions flex items-center gap-2">
       {!data.view?.legacy && (
-        <button className="btn-ghost" type="button" onClick={() => void update()} disabled={busy === "update" || updating}>
+        <button
+          className="btn-ghost"
+          type="button"
+          title={"현재 제척 기준 정보로 다시 반영합니다.\n판정은 변경하지 않습니다."}
+          onClick={() => void update()}
+          disabled={busy === "update" || updating}
+        >
           업데이트
         </button>
       )}
@@ -495,12 +504,14 @@ export default function ResultView({ ticket }: { ticket: string }) {
               key={k}
               type="button"
               role="tab"
-              aria-selected={tab === k}
+              aria-selected={tab === k || (tab === "person" && k === "summary")}
               onClick={() => go(k)}
             >
               {label}
               {counts[k] != null && (
-                <span className={counts[k] ? `badge ${BADGE_CLS[k]}` : "badge"}>{counts[k]}</span>
+                <span className={counts[k] ? `badge ${BADGE_CLS[k]}` : "badge"} title={`${counts[k]}${BADGE_UNIT[k] ?? "건"}`}>
+                  {counts[k]}
+                </span>
               )}
             </button>
           ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { PrelimDegreeAiRow } from "@/lib/api";
-import { Dash, UpBtn, XBtn, Y2, shownNo, y2Word } from "./parts";
+import { DOT, Dash, UpBtn, XBtn, Y2, shownNo, y2Word } from "./parts";
 import { useColFilter } from "./col-filter";
 import type { Ctx } from "./result-view";
 
@@ -160,7 +160,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                     <td className="nm">{r.name}</td>
                     <td>{r.title}</td>
                     <td>{r.dept}</td>
-                    <td>{r.reasons.join(" · ")}</td>
+                    <td>{r.reasons.join(DOT)}</td>
                     <td>
                       <div className="nos">
                         {r.nos.map((n) => (
@@ -200,7 +200,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
         </header>
         <UpWarn list={uploads.inx?.warnings} />
         <div className="tblwrap">
-          <table className="dtable">
+          <table className="dtable hwrap">
             <thead>
               <tr>
                 <th className="grp" colSpan={5}>
@@ -224,37 +224,41 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
               </tr>
             </thead>
             <tbody>
-              {pf.shown.map((f) => (
+              {pf.shown.map((f) => {
+                const merged = !(f.pi || f.s || f.e || f.ap || f.flag);
+                const cands = !!f.cands?.length && (
+                  <div className="grid gap-1 mt-2">
+                    <span className="hint">비슷한 과제명 후보</span>
+                    {f.cands.map((c) => (
+                      <div className="fcell cand" key={c.id}>
+                        <span className="fname2">
+                          {c.project}
+                          {c.pi ? `${DOT}${c.pi}` : ""}
+                        </span>
+                        <div className="jbtns">
+                          <button
+                            type="button"
+                            className="jbtn c"
+                            aria-pressed={f.picked === c.id}
+                            disabled={busy === `proj:${f.id}`}
+                            onClick={() => void judge("proj", f.id, f.picked === c.id ? null : c.id)}
+                          >
+                            확정
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+                return (
                 <tr key={f.id} data-no={f.no} className={fcls(f.no)}>
                   <td className="mono">{shownNo(f.no)}</td>
                   <td className="nm">{f.name}</td>
                   <td>
                     {f.project}
                     {f.lead && <div className="hint">과제책임자 {f.lead}</div>}
-                    {!!f.cands?.length && (
-                      <div className="grid gap-1 mt-2">
-                        <span className="hint">비슷한 과제명 후보</span>
-                        {f.cands.map((c) => (
-                          <div className="fcell cand" key={c.id}>
-                            <span className="fname2">
-                              {c.project}
-                              {c.pi ? ` · ${c.pi}` : ""}
-                            </span>
-                            <div className="jbtns">
-                              <button
-                                type="button"
-                                className="jbtn c"
-                                aria-pressed={f.picked === c.id}
-                                disabled={busy === `proj:${f.id}`}
-                                onClick={() => void judge("proj", f.id, f.picked === c.id ? null : c.id)}
-                              >
-                                확정
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    {/* 다섯 칸을 합친 줄은 후보를 그 넓은 칸에 둠 */}
+                    {!merged && cands}
                   </td>
                   <td className="mono">
                     <Dash v={f.from} />
@@ -263,7 +267,7 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                     <Dash v={f.to} />
                   </td>
                   {/* 연구 목록에서 아무것도 못 찾은 줄은 다섯 칸을 합쳐 안내를 한 번만 */}
-                  {f.pi || f.s || f.e || f.ap || f.flag ? (
+                  {!merged ? (
                     <>
                       <td className="nm">
                         <Dash v={f.pi} />
@@ -280,10 +284,14 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                       <td>{f.flag ? <Y2 yes={f.flag === "yes"} /> : noFlagCell(f)}</td>
                     </>
                   ) : (
-                    <td colSpan={5}>{noFlagCell(f)}</td>
+                    <td colSpan={5} style={cands ? { verticalAlign: "top" } : undefined}>
+                      {noFlagCell(f)}
+                      {cands}
+                    </td>
                   )}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -385,12 +393,12 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                 <th style={{ width: 116, minWidth: 116 }}>{df.head("no", "수험번호")}</th>
                 <th style={{ width: 80, minWidth: 80 }}>성명</th>
                 <th style={{ width: 72 }}>{df.head("deg", "학위")}</th>
-                <th style={{ minWidth: 140 }}>{df.head("school", "학교")}</th>
-                <th style={{ minWidth: 130 }}>학과(전공)</th>
+                <th style={{ minWidth: 92 }}>{df.head("school", "학교")}</th>
+                <th style={{ minWidth: 92 }}>학과(전공)</th>
                 <th style={{ width: 84 }}>지도교수</th>
                 <th style={{ width: 84 }}>성명</th>
-                <th style={{ minWidth: 140 }}>학교</th>
-                <th style={{ minWidth: 130 }}>학과(전공)</th>
+                <th style={{ minWidth: 92 }}>학교</th>
+                <th style={{ minWidth: 92 }}>학과(전공)</th>
                 <th style={{ width: 60 }}>학위</th>
                 <th style={{ width: 150 }}>{df.head("how", "일치 항목")}</th>
               </tr>

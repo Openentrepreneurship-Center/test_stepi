@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import type { PrelimPrefFile, PrelimPrefRow } from "@/lib/api";
 import NotUploaded from "./not-uploaded";
-import { Fold, XBtn, shownNo } from "./parts";
+import { Fold, Undecided, XBtn, shownNo } from "./parts";
 import type { Ctx } from "./result-view";
 import { attachFileUrl, attachPageUrl } from "./tab-attach";
 import { useColFilter } from "./col-filter";
@@ -40,7 +40,8 @@ export function PrefCats({ row }: { row: PrelimPrefRow }) {
     <div className="grid gap-0.5">
       {row.cats.map((c) => (
         <div key={c.cat}>
-          <span className="font-semibold">{c.cat}</span> <span className="text-[var(--ink-muted)]">{c.raw}</span>
+          <span className="font-semibold">{c.cat}</span>
+          {c.raw !== c.cat && <> <span className="text-[var(--ink-muted)]">{c.raw}</span></>}
         </div>
       ))}
     </div>
@@ -209,9 +210,9 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
               <tr>
                 <th style={{ width: 110 }}>{t.head("no", "수험번호")}</th>
                 <th style={{ width: 80 }}>성명</th>
-                <th style={{ width: 260 }}>{t.head("cat", "해당 항목")}</th>
-                <th>증빙 파일 · 원본 확인</th>
-                <th style={{ width: 130 }}>{t.head("dec", "판정 내용")}</th>
+                <th style={{ width: 220 }}>{t.head("cat", "해당 항목")}</th>
+                <th style={{ width: 230 }}>증빙 파일 · 원본 확인</th>
+                <th style={{ width: 224 }}>{t.head("dec", "판정 내용")}</th>
               </tr>
             </thead>
             <tbody>
@@ -232,8 +233,15 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
                     <td>
                       <PrefFiles row={r} onOpen={setOpen} attach={status} />
                     </td>
-                    <td>
-                      <PrefVerdict row={r} />
+                    <td style={{ wordBreak: "keep-all" }}>
+                      {r.verdict ? (
+                        <PrefVerdict row={r} />
+                      ) : (
+                        <>
+                          <Undecided no={r.no} />
+                          {r.auto_why && <div className="hint mt-1">{r.auto_why}</div>}
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -247,7 +255,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
         <Fold title="지원자별 상세 내역" hint={`대상자 ${rows.length}명 · 펼쳐서 판정합니다`} open={!!focusNo}>
           <div className="bcards">
             {rows.map((r) => (
-              <article className={`bcard ${settled(r) ? "done" : ""} ${focusNo === r.no ? "focus" : ""}`} key={r.no}>
+              <article className={`bcard ${settled(r) ? "done" : ""} ${focusNo === r.no ? "focus" : ""}`} data-no={r.no} key={r.no}>
                 <div className="b-side">
                   <h3>
                     <span className="mono">{shownNo(r.no)}</span>

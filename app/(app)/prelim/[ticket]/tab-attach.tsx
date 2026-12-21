@@ -671,7 +671,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
           <div className="hdtools">
             {t.note ?? (
               <span className="hint">
-                {kpi.attach_done}/{kpi.attach_total}
+                {kpi.attach_done} / {kpi.attach_total}건
               </span>
             )}
             <XBtn href={exportUrl("attach")} title="전체 엑셀 다운로드" />
@@ -691,7 +691,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
             <table className="dtable">
               <thead>
                 <tr>
-                  <th>{t.head("no", "수험번호·성명 / 파일명 · 원본 확인")}</th>
+                  <th>{t.head("no", "수험번호 · 성명 · 파일명 · 원본 확인")}</th>
                   <th style={{ width: 180 }}>{t.head("cat", "실적 카테고리")}</th>
                   <th style={{ width: 140 }}>{t.head("lang", "매칭 언어")}</th>
                   <th style={{ width: 120 }}>매칭 페이지</th>
