@@ -172,7 +172,8 @@ export default function CriteriaView({ initial, ticket }: { initial: CriteriaTab
             </button>
           ))}
         </div>
-        <dl className="crit" role="tabpanel">
+        {/* 문단마다 처음 굵은 글씨 한 곳만 남김(화면 QA D37) */}
+        <dl className="crit [&_dd>b~b]:font-normal!" role="tabpanel">
           {rows.map(([k, v]) => (
             <div key={k}>
               <dt>{k}</dt>

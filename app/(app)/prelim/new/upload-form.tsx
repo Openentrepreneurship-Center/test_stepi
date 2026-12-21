@@ -348,7 +348,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
       <PageHeader
-        title={fromPrelim ? "신규 검토 생성" : "신규 분석 생성"}
+        title="신규 분석 생성"
         description="파일을 한 번 올려 사전스크리닝 검토와 지원자 분석을 함께 만듭니다."
         wideDescription
       />
@@ -427,11 +427,11 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
                 <div className="file-row" key={kind}>
                   <div>
                     <div className="name">
-                      {title} <span className="tag opt">선택</span>
+                      {title}
                     </div>
                     <div className="hint lim">
                       {label} .xlsx 또는 .csv 파일{" "}
-                      {kind === "inx" && withPrelim && win && <b>연구 종료일 기준 {win} (평가기준일 2년 전)</b>}
+                      {kind === "inx" && withPrelim && win && <b>연구 종료일 기준 {win}&nbsp;(평가기준일&nbsp;2년&nbsp;전)</b>}
                     </div>
                   </div>
                   <DropBox
@@ -456,9 +456,8 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
                     제척 기준 정보에서 불러옵니다
                     {ref && (
                       <>
-                        {" "}
-                        · 내부위원 <b>{ref.staff.count}명</b> · 섭외 심사위원 <b>{ref.reviewers.count}명</b> · 연구기관{" "}
-                        <b>{ref.orgs.count}곳</b>
+                        {/* 줄은 가운뎃점 앞에서만 바뀌게 이름과 수를 묶음 */}
+                        {" "}·&nbsp;내부위원&nbsp;<b>{ref.staff.count}명</b> ·&nbsp;섭외&nbsp;심사위원&nbsp;<b>{ref.reviewers.count}명</b> ·&nbsp;연구기관&nbsp;<b>{ref.orgs.count}곳</b>
                       </>
                     )}
                   </span>
@@ -621,7 +620,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
 
             <section className="stack">
               <h2>
-                3. 지원자 분석 <span className="tag opt">선택</span>
+                3. 지원자 분석
               </h2>
               <label style={TOGGLE_STYLE}>
                 <input

@@ -7,10 +7,11 @@ import JobRowDeleteButton from "@/components/job-row-delete-button";
 import ListFilter from "@/components/list-filter";
 import { usePager } from "@/components/list-pager";
 import { failedLabel, type JobStatus, type JobSummary } from "@/lib/api";
+import { formatDate, formatShortDateTime } from "@/lib/format-date";
 
-// 줄 높이는 글자 수와 관계없이 같게 둠. 좁은 화면(xl 미만)에서는 생성일, 시작 시간 칸을 숨김
+// 좁은 화면(xl 미만)에서는 생성일, 시작 시간 칸을 숨김
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_88px_96px_96px] xl:grid-cols-[minmax(0,1fr)_88px_96px_96px_96px_96px] items-center gap-4";
+  "grid grid-cols-[minmax(0,1fr)_88px_96px_134px] xl:grid-cols-[minmax(0,1fr)_88px_96px_96px_96px_134px] items-center gap-4";
 const WIDE_ONLY = "hidden xl:block";
 const CELL = "text-right text-[13.5px] text-[var(--ink-muted)] tabular-nums";
 const FILTERS: [JobStatus | "all", string][] = [
@@ -23,13 +24,7 @@ const FILTERS: [JobStatus | "all", string][] = [
 ];
 
 // 백엔드가 KST 벽시계 시각을 시간대 없이 내려주므로 파싱과 출력을 같은 기준으로 맞춤
-function formatTime(value?: string | null) {
-  if (!value) return "-";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "-";
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
+const formatTime = (value?: string | null) => (value ? formatShortDateTime(new Date(value)) : "-");
 
 // 요청 양식대로 시:분:초만 쓰되, 밤을 넘기는 분석은 날짜를 앞에 붙임
 function formatEta(value: string, startedAt?: string | null) {
@@ -98,7 +93,7 @@ export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]
               className={`${ROW_GRID} min-h-[72px] px-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
             >
               <div className="min-w-0">
-                <div title={label} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] truncate">
+                <div title={label} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] line-clamp-2 break-keep">
                   {label}
                 </div>
               </div>
@@ -119,12 +114,11 @@ export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]
                 )}
               </div>
               <div className={`${WIDE_ONLY} ${CELL}`}>
-                {new Date(j.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" })}
+                {formatDate(new Date(j.created_at))}
               </div>
               <div className={`${WIDE_ONLY} ${CELL}`}>{formatTime(j.started_at)}</div>
-              <div className={`relative ${CELL}`}>
-                {/* 줄에 올리면 종료 시간 자리에 삭제 버튼이 나옴 */}
-                <div className="group-hover:invisible group-has-[button:focus-visible]:invisible">
+              <div className={`flex items-center justify-end gap-2.5 ${CELL}`}>
+                <div>
                   {j.status === "pending" ? (
                     "-"
                   ) : j.status !== "running" ? (
@@ -140,11 +134,7 @@ export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]
                     "계산 중"
                   )}
                 </div>
-                {!reviewer && (
-                  <div className="absolute right-0 top-1/2 -translate-y-1/2">
-                    <JobRowDeleteButton jobId={j.job_id} label={label} />
-                  </div>
-                )}
+                {!reviewer && <JobRowDeleteButton jobId={j.job_id} label={label} />}
               </div>
             </Link>
           );

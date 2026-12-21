@@ -8,7 +8,7 @@ export default function SettingsPage() {
   const { settings, update, hydrated } = useDisplaySettings();
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-3xl mx-auto">
+    <div className="px-8 lg:px-12 py-9 max-w-3xl">
       <PageHeader
         eyebrow="환경 설정"
         icon={SettingsIcon}
@@ -35,7 +35,7 @@ export default function SettingsPage() {
             disabled={!hydrated}
             checked={settings.showInterviewQuestions}
             onChange={(e) => update({ showInterviewQuestions: e.target.checked })}
-            className="mt-1 h-5 w-5 accent-[var(--secondary)] shrink-0"
+            className="mt-1 h-5 w-5 accent-[var(--primary)] shrink-0"
           />
         </label>
       </section>

@@ -156,11 +156,11 @@ function LoginInner() {
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${loginBg.src})` }} />
       </div>
 
-      <header className="relative z-10 px-6 sm:px-10 lg:px-16 pt-6 sm:pt-8">
+      <header className="relative z-10 px-6 sm:px-10 lg:px-16 pt-5">
         <StepiLogo size={56} />
       </header>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1120px] flex-1 flex-col justify-center gap-10 px-6 pb-12 sm:px-10 lg:flex-row lg:items-center lg:gap-16 xl:gap-24">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1120px] flex-1 flex-col justify-center gap-10 px-6 pb-6 sm:px-10 lg:flex-row lg:items-center lg:gap-16 xl:gap-24">
         <div className="hidden lg:block">
           {/* 제목은 로고 한글 짜임을 따라 그린 글자. 만든 스크립트는 저장소 밖 stepi 루트 design/로그인-20261203/ */}
           <h1>
@@ -178,10 +178,10 @@ function LoginInner() {
           </p>
         </div>
 
-        <section ref={cardRef} className="w-full max-w-[420px] break-keep self-center transition-[margin] duration-200 motion-reduce:transition-none rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
+        <section ref={cardRef} className="w-full max-w-[420px] break-keep self-center transition-[margin] duration-200 motion-reduce:transition-none rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:px-10 sm:py-7 lg:self-auto">
           <h1 className="mb-1 text-[15px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
           <h2 className="text-[26px] font-bold text-[var(--ink)]">로그인</h2>
-          <p className={`mt-2 mb-7 whitespace-pre-line text-[16px] leading-[1.7] ${out && !step ? "text-[var(--bad)]" : "text-[var(--ink-muted)]"}`}>
+          <p className={`mt-2 mb-5 whitespace-pre-line text-[16px] leading-[1.7] ${out && !step ? "text-[var(--bad)]" : "text-[var(--ink-muted)]"}`}>
             {changing
               ? `${reason === "expired"
                   ? "비밀번호를 변경한 지 90일이 지났습니다."
@@ -195,7 +195,7 @@ function LoginInner() {
                 : "인사팀에 공유된 비밀번호를 입력해 주십시오.")}
           </p>
 
-          <form onSubmit={submit} className="space-y-5">
+          <form onSubmit={submit} className="space-y-4">
             {enroll && (
               <div className="space-y-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 SVG 데이터 주소 */}
@@ -288,7 +288,7 @@ function LoginInner() {
             </button>
           </form>
 
-          <p className="mt-7 border-t border-[var(--line)] pt-5 text-[14px] leading-[1.7] text-[var(--ink-muted)]">
+          <p className="mt-5 border-t border-[var(--line)] pt-4 text-[14px] leading-[1.7] text-[var(--ink-muted)]">
             본 시스템은 채용 의사결정의 보조 지표로 사용되며,
             <br />
             최종 판단은 면접관이 합니다.

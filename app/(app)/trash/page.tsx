@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import JobStatusBadge from "@/components/job-status-badge";
 import TrashRowActions from "@/components/trash-row-actions";
+import { formatDate } from "@/lib/format-date";
 import { TrashHeader } from "./trash-head";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function TrashPage() {
               <div className="col-span-4">분석명</div>
               <div className="col-span-2">상태</div>
               <div className="col-span-2 text-right">진행률</div>
-              <div className="col-span-4 text-right">삭제일 / 관리</div>
+              <div className="col-span-4 text-right">삭제일 · 관리</div>
             </div>
             {jobs.map((j) => {
               const label = (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
@@ -40,25 +41,16 @@ export default async function TrashPage() {
                 >
                   <div className="col-span-4 min-w-0">
                     <div title={label} className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{label}</div>
-                    <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">
-                      {j.job_id}
-                    </div>
                   </div>
                   <div className="col-span-2">
                     <JobStatusBadge status={j.status} />
                   </div>
                   <div className="col-span-2 text-right text-[15px] tabular-nums text-[var(--ink-muted)]">
-                    {j.progress.done} / {j.progress.total}
+                    {j.progress.done} / {j.progress.total}명
                   </div>
                   <div className="col-span-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
                     <span className="text-[13px] text-[var(--ink-soft)] tabular-nums whitespace-nowrap">
-                      {j.deleted_at
-                        ? new Date(j.deleted_at).toLocaleDateString("ko-KR", {
-                            year: "numeric",
-                            month: "2-digit",
-                            day: "2-digit",
-                          })
-                        : "-"}
+                      {j.deleted_at ? formatDate(new Date(j.deleted_at)) : "-"}
                     </span>
                     <TrashRowActions jobId={j.job_id} />
                   </div>

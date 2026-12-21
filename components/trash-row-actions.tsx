@@ -59,7 +59,7 @@ export default function TrashRowActions({ jobId }: { jobId: string }) {
         disabled={pending}
         title="영구 삭제"
         aria-label="영구 삭제"
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink-muted)] hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
+        className="ml-2.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--bad)] px-2.5 py-1.5 text-[13.5px] text-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
       >
         <Trash2 size={13} strokeWidth={1.7} />
         영구 삭제

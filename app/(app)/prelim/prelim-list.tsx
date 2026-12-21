@@ -10,11 +10,12 @@ import { usePager } from "@/components/list-pager";
 import PageHeader from "@/components/page-header";
 import { Bar, SkeletonTable } from "@/components/page-skeleton";
 import { failText, prelim, type JobStatus, type PrelimSummary } from "@/lib/api";
+import { formatDate, formatShortDateTime, formatStamp } from "@/lib/format-date";
 
 // 지원자 분석의 분석 현황·삭제 항목과 같은 틀을 씀
 // 칸 폭과 줄 높이는 분석 현황과 같음. 좁은 화면(xl 미만)에서는 평가기준일, 지원자 수 칸을 숨김
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_88px_96px_96px] xl:grid-cols-[minmax(0,1fr)_88px_96px_96px_96px_96px] items-center gap-4";
+  "grid grid-cols-[minmax(0,1fr)_88px_96px_134px] xl:grid-cols-[minmax(0,1fr)_88px_96px_96px_96px_134px] items-center gap-4";
 const TRASH_GRID = "grid grid-cols-12 items-center gap-4";
 const WIDE_ONLY = "hidden xl:block";
 const CELL = "text-right text-[13.5px] text-[var(--ink-muted)] tabular-nums";
@@ -43,13 +44,7 @@ function judgeLeft(r: PrelimSummary) {
   return vc ? Math.max(0, (r.judged_total ?? vc.essay + vc.attach) - (r.judged ?? 0)) : 0;
 }
 
-function formatTime(value?: string | null) {
-  if (!value) return "-";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "-";
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
+const formatTime = (value?: string | null) => (value ? formatShortDateTime(new Date(value)) : "-");
 
 export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?: ReactNode }) {
   const [items, setItems] = useState<PrelimSummary[] | null>(null);
@@ -138,7 +133,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
       {tabs}
 
       {!trashed && (waiting.length > 0 || failedN > 0) && (
-        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[3px] border border-[var(--s-200)] bg-[var(--s-50)] px-4 py-3 text-[14.5px]">
+        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[3px] bg-[var(--bg-2)] px-4 py-3 text-[14.5px]">
           <CircleAlert size={16} className="text-[var(--s-700)]" aria-hidden />
           {waiting.length > 0 && (
             <span>
@@ -235,7 +230,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               <div className="col-span-4">검토</div>
               <div className="col-span-2">평가기준일</div>
               <div className="col-span-2 text-right">지원자 수</div>
-              <div className="col-span-4 text-right">삭제일 / 작업</div>
+              <div className="col-span-4 text-right">삭제일 · 관리</div>
             </div>
             {items.map((r) => (
               <div key={r.ticket} className={`${TRASH_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
@@ -243,13 +238,11 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                   <div title={name(r)} className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{name(r)}</div>
                   <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">{r.ticket}</div>
                 </div>
-                <div className="col-span-2 text-[15px] tabular-nums text-[var(--ink-muted)]">{r.eval_date || "-"}</div>
+                <div className="col-span-2 text-[15px] tabular-nums text-[var(--ink-muted)]">{r.eval_date ? formatStamp(r.eval_date) : "-"}</div>
                 <div className="col-span-2 text-right text-[15px] tabular-nums text-[var(--ink-muted)]">{people(r)}</div>
                 <div className="col-span-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
                   <span className="text-[13px] text-[var(--ink-soft)] tabular-nums whitespace-nowrap">
-                    {r.deleted_at
-                      ? new Date(r.deleted_at).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" })
-                      : "-"}
+                    {r.deleted_at ? formatDate(new Date(r.deleted_at)) : "-"}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -272,7 +265,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                         if (confirm(`${who(r)} 검토를 영구 삭제합니다.\n검토 결과·판정·업로드한 파일이 모두 삭제되며 복구할 수 없습니다. 계속하시겠습니까?`))
                           void act(r.ticket, () => prelim.remove(r.ticket, true));
                       }}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink-muted)] hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
+                      className="ml-2.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--bad)] px-2.5 py-1.5 text-[13.5px] text-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
                     >
                       <Trash2 size={13} strokeWidth={1.7} />
                       영구 삭제
@@ -290,7 +283,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               <div className={WIDE_ONLY}>평가기준일</div>
               <div className={WIDE_ONLY}>지원자 수</div>
               <div>판정 진행</div>
-              <div>실행 시간</div>
+              <div>종료 시간</div>
             </div>
             {/* 12/2 회의 1-4: 탭별 점검 기준을 모아 둔 고정 예시 항목. 필터·검색·쪽과 상관없이 맨 위, 건수에 안 셈 */}
             <Link
@@ -324,7 +317,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                   className={`${ROW_GRID} min-h-[72px] px-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
                 >
                   <div className="min-w-0">
-                    <div title={name(r)} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] truncate">
+                    <div title={name(r)} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] line-clamp-2 break-keep">
                       {name(r)}
                     </div>
                     {r.notice && r.label && r.label !== r.notice && (
@@ -338,21 +331,20 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                       sub={statusOf(r) === "running" && r.attach_status === "scanning" && r.attach_total ? `${r.attach_done ?? 0}/${r.attach_total}` : undefined}
                     />
                   </div>
-                  <div className={`${WIDE_ONLY} ${CELL}`}>{r.eval_date || "-"}</div>
+                  <div className={`${WIDE_ONLY} ${CELL}`}>{r.eval_date ? formatStamp(r.eval_date) : "-"}</div>
                   <div className={`${WIDE_ONLY} ${CELL}`}>{people(r)}</div>
                   <div className="text-right">
                     {vc ? (
                       <span className="text-[16.5px] font-medium text-[var(--ink)] tabular-nums">
                         {r.judged ?? 0}
-                        <span className="text-[var(--ink-muted)] font-normal"> / {r.judged_total ?? vc.essay + vc.attach}</span>
+                        <span className="text-[var(--ink-muted)] font-normal"> / {r.judged_total ?? vc.essay + vc.attach}건</span>
                       </span>
                     ) : (
                       <span className={CELL}>-</span>
                     )}
                   </div>
-                  <div className={`relative ${CELL}`}>
-                    {/* 줄에 올리면 실행 시간 자리에 삭제 버튼이 나옴 */}
-                    <span className="group-hover:invisible group-has-[button:focus-visible]:invisible">{formatTime(r.computed_at)}</span>
+                  <div className={`flex items-center justify-end gap-2.5 ${CELL}`}>
+                    <span>{formatTime(r.computed_at)}</span>
                     <button
                       type="button"
                       disabled={busy === r.ticket}
@@ -364,7 +356,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                         if (confirm(`${who(r)} 검토를 삭제 항목으로 이동합니다.\n삭제 항목에서 복구할 수 있습니다. 계속하시겠습니까?`))
                           void act(r.ticket, () => prelim.remove(r.ticket));
                       }}
-                      className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-[2px] border border-transparent text-[var(--ink-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
+                      className="shrink-0 grid place-items-center h-9 w-9 rounded-[2px] border border-transparent text-[var(--ink-muted)] hover:border-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
                     >
                       <Trash2 size={17} strokeWidth={2} />
                     </button>

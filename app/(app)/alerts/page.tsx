@@ -5,6 +5,7 @@ import { BellRing } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import PageHeader from "@/components/page-header";
 import { SkeletonTable } from "@/components/page-skeleton";
+import { formatShortDateTime } from "@/lib/format-date";
 
 type Alert = {
   id: number;
@@ -21,8 +22,7 @@ type Alert = {
 const KIND: Record<string, string> = { login_fail: "로그인 반복 실패", access_denied: "권한 거절 반복", bulk_export: "대량 출력" };
 const WHO: Record<string, string> = { account: "계정", login_id: "입력 아이디", addr: "접속 주소" };
 
-const time = (iso: string) =>
-  new Date(iso).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+const time = (iso: string) => formatShortDateTime(new Date(iso));
 
 const target = (t: string) => {
   const i = t.indexOf(":");
@@ -84,7 +84,7 @@ export default function AlertsPage() {
       />
 
       <label className="mt-8 inline-flex items-center gap-2 text-[14px] text-[var(--ink-muted)]">
-        <input type="checkbox" checked={unackedOnly} onChange={(e) => setUnackedOnly(e.target.checked)} />
+        <input type="checkbox" className="accent-[var(--primary)]" checked={unackedOnly} onChange={(e) => setUnackedOnly(e.target.checked)} />
         확인 안 된 것만
       </label>
 

@@ -18,6 +18,7 @@ import {
   LogOut,
   Menu,
   Users,
+  User,
   BellRing,
   type LucideIcon,
 } from "lucide-react";
@@ -212,7 +213,8 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
   // 모든 클릭 가능한 leaf 를 평탄화 (collapsed 아이콘 레일용)
   const allLeaves: NavLeaf[] = [
     ...features.flatMap((f) =>
-      f.children ? f.children : f.href ? [{ href: f.href, label: f.label, icon: f.icon, match: f.match }] : [],
+      // 접은 메뉴의 설명에서 두 "삭제 항목"을 묶음 이름으로 가림
+      f.children ? f.children.map((c) => (c.label === "삭제 항목" ? { ...c, label: `${f.label} ${c.label}` } : c)) : f.href ? [{ href: f.href, label: f.label, icon: f.icon, match: f.match }] : [],
     ),
     ...utility,
   ];
@@ -420,7 +422,8 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
       )}
 
       {/* 하단: 관리 메뉴 + 로그아웃 */}
-      <div className={`${collapsed ? "px-2 py-4 flex flex-col items-center gap-2" : "px-3 lg:px-4 py-4"} border-t border-[var(--line-strong)]`}>
+      {/* 메뉴 바닥에 붙박아 낮은 화면에서도 아이디와 로그아웃이 보이게 함. 위 메뉴만 굴림 */}
+      <div className={`${collapsed ? "px-2 py-4 flex flex-col items-center gap-2" : "px-3 lg:px-4 py-4"} sticky bottom-0 z-[2] bg-[var(--bg)] border-t border-[var(--line-strong)]`}>
         {collapsed ? (
           <button
             onClick={logout}
@@ -451,18 +454,21 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
                 );
               })}
             </div>
-            {account && (
-              <div className="mt-1 px-2.5 py-1 text-[13px] text-[var(--ink-soft)] truncate" title={account}>
-                {account}
-              </div>
-            )}
-            <button
-              onClick={logout}
-              className="mt-1 flex items-center gap-2.5 px-2.5 py-2 w-full rounded-md text-[14px] text-[var(--ink-muted)] hover:text-[var(--bad)] hover:bg-[var(--bg-2)] transition"
-            >
-              <LogOut size={15} strokeWidth={1.8} />
-              로그아웃
-            </button>
+            <div className="mt-1.5 pt-2 flex items-center justify-between gap-2 border-t border-[var(--line)]">
+              {account && (
+                <span className="flex min-w-0 items-center gap-2.5 px-2.5 text-[14px] text-[var(--ink)]" title={account}>
+                  <User size={16} strokeWidth={1.8} className="shrink-0" />
+                  <span className="truncate">{account}</span>
+                </span>
+              )}
+              <button
+                onClick={logout}
+                className="ml-auto shrink-0 flex items-center gap-1.5 px-2.5 py-2 rounded-md text-[13px] text-[var(--ink-muted)] hover:text-[var(--bad)] hover:bg-[var(--bg-2)] transition"
+              >
+                <LogOut size={15} strokeWidth={1.8} />
+                로그아웃
+              </button>
+            </div>
           </>
         )}
       </div>
