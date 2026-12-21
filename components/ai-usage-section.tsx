@@ -88,7 +88,7 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
         <p className="font-medium text-[var(--ink-muted)]">AI 사용 의심도</p>
         <p className="mt-1 tabular-nums">
           <span className="text-[44px] font-bold leading-none text-[var(--ink)]">{result ? headline.value : "-"}</span>
-          {result && <span className="ml-1 font-medium text-[var(--ink-muted)]">/ 100</span>}
+          {result && <span className="ml-1 font-medium text-[var(--ink-muted)]">/ 100점</span>}
         </p>
         <p className="mt-2 text-[15px] text-[var(--ink-muted)]">
           {aiDetectionStatus(detection)}

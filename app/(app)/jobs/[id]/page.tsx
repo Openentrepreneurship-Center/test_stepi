@@ -250,7 +250,7 @@ export default async function JobDetailPage({
                         <span className="serif text-[22px] text-[var(--ink)] tabular-nums">
                           {fitAvg100.toFixed(0)}
                         </span>
-                        <span className="text-[12.5px] text-[var(--ink-muted)] ml-1">/ 100</span>
+                        <span className="text-[12.5px] text-[var(--ink-muted)] ml-1">/ 100점</span>
                       </>
                     )}
                   </div>
