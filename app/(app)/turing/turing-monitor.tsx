@@ -7,6 +7,7 @@ import { failReason, api, type TuringMetricsResponse, type TuringPeriod, type Tu
 import Overview, { AllMetrics, RiskList, RISK_LIMIT } from "./overview";
 import JobHistory from "./job-history";
 import LogTab, { type LogPick } from "./logs";
+import { formatDateTime } from "@/lib/format-date";
 
 // 기간 전체를 다시 세므로(90일 약 1초) 예전 10초보다 길게 둠
 const REFRESH_MS = 60000;
@@ -127,7 +128,7 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
             </div>
             {/* 기간을 바꿔 다시 불러오는 동안에도 자리를 남겨 버튼이 밀리지 않게 함 */}
             <span className={`tabular-nums ${data && m.at ? "" : "invisible"}`}>
-              {m.at ? m.at.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : "오후 00:00"} 기준
+              {m.at ? formatDateTime(m.at) : "2026. 01. 01. 00:00"} 기준
             </span>
             <button onClick={() => void load()} className="btn-ghost inline-flex items-center gap-2">
               <RefreshCcw size={14} /> 새로고침

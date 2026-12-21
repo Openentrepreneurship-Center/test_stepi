@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ListChecks, Plus, X } from "lucide-react";
+import { ListChecks, Pencil, Plus, X } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { Bar, Skeleton, SkeletonCells } from "@/components/page-skeleton";
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -143,7 +143,7 @@ export default function TalentCriteriaPage() {
       ) : !data ? (
         // 화면 머리 아래는 버튼·표 머리글까지 막대로 둠
         <Skeleton label="인재상 기준을 불러오는 중입니다" className="mt-8 flex gap-6 items-start">
-          <div className="w-[210px] shrink-0 flex flex-col gap-3">
+          <div className="w-[168px] shrink-0 flex flex-col gap-3">
             <Bar className="h-10 w-full" />
             <div className="space-y-0.5 px-0.5 py-1.5 rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)]">
               {Array.from({ length: 12 }).map((_, i) => (
@@ -162,7 +162,7 @@ export default function TalentCriteriaPage() {
             <table className="w-full text-[14.5px] border-collapse">
               <thead>
                 <tr className="text-left text-[13px] text-[var(--ink-muted)] border-b border-[var(--line)]">
-                  {["w-[44px]", "w-[150px]", "", "", "w-[200px]"].map((w, i) => (
+                  {["w-[44px]", "w-[112px]", "", "", "w-[84px]"].map((w, i) => (
                     <th key={i} className={`py-2.5 pr-3 ${w}`}><Bar className="h-4 w-10" /></th>
                   ))}
                 </tr>
@@ -176,7 +176,7 @@ export default function TalentCriteriaPage() {
       ) : (
         <div className="mt-8 flex gap-6 items-start">
           {/* 목록만 따로 스크롤(스크롤바는 올렸을 때만), 화면을 내려도 따라옴. 유형 추가는 목록 위 버튼 */}
-          <div className="w-[210px] shrink-0 md:sticky md:top-6 flex flex-col gap-3 max-h-[calc(100vh-48px)]">
+          <div className="w-[168px] shrink-0 md:sticky md:top-6 flex flex-col gap-3 max-h-[calc(100vh-48px)]">
             <button type="button" className="btn-ghost shrink-0 flex items-center justify-center gap-1.5" onClick={() => openAxis(null)}>
               <Plus size={16} aria-hidden="true" /> 유형 추가
             </button>
@@ -195,7 +195,7 @@ export default function TalentCriteriaPage() {
                   <span>
                     {a.no}. {a.axis}
                   </span>
-                  <span className={`text-[13px] tabular-nums ${a.no === axis?.no ? "text-white" : "text-[var(--ink-muted)]"}`}>{a.items.length}</span>
+                  <span className={`shrink-0 whitespace-nowrap text-[13px] tabular-nums ${a.no === axis?.no ? "text-white" : "text-[var(--ink-muted)]"}`}>{a.items.length}문항</span>
                 </button>
               ))}
             </nav>
@@ -209,8 +209,8 @@ export default function TalentCriteriaPage() {
                   {axis?.no}. {axis?.axis}
                 </h2>
                 {axis && (
-                  <button type="button" className="px-2 py-1 text-[14px] text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline" onClick={() => openAxis(axis)}>
-                    수정
+                  <button type="button" className="inline-flex items-center gap-[5px] px-[9px] py-[3px] border border-[var(--line-strong)] rounded-[2px] text-[13.5px] text-[var(--ink)] hover:border-[var(--ink)]" onClick={() => openAxis(axis)}>
+                    <Pencil size={13} aria-hidden="true" /> 수정
                   </button>
                 )}
               </div>
@@ -228,10 +228,10 @@ export default function TalentCriteriaPage() {
                 <thead>
                   <tr className="text-left text-[13px] text-[var(--ink-muted)] border-b border-[var(--line)]">
                     <th className="py-2.5 pr-3 w-[44px] font-medium">번호</th>
-                    <th className="py-2.5 pr-3 w-[150px] font-medium">문항 이름</th>
+                    <th className="py-2.5 pr-3 w-[112px] font-medium">문항 이름</th>
                     <th className="py-2.5 pr-3 font-medium">질문</th>
                     <th className="py-2.5 pr-3 font-medium">판정 기준</th>
-                    <th className="py-2.5 w-[200px] font-medium">{counted ? "판정 수, 신고 수" : "판정 방식"}</th>
+                    <th className={`py-2.5 font-medium ${counted ? "w-[84px]" : "w-[200px]"}`}>{counted ? "판정 수 · 신고 수" : "판정 방식"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -252,7 +252,9 @@ export default function TalentCriteriaPage() {
                       <td className="py-3 text-[13.5px]">
                         {counted ? (
                           <span className="tabular-nums text-[var(--ink)]">
-                            판정 {it.judged_count ?? 0}, 신고 {it.report_count ?? 0}
+                            판정 {it.judged_count ?? 0}
+                            <br />
+                            신고 {it.report_count ?? 0}
                           </span>
                         ) : it.judged_by === "code" ? (
                           <span className="text-[var(--ink)]">규칙 판정</span>

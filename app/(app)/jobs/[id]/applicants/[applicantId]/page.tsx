@@ -173,7 +173,7 @@ export default async function ApplicantDetailPage({
             {fitAvg100 == null ? (
               <HeaderStat label="직무적합 평균" value="미산출" muted />
             ) : (
-              <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit="/ 100" accent />
+              <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit="/ 100점" accent />
             )}
             {aiOn && (
               <HeaderStat
@@ -334,11 +334,12 @@ export default async function ApplicantDetailPage({
                         <div
                           key={axis}
                           data-ask={`job_fit:${axis}`}
-                          className={`grid grid-cols-12 lg:grid-cols-[minmax(6rem,2fr)_minmax(3.5rem,1fr)_minmax(0,8fr)_auto] gap-x-6 gap-y-2 py-4 items-baseline ${idx > 0 ? "border-t border-[var(--line)]" : ""}`}
+                          className={`grid grid-cols-12 lg:grid-cols-[minmax(6rem,2fr)_minmax(6.5rem,1fr)_minmax(0,8fr)_auto] gap-x-6 gap-y-2 py-4 items-baseline ${idx > 0 ? "border-t border-[var(--line)]" : ""}`}
                         >
                           <div className="col-span-6 lg:col-span-1 serif text-[18px]">{axis}</div>
                           <div className="col-span-6 lg:col-span-1 serif text-[24px] text-[var(--secondary-2)] tabular-nums whitespace-nowrap">
                             {(v.score * 10).toFixed(0)}
+                            <span className="ml-1 font-sans text-[13px] font-semibold text-[var(--ink-muted)]">/ 100점</span>
                           </div>
                           <div className="col-span-12 lg:col-span-1">
                             <p className="text-[16.5px] leading-[1.75] text-[var(--ink-muted)]">{cleanReason(v.reason)}</p>
@@ -348,7 +349,7 @@ export default async function ApplicantDetailPage({
                                 {fitEvidence[axis].map((e, i) => (
                                   <li key={i} className="text-[15px] leading-[1.7] text-[var(--ink)]">
                                     <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
-                                      <span className="inline-flex items-center h-[20px] px-1.5 rounded-md bg-[var(--p-50)] text-[var(--p-700)] text-[11.5px] font-bold tabular-nums">
+                                      <span className="inline-flex items-center h-[20px] px-1.5 rounded-[2px] border border-[var(--p-700)] bg-[var(--paper)] text-[var(--p-700)] text-[11.5px] font-bold tabular-nums">
                                         문항 {Number(/^essay_(\d+)$/.exec(e.question_id)?.[1]) || e.question_id}
                                       </span>
                                       {e.near && (
@@ -405,7 +406,7 @@ export default async function ApplicantDetailPage({
                   <Card
                     title="AI 사용 의심도 근거"
                     desc="자기소개서의 문체 비율(문장 길이, 문장부호, 띄어쓰기 등)을 비교한 점수입니다. AI 사용 비율이나 작성 확률이 아닙니다."
-                    action={!reviewer && <AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} />}
+                    action={!reviewer && <AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} done={!!applicant.ai_detection?.last_success} />}
                   >
                     <AiUsageSection detection={applicant.ai_detection} />
                   </Card>
@@ -442,15 +443,15 @@ export default async function ApplicantDetailPage({
                           >
                             {/* 문항 헤더 */}
                             <div className="flex items-baseline gap-2.5 mb-3.5">
-                              <span className="inline-flex items-center justify-center shrink-0 h-[22px] px-2 rounded-md bg-[var(--p-50)] text-[var(--p-700)] text-[12px] font-bold tabular-nums">
-                                Q{String(g.qNum).padStart(2, "0")}
+                              <span className="inline-flex items-center justify-center shrink-0 h-[22px] px-2 rounded-[2px] border border-[var(--p-700)] bg-[var(--paper)] text-[var(--p-700)] text-[12px] font-bold tabular-nums">
+                                문항 {g.qNum}
                               </span>
                               <p className="text-[14px] font-medium text-[var(--ink-muted)] leading-[1.5]">
                                 {g.question}
                               </p>
                             </div>
                             {/* 항목: 문항 아래 들여쓰기 + 좌측 라인으로 그룹화 */}
-                            <div className="space-y-4 pl-3.5 border-l-2 border-[var(--line)]">
+                            <div className="space-y-4 pl-3.5">
                               {g.items.map((item) => {
                                 const itemKey = `${item.question_id}-${item.item_index ?? 0}`;
                                 return (
@@ -626,8 +627,8 @@ function SuspectCard({ items }: { items?: Suspect[] }) {
           const at = s.match === "유사" ? -1 : s.excerpt.indexOf(s.phrase);
           return (
             <div key={i} className="flex items-baseline gap-2.5">
-              <span className="inline-flex items-center justify-center shrink-0 h-[22px] px-2 rounded-md bg-[var(--p-50)] text-[var(--p-700)] text-[12px] font-bold tabular-nums">
-                {s.location.replace(/^문항 (\d+)$/, (_, n) => `Q${n.padStart(2, "0")}`)}
+              <span className="inline-flex items-center justify-center shrink-0 h-[22px] px-2 rounded-[2px] border border-[var(--p-700)] bg-[var(--paper)] text-[var(--p-700)] text-[12px] font-bold tabular-nums">
+                {s.location}
               </span>
               {s.match === "유사" && (
                 <span className="shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px]">유사</span>

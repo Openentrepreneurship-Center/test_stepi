@@ -5,7 +5,7 @@ import type { AiDetection } from "@/lib/api";
 import { aiDetectionStatus } from "@/lib/ai-usage";
 import { failText } from "@/lib/api";
 
-export default function AiDetectionButton({ jobId, applicantId, running = false }: { jobId: string; applicantId: string; running?: boolean }) {
+export default function AiDetectionButton({ jobId, applicantId, running = false, done = false }: { jobId: string; applicantId: string; running?: boolean; done?: boolean }) {
   const router = useRouter();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,7 @@ export default function AiDetectionButton({ jobId, applicantId, running = false 
   }
   return <div className="flex flex-col items-end gap-2 print:hidden">
     <button type="button" onClick={run} disabled={busy || refreshing || running} className="rounded-md border border-[var(--line-strong)] px-4 py-2.5 text-base font-semibold disabled:opacity-50">
-      {busy || running ? "AI 검토 중" : refreshing ? "결과 갱신 중" : "AI 검토 실행"}
+      {busy || running ? "AI 검토 중" : refreshing ? "결과 갱신 중" : done ? "AI 재검토" : "AI 검토 실행"}
     </button>
     {running && <button type="button" onClick={() => startTransition(() => router.refresh())} disabled={refreshing} className="underline">진행 상태 확인</button>}
     {message && <p role="status" className={`max-w-md text-balance text-right text-sm leading-relaxed ${failed ? "text-[var(--bad)]" : "text-[var(--ink-muted)]"}`}>{message}</p>}

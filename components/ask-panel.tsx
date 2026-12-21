@@ -127,9 +127,9 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
         data-print-hide
         aria-label="분석 결과 질문"
         onClick={() => setOpen(true)}
-        className="group fixed right-[16px] bottom-[28px] z-30 inline-flex items-center justify-center w-[64px] h-[64px] rounded-full bg-[var(--primary)] text-white shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
+        className="group fixed right-[4px] bottom-[28px] z-30 inline-flex items-center justify-center w-[34px] h-[34px] rounded-full bg-[var(--primary)] text-white shadow-[0_6px_20px_rgba(27,26,64,0.28)]"
       >
-        <BotMessageSquare size={28} />
+        <BotMessageSquare size={18} />
         {/* 아이콘만 있어 마우스를 올리거나 키보드로 오면 이름을 보임 */}
         <span
           aria-hidden="true"

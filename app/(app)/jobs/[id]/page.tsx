@@ -10,6 +10,7 @@ import JobAutoRefresh from "./auto-refresh";
 import AnalyzingIndicator from "@/components/analyzing-indicator";
 import JobControlButtons from "@/components/job-control-buttons";
 import TalentAiJudgePanel from "@/components/talent-ai-judge-panel";
+import { formatDateTime } from "@/lib/format-date";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,7 @@ export default async function JobDetailPage({
     );
   }
 
+  const jobName = (status.request_id || "").replace(/^excel:/, "");
   const isRunning = status.status === "running" || status.status === "pending";
   const pct = status.progress.total ? (status.progress.done / status.progress.total) * 100 : 5;
 
@@ -85,16 +87,18 @@ export default async function JobDetailPage({
         eyebrow="지원자 분석"
         icon={LayoutDashboard}
         title="분석 보고"
-        description={(status.request_id || "").replace(/^excel:/, "") || undefined}
         aside={
           <div className="panel-soft !py-3.5 !px-5 max-w-full flex flex-wrap items-center gap-x-7 gap-y-3">
+            {jobName && (
+              <Stat label="분석명" valueNode={<span className="text-[15px] font-semibold text-[var(--ink)] break-all">{jobName}</span>} />
+            )}
             <Stat label="상태" valueNode={<JobStatusBadge status={status.status} />} />
             <Stat
               label="진행"
               valueNode={
                 <span className="text-[20px] font-semibold text-[var(--ink)] tabular-nums">
                   {status.progress.done}
-                  <span className="text-[var(--ink-muted)] font-normal"> / {status.progress.total}</span>
+                  <span className="text-[var(--ink-muted)] font-normal"> / {status.progress.total}명</span>
                 </span>
               }
               sub={failedLabel(status.progress) ?? undefined}
@@ -103,14 +107,7 @@ export default async function JobDetailPage({
               label="생성 일시"
               valueNode={
                 <span className="text-[14px] tabular-nums text-[var(--ink)]">
-                  {new Date(status.created_at).toLocaleString("ko-KR", {
-                    year: "numeric",
-                    month: "2-digit",
-                    day: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    timeZone: "Asia/Seoul",
-                  })}
+                  {formatDateTime(new Date(status.created_at), "Asia/Seoul")}
                 </span>
               }
             />
@@ -262,7 +259,7 @@ export default async function JobDetailPage({
                       <span className="text-[var(--ink-soft)]" title="게재 현황을 불러오지 못하였습니다">확인 불가</span>
                     ) : meta && meta.totalPapers > 0 ? (
                       <span className="text-[var(--ink)]">
-                        {meta.analyzed}/{meta.totalPapers}
+                        {meta.analyzed} / {meta.totalPapers}건
                       </span>
                     ) : (
                       <span className="text-[var(--ink-soft)]">없음</span>
@@ -273,7 +270,7 @@ export default async function JobDetailPage({
                       <span className="text-[var(--ink-soft)]">미산출</span>
                     )}
                   </div>
-                  <div className="col-span-1 flex items-center justify-end gap-1">
+                  <div className="col-span-1 flex items-center justify-end gap-2">
                     {!reviewer && <ApplicantPdfButton jobId={id} applicantId={a.applicant_id} />}
                     {!reviewer && <ApplicantDeleteButton jobId={id} applicantId={a.applicant_id} />}
                     <ArrowUpRight

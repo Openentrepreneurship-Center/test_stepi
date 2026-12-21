@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ApiError, api, failReason, type InferenceLog, type TuringMetricsResponse } from "@/lib/api";
 import { Bar, Skeleton } from "@/components/page-skeleton";
+import { formatStamp } from "@/lib/format-date";
 
 // 단계 이름은 INFLOG-001 계약의 단계 이름을 화면 말로 옮김
 const STAGE: Record<string, string> = {
@@ -95,7 +96,7 @@ export default function LogTab({ data, pick }: { data: TuringMetricsResponse | n
               onClick={() => setOnlyFailed(c.off)}
               className={`px-3.5 h-9 text-[14px] border-l border-[var(--line)] first:border-l-0 transition ${onlyFailed === c.off ? "bg-[var(--ink)] text-white font-semibold" : "bg-[var(--paper)] text-[var(--ink-2)] hover:bg-[var(--bg-2)]"}`}
             >
-              {c.label} <span className="tabular-nums">{c.n ?? "-"}</span>
+              {c.label}{c.n != null && <> <span className="tabular-nums">{c.n}</span></>}
             </button>
           ))}
         </div>
@@ -103,7 +104,7 @@ export default function LogTab({ data, pick }: { data: TuringMetricsResponse | n
           <select data-log-job aria-label="분석" value={jobId} onChange={(e) => pickJob(e.target.value)} className={select}>
             {!jobs.some((j) => j.job_id === jobId) && <option value={jobId}>{jobId}</option>}
             {jobs.map((j) => (
-              <option key={j.job_id} value={j.job_id}>{j.request_id || j.job_id} · {j.created_at.slice(5, 10).replace("-", ".")}</option>
+              <option key={j.job_id} value={j.job_id}>{j.request_id || j.job_id} · {formatStamp(j.created_at.slice(0, 10))}</option>
             ))}
           </select>
           <select data-log-applicant aria-label="지원자" value={who ?? ""} onChange={(e) => pickApplicant(e.target.value)} className={`${select} w-[160px]`} disabled={!ids}>

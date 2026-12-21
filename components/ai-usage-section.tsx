@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { AiDetection } from "@/lib/api";
 import type { AiDetectionCharExplanation, AiDetectionStyleExplanation } from "@/lib/ai-detection";
 import { aiAnalysisTime, aiDetectionStatus, aiUsageHeadline } from "@/lib/ai-usage";
@@ -84,7 +85,7 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
     <div className="space-y-6 text-base leading-7">
       <p>높은 점수나 강조된 항목만으로 AI 사용을 확정하지 말고, 자기소개서 내용과 함께 검토해 주십시오.</p>
       <section aria-label="AI 검토 결과 요약">
-        <p className="font-medium text-[var(--ink-muted)]">AI 의심 점수</p>
+        <p className="font-medium text-[var(--ink-muted)]">AI 사용 의심도</p>
         <p className="mt-1 tabular-nums">
           <span className="text-[44px] font-bold leading-none text-[var(--ink)]">{result ? headline.value : "-"}</span>
           {result && <span className="ml-1 font-medium text-[var(--ink-muted)]">/ 100</span>}
@@ -101,11 +102,14 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
         <h3 className="text-lg font-bold">{isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"}</h3>
         {explanation?.version === "style-contribution-v1" ? <StyleItems explanation={explanation} />
           : explanation ? <CharItems explanation={explanation} />
-          : <p>{result ? "이전 분석 결과에는 근거가 저장되어 있지 않습니다. ‘AI 검토 실행’을 다시 누르면 함께 저장됩니다." : "AI 검토를 실행하면 점수와 문체 항목이 표시됩니다."}</p>}
+          : <p>{result ? "이전 분석 결과에는 근거가 저장되어 있지 않습니다. ‘AI 재검토’를 누르면 함께 저장됩니다." : "AI 검토를 실행하면 점수와 문체 항목이 표시됩니다."}</p>}
       </section>
 
-      <details className="break-words border-t border-[var(--line-strong)] pt-4">
-        <summary className="cursor-pointer font-semibold">분석 방법 및 세부정보</summary>
+      <details className="group break-words border-t border-[var(--line-strong)] pt-4">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
+          <ChevronRight size={16} aria-hidden className="transition group-open:rotate-90" />
+          분석 방법 및 세부정보
+        </summary>
         <dl className="mt-3 grid grid-cols-[6rem_1fr] gap-x-4 gap-y-2 text-[15px]">
           <dt className="text-[var(--ink-muted)]">재는 것</dt>
           <dd>{isChar ? "자기소개서의 2~4글자 표현 패턴" : <>

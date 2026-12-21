@@ -24,6 +24,7 @@ export default function TalentAiJudgePanel({ jobId }: { jobId: string }) {
   }, [running, load]);
 
   if (!state?.enabled) return null;
+  const done = !running && state.total > 0 && state.done >= state.total;
 
   async function start() {
     setBusy(true);
@@ -48,8 +49,8 @@ export default function TalentAiJudgePanel({ jobId }: { jobId: string }) {
             {state.failed > 0 && `, 실패 ${state.failed}`}
           </span>
         </div>
-        <button type="button" className="btn-ghost" onClick={start} disabled={busy || running}>
-          {running ? "판정 중" : "AI 판정"}
+        <button type="button" className={`btn-ghost ${done ? "!border-[var(--line-strong)]" : ""}`} onClick={start} disabled={busy || running}>
+          {running ? "판정 중" : done ? "AI 재판정" : "AI 판정"}
         </button>
       </div>
       {error && (

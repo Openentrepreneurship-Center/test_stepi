@@ -81,9 +81,9 @@ function TabButton({
   return (
     <button
       onClick={onClick}
-      className={`px-5 py-3 text-[14px] transition border-b-2 -mb-[1px] ${
+      className={`px-5 py-3 text-[14px] transition border-b-[3px] -mb-[1px] ${
         active
-          ? "border-[var(--secondary)] text-[var(--ink)] font-medium"
+          ? "border-[var(--p-700)] text-[var(--ink)] font-semibold"
           : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
       }`}
     >
