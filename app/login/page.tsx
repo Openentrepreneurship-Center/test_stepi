@@ -178,7 +178,7 @@ function LoginInner() {
           </p>
         </div>
 
-        <section ref={cardRef} className="w-full max-w-[420px] break-keep self-center transition-[margin] duration-200 motion-reduce:transition-none rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:px-10 sm:py-7 lg:self-auto">
+        <section ref={cardRef} className="w-full max-w-[420px] break-keep self-center transition-[margin] duration-200 motion-reduce:transition-none rounded-2xl border border-white/70 bg-white/90 p-8 shadow-[0_24px_60px_-20px_rgba(27,26,64,0.35)] sm:p-10 lg:self-auto">
           <h1 className="mb-1 text-[15px] font-semibold text-[var(--p-500)] lg:hidden">AI 채용지원 시스템</h1>
           <h2 className="text-[26px] font-bold text-[var(--ink)]">로그인</h2>
           <p className={`mt-2 mb-5 whitespace-pre-line text-[16px] leading-[1.7] ${out && !step ? "text-[var(--bad)]" : "text-[var(--ink-muted)]"}`}>
