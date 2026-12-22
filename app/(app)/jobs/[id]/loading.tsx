@@ -5,7 +5,7 @@ import { Bar, SkeletonTable } from "@/components/page-skeleton";
 // 화면 머리(제목·상태 칸 이름)만 글자로 두고 분석명·숫자·지원자 명부는 막대로
 export default function Loading() {
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto">
+    <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto">
       <PageHeader
         back={{ href: "/jobs", label: "분석 목록" }}
         eyebrow="지원자 분석"

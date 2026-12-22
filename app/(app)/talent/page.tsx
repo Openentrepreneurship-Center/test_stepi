@@ -205,7 +205,7 @@ export default function TalentCriteriaPage() {
             <div className="flex items-center justify-between gap-4 pb-3.5 mb-2 border-b border-[var(--line)]">
               <div className="flex items-center gap-2.5">
                 <span className="mark" />
-                <h2 className="text-[16px] font-bold tracking-[-0.01em] text-[var(--ink)]">
+                <h2 className="text-[20px] font-bold tracking-[-0.01em] text-[var(--ink)]">
                   {axis?.no}. {axis?.axis}
                 </h2>
                 {axis && (

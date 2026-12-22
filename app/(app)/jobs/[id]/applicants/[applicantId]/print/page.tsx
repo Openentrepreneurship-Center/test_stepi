@@ -12,6 +12,7 @@ import PrintButton from "@/components/print-button";
 import TalentTypesSection from "@/components/talent-types-section";
 import { aiUsageHeadline } from "@/lib/ai-usage";
 import { cleanReason } from "@/lib/clean-reason";
+import { formatDateTime } from "@/lib/format-date";
 import { PRINT_LIMIT, fitList, fitText } from "@/lib/print-frame";
 
 export const dynamic = "force-dynamic";
@@ -151,14 +152,7 @@ export default async function ApplicantPrintPage({
     .filter(Boolean)
     .join(" ");
 
-  const printedAt = new Date().toLocaleString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const printedAt = formatDateTime(new Date(), "Asia/Seoul");
 
   return (
     // 본문 폭을 A4 인쇄 폭(186mm)과 같게 둬야 레이더가 종이 폭으로 그려짐
@@ -200,7 +194,7 @@ export default async function ApplicantPrintPage({
             {fitAvg100 == null ? (
               <HeaderStat label="직무적합 평균" value="미산출" muted />
             ) : (
-              <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit="/ 100" accent />
+              <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit=" / 100점" accent />
             )}
             {applicant.ai_detection !== undefined && (
               <HeaderStat
@@ -571,7 +565,7 @@ function HeaderStat({
         {/* 빈 받침이 칸마다 기준선을 위에서 26px 에 묶어, 글자 크기가 달라도 값과 보조 문구 줄이 맞음 */}
         <span aria-hidden className="inline-block h-[26px] w-0" />
         {value}
-        {unit && <span className="text-[13px] font-semibold text-[var(--ink-muted)] ml-1">{unit}</span>}
+        {unit && <span className="text-[13px] font-semibold text-[var(--ink-muted)]">{unit}</span>}
       </div>
       <div className="mt-1.5 min-h-[18px] text-[12px] text-[var(--ink-muted)] truncate max-w-[180px]">{sub}</div>
     </div>

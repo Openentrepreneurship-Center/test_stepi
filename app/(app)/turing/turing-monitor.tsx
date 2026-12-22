@@ -29,7 +29,7 @@ const PERIODS: { key: TuringPeriod; label: string }[] = [
   { key: "all", label: "전체" },
 ];
 
-const clock = (d: Date) => d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const clock = (d: Date) => d.toTimeString().slice(0, 8);
 
 export default function TuringMonitor({ initialTab, initialPeriod }: { initialTab: Tab; initialPeriod: TuringPeriod }) {
   const [tab, setTab] = useState<Tab>(initialTab);

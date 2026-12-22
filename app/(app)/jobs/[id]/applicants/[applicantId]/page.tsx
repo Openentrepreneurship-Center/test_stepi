@@ -664,7 +664,7 @@ function baselineNote(hasBaseline: boolean, failed: boolean): string {
   return failed ? "역대 합격자 평균을 불러오지 못해 음영 없이 표시합니다." : "비교할 역대 합격자 평균이 없어 음영 없이 표시합니다.";
 }
 
-/** Highlights 헤더의 핵심 지표 셀 (첫 셀은 강조, muted 는 값 대신 상태를 적을 때) */
+/** Highlights 헤더의 핵심 지표 셀 (첫 셀은 강조, muted 는 값 대신 상태를 적거나 참고 값일 때) */
 function HeaderStat({
   label,
   value,
@@ -690,7 +690,7 @@ function HeaderStat({
       <div
         className={`h-[31px] leading-none truncate max-w-[280px] ${
           muted
-            ? "text-[18px] font-bold text-[var(--ink-muted)]"
+            ? `${unit ? "text-[26px] font-extrabold tabular-nums" : "text-[18px] font-bold"} text-[var(--ink-muted)]`
             : accent
               ? "text-[30px] font-extrabold text-[var(--secondary-2)] tabular-nums"
               : text

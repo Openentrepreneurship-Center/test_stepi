@@ -19,7 +19,7 @@ export default function SettingsPage() {
       <section className="mt-8 panel">
         <div className="flex items-center gap-2.5 pb-3.5 mb-2 border-b border-[var(--line)]">
           <span className="mark" />
-          <h2 className="text-[16px] font-bold tracking-[-0.01em] text-[var(--ink)]">지원자 상세 화면</h2>
+          <h2 className="text-[20px] font-bold tracking-[-0.01em] text-[var(--ink)]">지원자 상세 화면</h2>
         </div>
 
         <label className="flex items-start justify-between gap-6 py-4 cursor-pointer">
