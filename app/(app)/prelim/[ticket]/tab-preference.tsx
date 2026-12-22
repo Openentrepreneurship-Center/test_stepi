@@ -38,7 +38,7 @@ export function PrefVerdict({ row }: { row: PrelimPrefRow }) {
   return (
     <>
       <PrefText value={row.verdict?.value} auto={row.verdict?.auto} points={row.points} />
-      {!row.verdict && row.auto_why && <div className="hint mt-1" title="증빙이 없거나, 판독하지 못한 파일, 서류 낱말이 없는 증빙, 보훈의 본인·가족 관계가 지원정보와 다른 증빙, 이전지역인재인지 지역인재인지 알 수 없는 지원정보 값은 자동 판정하지 않습니다.">{row.auto_why}</div>}
+      {!row.verdict && row.auto_why && <div className="hint mt-1" title="증빙이 없거나, 판독하지 못한 파일, 서류 낱말이 없는 증빙, 보훈의 본인·가족 관계가 지원정보와 다른 증빙, 대상자인지 알 수 없는 지원정보 값은 자동 판정하지 않습니다.">{row.auto_why}</div>}
     </>
   );
 }
