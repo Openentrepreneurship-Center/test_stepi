@@ -169,7 +169,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             {items === null && !failed ? (
               <Bar className="h-6 w-32" />
             ) : (
-              <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]">
+              <h2 className="flex items-center gap-2.5 text-[20px] font-bold tracking-[-0.01em]">
                 <span className="mark" />
                 검토 작업
                 {items && !failed && <span className="text-[15px] font-semibold text-[var(--ink-muted)] tabular-nums">{rows.length}</span>}

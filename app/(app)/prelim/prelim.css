@@ -67,7 +67,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .prelim .run { display: flex; align-items: center; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); }
 .prelim .info { background: var(--surface); padding: 24px; display: grid; gap: 20px; }
-.prelim .info h2 { font-size: 17.5px; font-weight: 600; }
+.prelim .info h2 { font-size: 20px; font-weight: 600; }
 .prelim .info div + div { padding-top: 20px; border-top: 1px solid var(--line); }
 .prelim .info b { display: block; margin-bottom: 6px; }
 .prelim .info p { margin: 0; line-height: 1.5; color: var(--muted); }
@@ -107,10 +107,10 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .sum-cols { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .prelim .panel { border: 1px solid var(--line); background: #fff; }
 .prelim .panel > header { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.prelim .panel > header h2 { font-size: 17.5px; font-weight: 600; }
+.prelim .panel > header h2 { font-size: 20px; font-weight: 600; }
 .prelim .fold > summary { list-style: none; padding: 18px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .prelim .fold > summary::-webkit-details-marker { display: none; }
-.prelim .fold > summary h2 { font-size: 17.5px; font-weight: 600; }
+.prelim .fold > summary h2 { font-size: 20px; font-weight: 600; }
 .prelim .fold > summary:hover { background: var(--surface); }
 .prelim .fold[open] > summary { border-bottom: 1px solid var(--line); }
 .prelim .fold .fold-t { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 14.5px; font-weight: 600; color: var(--navy); }
@@ -118,7 +118,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .fold[open] .fold-t svg { transform: rotate(180deg); }
 .prelim .fold > .bcards { padding: 20px 24px 24px; }
 .prelim .matrix { width: 100%; border-collapse: collapse; }
-.prelim .matrix th { padding: 10px 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); background: var(--surface); text-align: center; line-height: 1.35; white-space: nowrap; }
+.prelim .matrix th { padding: 10px 8px; font-size: 13.5px; font-weight: 600; color: var(--ink); background: var(--surface); text-align: center; line-height: 1.35; white-space: nowrap; }
 .prelim .matrix th:first-child, .prelim .matrix td:first-child { text-align: left; padding-left: 24px; }
 .prelim .matrix td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: center; }
 .prelim .matrix td.who { display: table-cell; }
@@ -159,8 +159,8 @@ html:has(.prelim) { scrollbar-gutter: stable; }
   .prelim .matrix th { white-space: normal; word-break: keep-all; }
   .prelim .matrix :is(th, td):not(:first-child) { padding-left: 4px; padding-right: 4px; }
 }
-@container (width < 1040px) { .prelim .dtable.hwrap thead th { white-space: normal; } }
-.prelim .dtable thead th.grp, .prelim .dtable:has(th.grp) thead tr:first-child th { text-align: center; font-size: 14.5px; border-bottom: 1px solid var(--line); }
+@container (width < 1040px) { .prelim .dtable.hwrap thead th { white-space: normal; } .prelim .dtable.hwrap thead th > span { flex-wrap: wrap; } }
+.prelim .dtable thead th.grp, .prelim .dtable:has(th.grp) thead tr:first-child th { text-align: center; border-bottom: 1px solid var(--line); }
 .prelim .dtable th.grp.in,
 .prelim .dtable:has(> thead th.grp:not(.in)[colspan="5"]) :is(thead tr + tr th, tbody td):nth-child(6),
 .prelim .dtable:has(> thead th.grp:not(.in)[colspan="6"]) :is(thead tr + tr th, tbody td):nth-child(7) { border-left: 1px solid var(--line-strong); }
@@ -258,7 +258,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .bcard { border: 1px solid var(--line); display: grid; grid-template-columns: 168px minmax(0, 1fr); background: #fff; }
 .prelim .bcard.done { border-color: var(--line-strong); }
 .prelim .bcard .b-side { padding: 16px; background: var(--surface); display: grid; gap: 12px; align-content: start; }
-.prelim .bcard .b-side h3 { margin: 0; font-size: 16.5px; font-weight: 600; white-space: nowrap; }
+.prelim .bcard .b-side h3 { margin: 0; font-size: 17px; font-weight: 600; white-space: nowrap; }
 .prelim .bcard .b-side h3 small { display: block; font-size: 14.5px; font-weight: 400; color: var(--muted); margin-top: 4px; white-space: normal; overflow-wrap: anywhere; }
 .prelim .bcard .b-type { display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
 .prelim .bcard .b-type b { font-size: 17.5px; color: var(--navy); }
@@ -459,7 +459,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 /* 심사위원: 채용 단위 묶음 */
 .prelim .ref-groups { display: grid; gap: 16px; }
 .prelim .ref-group > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 24px; border-bottom: 1px solid var(--line); }
-.prelim .ref-group h3 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 17.5px; font-weight: 700; }
+.prelim .ref-group h3 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 17px; font-weight: 700; }
 .prelim .ref-group h3 em { font-style: normal; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; font-size: 12.5px; font-weight: 500; }
 .prelim .ref-group h3 em.job, .prelim .ref-group h3 em.emp { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
 .prelim .ref-group h3 span { font-size: 13.5px; font-weight: 400; color: var(--muted); }
@@ -503,7 +503,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .org-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .prelim .org-col { border: 1px solid var(--line); background: #fff; }
 .prelim .org-col > header { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 20px; border-bottom: 2px solid var(--navy); }
-.prelim .org-col h3 { margin: 0; font-size: 17.5px; font-weight: 600; }
+.prelim .org-col h3 { margin: 0; font-size: 17px; font-weight: 600; }
 .prelim .org-col > header span { font-size: 14.5px; color: var(--muted); }
 .prelim .org-list { list-style: none; margin: 0; padding: 0; }
 .prelim .org-list li { display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 6px 12px 6px 20px; border-top: 1px solid #efefef; }

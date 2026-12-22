@@ -309,6 +309,20 @@ export default function ResultView({ ticket }: { ticket: string }) {
   if (error) {
     // 삭제 항목에 있는 검토는 410 과 한글 안내(detail)로 옴. 원문 대신 안내와 삭제 항목 링크를 보여 줌
     const gone = error instanceof ApiError && error.status === 410 ? error.reason : null;
+    if (!gone && isNotFound(error)) {
+      return (
+        <div className="px-8 lg:px-12 py-9 max-w-3xl mx-auto fade-up">
+          {head()}
+          <div className="mt-10 panel text-center py-16">
+            <h2 className="text-[22px] font-bold mb-2">검토를 찾을 수 없습니다.</h2>
+            <p className="text-[14px] text-[var(--ink-muted)] mb-6">주소가 변경되었거나 존재하지 않는 검토입니다.</p>
+            <Link href="/prelim" className="btn-primary inline-block">
+              검토 현황으로 이동
+            </Link>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
         {head()}
@@ -321,7 +335,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
                   삭제 항목으로 이동
                 </Link>
               </>
-            ) : isNotFound(error) ? "검토를 찾을 수 없습니다." : LOAD_FAIL}
+            ) : LOAD_FAIL}
           </div>
         </div>
       </div>
@@ -434,7 +448,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
           </span>
           {typeof data.files_used?.ref_applied_at === "string" && (
             <span className="whitespace-nowrap">
-              업데이트{" "}
+              제척 기준 정보 반영{" "}
               <b className="font-semibold text-[var(--ink)] tabular-nums">
                 {formatStamp(data.files_used.ref_applied_at)}
               </b>
@@ -446,8 +460,8 @@ export default function ResultView({ ticket }: { ticket: string }) {
         <b className="block font-semibold text-[var(--bad)]">{data.files_used.update_error}</b>
       )}
       {data.files_used?.ref_recount === false && (
-        <b className="block font-semibold text-[var(--bad)]">
-          업데이트는 섭외 심사위원 목록과 기관 계열만 반영하였습니다. 바뀐 제척 기준 정보의 제척 걸림은 같은 파일로 새로 검토해야 반영됩니다.
+        <b className="block text-pretty font-semibold text-[var(--bad)]">
+          예전 방식으로 만든 검토여서 제척 기준 정보 반영으로는 섭외 심사위원 목록과 기관 계열만 바뀌었습니다. 제척 대상을 다시 찾으려면 같은 파일로 새로 검토해 주십시오.
         </b>
       )}
       <span className="block">
@@ -457,8 +471,8 @@ export default function ResultView({ ticket }: { ticket: string }) {
         </b>
       </span>
       {derived.old_rules && (
-        <b className="block font-semibold text-[var(--bad)]">
-          이전 규칙으로 만든 검토 결과입니다. 그 뒤 바뀐 블라인드·제척 판정 규칙은 같은 파일로 새로 검토해야 반영됩니다.
+        <b className="block text-pretty font-semibold text-[var(--bad)]">
+          이전 판정 규칙으로 만든 검토 결과입니다. 제척 기준 정보 반영으로는 바뀌지 않으므로 지금 규칙으로 보려면 같은 파일로 새로 검토해 주십시오.
         </b>
       )}
     </>
@@ -473,7 +487,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
           onClick={() => void update()}
           disabled={busy === "update" || updating}
         >
-          업데이트
+          제척 기준 정보 반영
         </button>
       )}
       {!scanning && (

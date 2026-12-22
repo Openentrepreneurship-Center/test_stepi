@@ -349,7 +349,13 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
       <PageHeader
         title="신규 분석 생성"
-        description="파일을 한 번 올려 사전스크리닝 검토와 지원자 분석을 함께 만듭니다."
+        description={
+          !withPrelim
+            ? "자기소개서로 지원자 분석을 만듭니다."
+            : jobOn
+              ? "파일을 한 번 올려 사전스크리닝 검토와 지원자 분석을 함께 만듭니다."
+              : "파일을 올려 사전스크리닝 검토를 만듭니다. 자기소개서를 올리고 지원자 분석 만들기를 고르면 지원자 분석도 함께 만듭니다."
+        }
         wideDescription
       />
       <div className="prelim mt-8">
@@ -448,7 +454,10 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
               <div className="file-row">
                 <div>
                   <div className="name">
-                    제척 기준 정보 <span className="tag opt">자동</span>
+                    제척 기준 정보{" "}
+                    <span className="tag opt" title="파일을 올리지 않아도 제척 기준 정보 화면에 등록된 자료를 불러옵니다.">
+                      자동
+                    </span>
                   </div>
                 </div>
                 <div className="refbox">
@@ -457,7 +466,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
                     {ref && (
                       <>
                         {/* 줄은 가운뎃점 앞에서만 바뀌게 이름과 수를 묶음 */}
-                        {" "}·&nbsp;내부위원&nbsp;<b>{ref.staff.count}명</b> ·&nbsp;섭외&nbsp;심사위원&nbsp;<b>{ref.reviewers.count}명</b> ·&nbsp;연구기관&nbsp;<b>{ref.orgs.count}곳</b>
+                        {" "}·&nbsp;내부위원&nbsp;<b>{ref.staff.count}명</b> ·&nbsp;섭외&nbsp;심사위원&nbsp;명단&nbsp;<b>{ref.reviewers.count}줄</b> ·&nbsp;연구기관&nbsp;<b>{ref.orgs.count}곳</b>
                       </>
                     )}
                   </span>

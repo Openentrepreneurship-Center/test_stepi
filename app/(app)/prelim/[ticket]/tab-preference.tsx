@@ -20,7 +20,14 @@ export function PrefText({ value, auto }: { value?: string | null; auto?: boolea
   return (
     <>
       <span className={`jtext ${PREF_CLS[value]}`}>{PREF_LABEL[value]}</span>
-      {auto && <span className="tag opt ml-1">자동</span>}
+      {auto && (
+        <span
+          className="tag opt ml-1"
+          title="증빙 파일에서 해당 항목의 서류 낱말이 읽혀 가점 부여로 자동 판정한 것입니다."
+        >
+          자동
+        </span>
+      )}
     </>
   );
 }
