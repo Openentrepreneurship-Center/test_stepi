@@ -47,6 +47,8 @@ export default function AccountsPage() {
   const [me, setMe] = useState<string | null>(null);
   // 줄 끝 "관리" 목록은 한 번에 한 줄만 열림
   const [menu, setMenu] = useState<string | null>(null);
+  const [roleView, setRoleView] = useState<"admin" | "reviewer" | null>(null);
+  const roleOf = (a: Account) => (a.role === "reviewer" ? "reviewer" : "admin");
   const menuBox = useRef<HTMLDivElement>(null);
   const closeMenu = (focusBack: boolean) => {
     const b = menuBox.current?.querySelector<HTMLButtonElement>("[aria-haspopup]");
@@ -126,6 +128,7 @@ export default function AccountsPage() {
       setUsername("");
       setPassword("");
       setRole("admin");
+      setRoleView(null); // 다른 역할만 보고 있어도 방금 만든 계정이 보이게
     }
   };
 
@@ -181,6 +184,22 @@ export default function AccountsPage() {
         {list === null ? (
           !err && <SkeletonTable rows={3} />
         ) : (
+          <>
+          <div className="mb-4">
+            <div className="inline-flex rounded-lg border border-[var(--line-strong)] overflow-hidden" role="group" aria-label="역할">
+              {([null, "admin", "reviewer"] as const).map((k) => (
+                <button
+                  key={k ?? "all"}
+                  type="button"
+                  aria-pressed={roleView === k}
+                  onClick={() => { setRoleView(k); setMenu(null); }}
+                  className={`px-3.5 h-9 text-[14px] border-l border-[var(--line)] first:border-l-0 transition ${roleView === k ? "bg-[var(--ink)] text-white font-semibold" : "bg-[var(--paper)] text-[var(--ink-2)] hover:bg-[var(--bg-2)]"}`}
+                >
+                  {k === null ? "전체" : k === "reviewer" ? "리뷰어" : "관리자"} <span className="tabular-nums">{k === null ? list.length : list.filter((a) => roleOf(a) === k).length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl">
             <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)_7.25rem_minmax(0,.8fr)_6rem] gap-4 px-4 py-3 rounded-t-xl bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
               <div>아이디</div>
@@ -190,8 +209,11 @@ export default function AccountsPage() {
               <div>만든 사람</div>
               <div className="text-right">관리</div>
             </div>
+            {roleView !== null && !list.some((a) => roleOf(a) === roleView) && (
+              <div className="py-10 px-4 text-center text-[14.5px] text-[var(--ink-muted)]">조건에 맞는 계정이 없습니다.</div>
+            )}
             {/* 로그인한 계정을 맨 위로, 사용 중지 계정은 맨 아래로 */}
-            {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
+            {list.filter((a) => roleView === null || roleOf(a) === roleView).sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
               <div key={a.username} className="px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
                 <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)_7.25rem_minmax(0,.8fr)_6rem] items-center gap-4">
                   <div className="text-[15px] font-medium text-[var(--ink)] truncate" title={a.username}>{a.username}</div>
@@ -330,6 +352,7 @@ export default function AccountsPage() {
               </div>
             ))}
           </div>
+          </>
         )}
       </section>
     </div>
