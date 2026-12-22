@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { api, asError, isNotFound, type FailedApplicant, type FailureGroup } from "@/lib/api";
+import { formatStamp } from "@/lib/format-date";
 import PageHeader from "@/components/page-header";
 import JobAutoRefresh from "../auto-refresh";
 
@@ -144,15 +145,6 @@ function FailureGroupPanel({ group }: { group: FailureGroup }) {
   );
 }
 
-const timeText = (iso: string) =>
-  new Date(iso).toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
 function ApplicantRow({ applicant }: { applicant: FailedApplicant }) {
   const repeated = applicant.attempt_count > 1;
   return (
@@ -160,7 +152,7 @@ function ApplicantRow({ applicant }: { applicant: FailedApplicant }) {
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-3 text-[var(--ink)]">{applicant.applicant_id}</div>
         <div className="col-span-3 text-[var(--ink-muted)]">{applicant.job_field ?? "없음"}</div>
-        <div className="col-span-4 tabular-nums text-[var(--ink-muted)]">{timeText(applicant.failed_at)}</div>
+        <div className="col-span-4 tabular-nums text-[var(--ink-muted)]">{formatStamp(applicant.failed_at)}</div>
         <div className={`col-span-2 text-right tabular-nums ${repeated ? "text-[var(--bad)]" : "text-[var(--ink-muted)]"}`}>
           {applicant.attempt_count}회
         </div>
@@ -171,7 +163,7 @@ function ApplicantRow({ applicant }: { applicant: FailedApplicant }) {
           <div className="mt-1.5 flex flex-col gap-1">
             {applicant.attempts.map((a, i) => (
               <div key={`${a.failed_at}-${i}`} className="flex gap-3 text-[13px] text-[var(--ink-muted)]">
-                <span className="tabular-nums">{timeText(a.failed_at)}</span>
+                <span className="tabular-nums">{formatStamp(a.failed_at)}</span>
                 <span className="text-[var(--ink)]">{a.title}</span>
                 {a.raw_summary && <span className="tabular-nums break-all">{a.raw_summary}</span>}
               </div>

@@ -10,7 +10,7 @@ import JobAutoRefresh from "./auto-refresh";
 import AnalyzingIndicator from "@/components/analyzing-indicator";
 import JobControlButtons from "@/components/job-control-buttons";
 import TalentAiJudgePanel from "@/components/talent-ai-judge-panel";
-import { formatDateTime } from "@/lib/format-date";
+import { formatStamp } from "@/lib/format-date";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +112,7 @@ export default async function JobDetailPage({
               label="생성 일시"
               valueNode={
                 <span className="text-[14px] tabular-nums text-[var(--ink)]">
-                  {formatDateTime(new Date(status.created_at), "Asia/Seoul")}
+                  {formatStamp(status.created_at)}
                 </span>
               }
             />
