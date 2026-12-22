@@ -243,7 +243,7 @@ export default function RetentionPanel() {
                   <tr key={r.id}>
                     <td>{r.recruitment ?? ""}</td>
                     <td>{r.stage ?? ""}</td>
-                    <td className="mono">{r.held_on}</td>
+                    <td className="mono">{formatStamp(r.held_on)}</td>
                     <td className="nm">{r.name}</td>
                   </tr>
                 ))}

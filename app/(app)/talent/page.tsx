@@ -134,7 +134,7 @@ export default function TalentCriteriaPage() {
         eyebrow="지원자 분석"
         icon={ListChecks}
         title="인재상 기준"
-        description="인재상 유형별 문항과 판정 기준입니다. 수정한 내용은 지원자 상세의 인재상에 바로 반영됩니다. 판정 기준을 고치거나 새로 추가한 문항은 판정 기준이 마련될 때까지 N 으로 표시됩니다."
+        description={<>인재상 유형별 문항과 판정 기준입니다. 수정한 내용은 지원자 상세의 인재상에 바로 반영됩니다. 판정 기준을 고치거나 새로 추가한 문항은 판정 기준이 마련될 때까지 <abbr title="판정 불가">N</abbr> 으로 표시됩니다.</>}
         wideDescription
       />
 
@@ -161,7 +161,7 @@ export default function TalentCriteriaPage() {
             </div>
             <table className="w-full text-[14.5px] border-collapse">
               <thead>
-                <tr className="text-left text-[13px] text-[var(--ink-muted)] border-b border-[var(--line)]">
+                <tr className="text-left text-[13.5px] text-[var(--ink-muted)] border-b border-[var(--line)]">
                   {["w-[44px]", "w-[112px]", "", "", "w-[84px]"].map((w, i) => (
                     <th key={i} className={`py-2.5 pr-3 ${w}`}><Bar className="h-4 w-10" /></th>
                   ))}
@@ -226,7 +226,7 @@ export default function TalentCriteriaPage() {
             ) : (
               <table className="w-full text-[14.5px] border-collapse">
                 <thead>
-                  <tr className="text-left text-[13px] text-[var(--ink-muted)] border-b border-[var(--line)]">
+                  <tr className="text-left text-[13.5px] text-[var(--ink-muted)] border-b border-[var(--line)]">
                     <th className="py-2.5 pr-3 w-[44px] font-medium">번호</th>
                     <th className="py-2.5 pr-3 w-[112px] font-medium">문항 이름</th>
                     <th className="py-2.5 pr-3 font-medium">질문</th>

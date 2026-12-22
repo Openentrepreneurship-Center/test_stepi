@@ -396,7 +396,7 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
                         ? "불러오기 실패"
                         : talentIsDefault
                           ? "기본 예시"
-                          : `${talentSets.length} / ${MAX_TALENT_SETS} 세트`}
+                          : `${talentSets.length} / ${MAX_TALENT_SETS}세트`}
                   </span>
                 </>
               )}

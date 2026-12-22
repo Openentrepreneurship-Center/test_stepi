@@ -235,7 +235,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             {items.map((r) => (
               <div key={r.ticket} className={`${TRASH_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
                 <div className="col-span-4 min-w-0">
-                  <div title={name(r)} className="text-[16px] font-medium text-[var(--ink-muted)] truncate">{name(r)}</div>
+                  <div title={name(r)} className="text-[16px] font-medium leading-[1.45] text-[var(--ink-muted)] line-clamp-2 break-keep">{name(r)}</div>
                   <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">{r.ticket}</div>
                 </div>
                 <div className="col-span-2 text-[15px] tabular-nums text-[var(--ink-muted)]">{r.eval_date ? formatStamp(r.eval_date) : "-"}</div>
@@ -277,7 +277,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
           </div>
         ) : (
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-            <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
+            <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
               <div className="text-left">검토 공고명</div>
               <div>상태</div>
               <div className={WIDE_ONLY}>평가기준일</div>
@@ -288,14 +288,14 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
             {/* 12/2 회의 1-4: 탭별 점검 기준을 모아 둔 고정 예시 항목. 필터·검색·쪽과 상관없이 맨 위, 건수에 안 셈 */}
             <Link
               href="/prelim/guide"
-              className={`${ROW_GRID} min-h-[72px] px-4 border-b border-[var(--line)] bg-[var(--bg-2)] hover:bg-[var(--line)] transition group`}
+              className={`${ROW_GRID} min-h-[72px] px-4 py-2.5 border-b border-[var(--line)] bg-[var(--bg-2)] hover:bg-[var(--line)] transition group`}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)]">
                   <Pin size={15} className="shrink-0 text-[var(--secondary)]" aria-hidden />
                   점검 기준 안내
                 </div>
-                <div className="mt-0.5 text-[13px] text-[var(--ink-muted)] truncate">탭별 점검 기준을 모아 둔 예시 항목입니다. 검토 결과는 없습니다.</div>
+                <div className="mt-0.5 text-[13px] text-[var(--ink-muted)] break-keep">탭별 점검 기준을 모아 둔 예시 항목입니다. 검토 결과는 없습니다.</div>
               </div>
               <div className="flex justify-center">
                 <JobStatusBadge status="pending" label="예시" />
@@ -314,7 +314,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                 <Link
                   key={r.ticket}
                   href={`/prelim/${encodeURIComponent(r.ticket)}`}
-                  className={`${ROW_GRID} min-h-[72px] px-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
+                  className={`${ROW_GRID} min-h-[72px] px-4 py-2.5 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
                 >
                   <div className="min-w-0">
                     <div title={name(r)} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] line-clamp-2 break-keep">
@@ -328,7 +328,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                     <JobStatusBadge
                       status={statusOf(r)}
                       label={statusOf(r) === "running" ? "검토 중" : undefined}
-                      sub={statusOf(r) === "running" && r.attach_status === "scanning" && r.attach_total ? `${r.attach_done ?? 0}/${r.attach_total}` : undefined}
+                      sub={statusOf(r) === "running" && r.attach_status === "scanning" && r.attach_total ? `${r.attach_done ?? 0} / ${r.attach_total}개` : undefined}
                     />
                   </div>
                   <div className={`${WIDE_ONLY} ${CELL}`}>{r.eval_date ? formatStamp(r.eval_date) : "-"}</div>

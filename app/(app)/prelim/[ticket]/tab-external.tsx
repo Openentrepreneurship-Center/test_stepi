@@ -1,6 +1,7 @@
 "use client";
 
 import type { PrelimCommittee, PrelimOrgRow } from "@/lib/api";
+import { formatStamp } from "@/lib/format-date";
 import { Dash, Fold, OUT_STAGES, STAGES, XBtn, Y2, shownNo, y2Word } from "./parts";
 import { useColFilter } from "./col-filter";
 import type { Ctx } from "./result-view";
@@ -93,7 +94,7 @@ function ComGroups({ list }: { list: PrelimCommittee[] }) {
     (a, b) => b.date.localeCompare(a.date) || b.rest.localeCompare(a.rest) || a.order - b.order,
   );
   return sorted.map((g) => {
-    const top = [g.date, g.stage].filter(Boolean).join(" ");
+    const top = [formatStamp(g.date), g.stage].filter(Boolean).join(" ");
     return (
     <tbody key={g.label}>
       {g.people.map(({ c, title }, i) => (
@@ -186,7 +187,11 @@ export default function ExternalTab({ ctx }: { ctx: Ctx }) {
           </div>
           <div>
             <div className="hint" style={{ margin: "0 24px 8px" }}>
-              <b style={{ color: "var(--ink)" }}>제척 외부위원명</b> 직전·동일직군(최근) {restricted.length}명
+              <b style={{ color: "var(--ink)" }}>제척 외부위원명</b>{" "}
+              <span title="직전공고·동일직군 최근공고에 섭외된 위원은 모두 제척 외부위원입니다. 화면에서는 선택한 섭외 회차의 위원(선택하지 않으면 전원)을 이 위원으로 봅니다.">
+                직전·동일직군(최근)
+              </span>{" "}
+              {restricted.length}명
             </div>
             <div className="tblwrap">
               <table className="dtable">

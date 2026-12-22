@@ -6,6 +6,7 @@ import RadarCard from "@/components/radar-card";
 import FeedbackButtons from "@/components/feedback-buttons";
 import RegenerateSummaryButton from "@/components/regenerate-summary-button";
 import PapersSection from "@/components/papers-section";
+import TabTitle from "@/components/tab-title";
 import TimelineSection from "@/components/timeline-section";
 import TimelineBar from "@/components/timeline-bar";
 import DeptFitV2Section from "@/components/dept-fit-v2-section";
@@ -59,7 +60,7 @@ export default async function ApplicantDetailPage({
   // 404 가 아닌 조회 실패를 "찾을 수 없습니다"로 보이면 담당자가 지원자가 지워졌다고 오해함
   if (resultRes instanceof Error && !isNotFound(resultRes)) {
     return (
-      <div className="px-8 lg:px-12 py-9 max-w-3xl mx-auto">
+      <div className="px-6 lg:px-10 pt-8 pb-28 max-w-[1480px] mx-auto">
         <Link
           href={`/jobs/${id}`}
           className="inline-flex items-center gap-1 text-[13.5px] text-[var(--ink-muted)] hover:text-[var(--ink)] mb-6 transition"
@@ -81,7 +82,7 @@ export default async function ApplicantDetailPage({
     const jobMissing = resultRes instanceof Error;
     const backHref = jobMissing ? "/jobs" : `/jobs/${id}`;
     return (
-      <div className="px-8 lg:px-12 py-9 max-w-3xl mx-auto">
+      <div className="px-6 lg:px-10 pt-8 pb-28 max-w-[1480px] mx-auto">
         <Link
           href={backHref}
           className="inline-flex items-center gap-1 text-[13.5px] text-[var(--ink-muted)] hover:text-[var(--ink)] mb-6 transition"
@@ -203,6 +204,7 @@ export default async function ApplicantDetailPage({
 
   return (
     <div className="px-6 lg:px-10 pt-8 pb-28 max-w-[1480px] mx-auto fade-up">
+      <TabTitle name={jobStatus?.request_id} />
       <div className="flex items-center justify-between gap-4 mb-5">
         <Link
           href={`/jobs/${id}`}
@@ -251,7 +253,7 @@ export default async function ApplicantDetailPage({
                 label="학술지 게재"
                 value={String(papers.length)}
                 unit="건"
-                sub={papers.length > 0 ? `PDF ${analyzedPapers.length}/${papers.length}` : "이력 없음"}
+                sub={papers.length > 0 ? `PDF ${analyzedPapers.length} / ${papers.length}건` : "이력 없음"}
               />
             )}
           </div>

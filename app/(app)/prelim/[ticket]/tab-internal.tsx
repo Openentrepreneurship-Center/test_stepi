@@ -423,6 +423,13 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
                   </td>
                 </tr>
               ))}
+              {!degree.length && (
+                <tr>
+                  <td colSpan={11} className="no2">
+                    학위별 동일학력 지원자가 없습니다.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

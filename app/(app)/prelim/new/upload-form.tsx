@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { api, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
+import { formatStamp } from "@/lib/format-date";
 import { browseZip, rememberZip, startAttachUpload, type ZipHandle } from "../attach-upload";
 import "../prelim.css";
 import { acceptsName, EXTRAS, minus2y, uploadExtras } from "./extras";
@@ -437,7 +438,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
                     </div>
                     <div className="hint lim">
                       {label} .xlsx 또는 .csv 파일{" "}
-                      {kind === "inx" && withPrelim && win && <b>연구 종료일 기준 {win}&nbsp;(평가기준일&nbsp;2년&nbsp;전)</b>}
+                      {kind === "inx" && withPrelim && win && <b>연구 종료일 기준 <span className="whitespace-nowrap">{formatStamp(win)} (평가기준일 2년 전)</span></b>}
                     </div>
                   </div>
                   <DropBox
@@ -600,7 +601,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
                             }}
                           />
                           {[
-                            [r.held_on, r.recruitment, r.job_group].filter(Boolean).join(" · ") + (r.employment ? `(${r.employment})` : ""),
+                            [r.held_on && formatStamp(r.held_on), r.recruitment, r.job_group].filter(Boolean).join(" · ") + (r.employment ? `(${r.employment})` : ""),
                             `외부위원 ${r.count}명`,
                           ]
                             .filter(Boolean)

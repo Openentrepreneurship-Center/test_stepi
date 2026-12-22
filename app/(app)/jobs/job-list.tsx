@@ -72,7 +72,7 @@ export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]
       </div>
 
       <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-        <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
+        <div className={`${ROW_GRID} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)] text-center [overflow-wrap:normal]`}>
           <div className="text-left">분석명</div>
           <div>상태</div>
           <div>분석 인원</div>
@@ -90,7 +90,7 @@ export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]
             <Link
               key={j.job_id}
               href={`/jobs/${j.job_id}`}
-              className={`${ROW_GRID} min-h-[72px] px-4 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
+              className={`${ROW_GRID} min-h-[72px] px-4 py-2.5 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition group`}
             >
               <div className="min-w-0">
                 <div title={label} className="text-[16.5px] font-medium leading-[1.45] text-[var(--ink)] group-hover:underline underline-offset-4 decoration-[var(--secondary)] line-clamp-2 break-keep">
@@ -98,7 +98,7 @@ export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]
                 </div>
               </div>
               <div className="flex justify-center">
-                <JobStatusBadge status={j.status} sub={j.status === "running" ? `${j.progress.done}/${j.progress.total}` : undefined} />
+                <JobStatusBadge status={j.status} sub={j.status === "running" ? `${j.progress.done} / ${j.progress.total}명` : undefined} />
               </div>
               <div className="text-right">
                 {waiting ? (

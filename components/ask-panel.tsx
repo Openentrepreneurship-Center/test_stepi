@@ -271,7 +271,7 @@ export default function AskPanel({ jobId, applicantId }: { jobId: string; applic
         <p className="mt-2 flex justify-between gap-3 text-[12.5px] text-[var(--ink-muted)]">
           대화는 화면을 떠나면 저장되지 않습니다.
           <span className={`tabular-nums ${text.length >= MAX_CHARS ? "text-[var(--bad)] font-bold" : ""}`}>
-            {text.length}/{MAX_CHARS}
+            {text.length} / {MAX_CHARS}자
           </span>
         </p>
       </form>

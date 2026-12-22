@@ -3,17 +3,18 @@ import { AlertTriangle } from "lucide-react";
 import { api, asError, isNotFound, type FailedApplicant, type FailureGroup } from "@/lib/api";
 import { formatStamp } from "@/lib/format-date";
 import PageHeader from "@/components/page-header";
+import TabTitle from "@/components/tab-title";
 import JobAutoRefresh from "../auto-refresh";
 
 export const dynamic = "force-dynamic";
 
 export default async function FailuresPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const failuresRes = await api.getFailures(id).catch(asError);
+  const [failuresRes, status] = await Promise.all([api.getFailures(id).catch(asError), api.getStatus(id).catch(() => null)]);
 
   if (failuresRes instanceof Error) {
     return (
-      <div className="px-8 lg:px-12 py-9 max-w-3xl mx-auto">
+      <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto">
         <PageHeader back={{ href: `/jobs/${id}`, label: "분석 보고" }} eyebrow="지원자 분석" title="실패 원인" />
         <div className="mt-10 panel text-center py-16">
           <h2 className="text-[22px] font-bold mb-2">
@@ -41,6 +42,7 @@ export default async function FailuresPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+      <TabTitle name={status?.request_id} />
       {running && <JobAutoRefresh />}
 
       <PageHeader
@@ -118,7 +120,7 @@ function FailureGroupPanel({ group }: { group: FailureGroup }) {
       <p className="mt-2 text-[13.5px] text-[var(--ink)]">{group.guidance}</p>
 
       <div className="mt-4 border-t border-[var(--line)] pt-3">
-        <div className="grid grid-cols-12 gap-4 px-1 pb-2 text-[14px] font-semibold tracking-wide text-[var(--ink-muted)]">
+        <div className="grid grid-cols-12 gap-4 px-1 pb-2 text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
           <div className="col-span-3">지원자 번호</div>
           <div className="col-span-3">지원분야</div>
           <div className="col-span-4">마지막 실패 시각</div>

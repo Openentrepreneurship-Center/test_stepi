@@ -6,6 +6,7 @@ import ApplicantPdfButton from "@/components/applicant-pdf-button";
 import BulkPdfButton from "@/components/bulk-pdf-button";
 import JobStatusBadge from "@/components/job-status-badge";
 import PageHeader from "@/components/page-header";
+import TabTitle from "@/components/tab-title";
 import JobAutoRefresh from "./auto-refresh";
 import AnalyzingIndicator from "@/components/analyzing-indicator";
 import JobControlButtons from "@/components/job-control-buttons";
@@ -59,7 +60,7 @@ export default async function JobDetailPage({
 
   if (!status) {
     return (
-      <div className="px-8 lg:px-12 py-9 max-w-3xl mx-auto">
+      <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto">
         <PageHeader back={{ href: "/jobs", label: "분석 목록" }} eyebrow="지원자 분석" title="분석 보고" />
         <div className="mt-10 panel text-center py-16">
           <h2 className="text-[22px] font-bold mb-2">
@@ -85,6 +86,7 @@ export default async function JobDetailPage({
 
   return (
     <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
+      <TabTitle name={status.request_id} />
       {isRunning && <JobAutoRefresh />}
 
       <PageHeader
@@ -213,7 +215,7 @@ export default async function JobDetailPage({
           </div>
 
           <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-            <div className="grid grid-cols-12 gap-4 px-4 py-3 border-b border-[var(--line-strong)] text-[12.5px] font-semibold tracking-wide text-[var(--ink-muted)] bg-[var(--bg-2)]">
+            <div className="grid grid-cols-12 gap-4 px-4 py-3 border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)] bg-[var(--bg-2)]">
               <div className="col-span-1">No.</div>
               <div className="col-span-3">지원자</div>
               <div className="col-span-2 text-right">직무적합 평균</div>

@@ -14,6 +14,7 @@ import {
   type PrelimRefKind,
   type PrelimRefRow,
 } from "@/lib/api";
+import { formatStamp } from "@/lib/format-date";
 import { withTopic } from "@/lib/josa";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import "../prelim.css";
@@ -731,7 +732,7 @@ function degreeLine(r: PrelimRefRow) {
     const body = [r[`${p}_school`], r[`${p}_major`]].map(str).filter(Boolean).join(" ");
     if (!body) return [];
     const adv = str(r[`${p}_advisor`]);
-    return [`${lv} ${body}${adv ? `(지도교수 ${adv})` : ""}`];
+    return [`${lv} ${body}${adv ? `(지도교수\u00a0${adv.replaceAll(" ", "\u00a0")})` : ""}`];
   }).join(" · ");
 }
 
@@ -1028,7 +1029,7 @@ function ReviewerGroups({
                 <div key={`${st}|${date}`} className="ref-stage">
                   <div className="ref-stage-head">
                     <b>{st}</b>
-                    {date ? <span className="date">{date}</span> : null}
+                    {date ? <span className="date">{formatStamp(date)}</span> : null}
                     <span className="cnt">
                       {cols.map((c) => `${c.o || "내부/외부 없음"} ${c.people.length}명`).join(" · ")}
                     </span>

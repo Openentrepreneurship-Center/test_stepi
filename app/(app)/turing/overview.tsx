@@ -51,7 +51,7 @@ function detailLine(card: TuringCard) {
   if (card.id === "G03" && card.value != null) return `원문에 없음 ${d.invalid ?? 0}개`;
   if ((card.id === "A01" || card.id === "A06") && d.candidates != null) {
     const rate = d.candidates ? ` (${((100 * (d.judged ?? 0)) / d.candidates).toFixed(1)}%)` : "";
-    return `판정률 ${d.judged ?? 0}/${d.candidates}${rate}`;
+    return `판정률 ${d.judged ?? 0} / ${d.candidates}건${rate}`;
   }
   return null;
 }
@@ -111,7 +111,7 @@ export default function Overview({ data, state, risks, risksError, onMore, metri
         <div className="px-5 py-2.5 min-w-0 flex items-center gap-3">
           <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">마지막 분석</span>
           <span className="text-[15px] font-semibold text-[var(--ink)] tabular-nums truncate">
-            {last ? `${formatStamp(last.created_at)} · ${last.request_id || last.job_id} · ${last.applicants_done}/${last.applicants_total}명` : "고른 기간에 분석이 없습니다"}
+            {last ? `${formatStamp(last.created_at)} · ${last.request_id || last.job_id} · ${last.applicants_done} / ${last.applicants_total}명` : "고른 기간에 분석이 없습니다"}
           </span>
         </div>
       </section>
@@ -165,7 +165,7 @@ export default function Overview({ data, state, risks, risksError, onMore, metri
               {risks.slice(0, 5).map((item, idx) => (
                 <li key={`${item.job_id}-${item.applicant_id}-${item.risk_type ?? "x"}-${idx}`} className="border-b border-[var(--line)] last:border-b-0">
                   <Link href={`/jobs/${item.job_id}`} className="flex items-center justify-between gap-3 py-2 hover:bg-[var(--bg-2)] transition">
-                    <div className="min-w-0 truncate tabular-nums">
+                    <div className="min-w-0 truncate tabular-nums" title={item.request_id || item.job_id}>
                       <span className="text-[14px] font-semibold text-[var(--ink)]">{item.applicant_id}</span>
                       <span className="ml-2 text-[12.5px] text-[var(--ink-soft)]">{item.request_id || item.job_id}</span>
                     </div>
@@ -432,7 +432,7 @@ function RiskDetail({ item, prev, next, onLog }: { item: TuringRiskItem; prev?: 
         {[
           ["정합률", item.score != null ? `${item.score.toFixed(1)}%` : "-"],
           ["원문에 없음", `${missCount(item)}개`],
-          ["검사 · 확인", item.checked != null ? `검사 ${item.checked} · 확인 ${item.confirmed ?? 0}` : "-"],
+          ["검사 · 확인", item.checked != null ? `검사\u00a0${item.checked} ·\u00a0확인\u00a0${item.confirmed ?? 0}` : "-"],
         ].map(([label, value]) => (
           <div key={label} className="px-4 py-3">
             <div className="text-[12.5px] text-[var(--ink-muted)]">{label}</div>
@@ -531,6 +531,8 @@ function MetricCard({ card, values, active, onPick }: { card: TuringCard; values
 // 분석 건별 값을 요청 시각 순으로 잇는 작은 선. 값이 없는 건에서 끊김
 function Spark({ values }: { values: (number | null)[] }) {
   const nums = values.filter((v): v is number => v != null);
+  // 값이 하나면 이을 선이 없어 자리를 비움
+  if (nums.length < 2) return null;
   const W = 120, H = 28;
   const lo = Math.min(...nums), hi = Math.max(...nums);
   const x = (i: number) => (values.length < 2 ? W / 2 : (i * W) / (values.length - 1));
@@ -578,9 +580,9 @@ function Trend({ data, card, height, note }: { data: TuringMetricsResponse; card
   const lo = pct ? Math.max(0, Math.floor((Math.min(...nums) - 1) / 5) * 5) : 0;
   const hi = pct ? Math.min(100, Math.ceil((Math.max(...nums) + 1) / 5) * 5) : 0;
   const step = hi - lo > 40 ? 10 : 5;
-  // 점이 하나뿐이면 점 설명은 뺌
-  const caption = [
-    [nums.length > 1 && "점 하나가 분석 한 건입니다", note].filter(Boolean).join(". "),
+  // 점이 하나뿐이면 이을 선도 견줄 점도 없어 안내를 뺌
+  const caption = nums.length > 1 && [
+    ["점 하나가 분석 한 건입니다", note].filter(Boolean).join(". "),
     missing > 0 && `값이 없는 분석 ${missing}건은 선이 끊깁니다`,
   ].filter(Boolean).join(" · ");
   return (

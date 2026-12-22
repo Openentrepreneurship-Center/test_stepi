@@ -206,10 +206,11 @@ export default function ResultView({ ticket }: { ticket: string }) {
         setNotice(null);
         return true;
       } catch (e) {
+        const failed = `${busyKey === "update" ? "제척 기준 정보 반영" : "저장"}에 실패하였습니다.`;
         setNotice(
           e instanceof Error && e.name === "TimeoutError"
-            ? "응답이 지연되어 저장에 실패하였습니다. 새로고침한 후 다시 시도해 주십시오."
-            : failText(e, "저장에 실패하였습니다."),
+            ? `응답이 지연되어 ${failed} 새로고침한 후 다시 시도해 주십시오.`
+            : failText(e, failed),
         );
         return false;
       } finally {
@@ -311,7 +312,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
     const gone = error instanceof ApiError && error.status === 410 ? error.reason : null;
     if (!gone && isNotFound(error)) {
       return (
-        <div className="px-8 lg:px-12 py-9 max-w-3xl mx-auto fade-up">
+        <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
           {head()}
           <div className="mt-10 panel text-center py-16">
             <h2 className="text-[22px] font-bold mb-2">검토를 찾을 수 없습니다.</h2>

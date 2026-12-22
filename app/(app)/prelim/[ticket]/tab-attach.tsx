@@ -724,7 +724,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                           <span className="mono">{shownNo(p.no)}</span>
                           <span className="nm">{p.name}</span>
                         </button>
-                        <span className="hint">· 위배 후보 {p.items.length}건</span>
+                        <span className="hint">·&nbsp;위배&nbsp;후보&nbsp;{p.items.length}건</span>
                       </td>
                       <td>
                         <Kinds xs={p.items.map((a) => a.cat)} w={160} />

@@ -38,7 +38,7 @@ export function PrefVerdict({ row }: { row: PrelimPrefRow }) {
   return (
     <>
       <PrefText value={row.verdict?.value} auto={row.verdict?.auto} points={row.points} />
-      {!row.verdict && row.auto_why && <div className="hint mt-1">{row.auto_why}</div>}
+      {!row.verdict && row.auto_why && <div className="hint mt-1" title="이전지역/지역인재, 판독하지 못한 파일, 서류 낱말이 없는 증빙은 자동 판정하지 않습니다.">{row.auto_why}</div>}
     </>
   );
 }
@@ -74,7 +74,7 @@ export function PrefFiles({ row, onOpen, attach }: { row: PrelimPrefRow; onOpen:
               <span className="fname2">
                 {f.file}
                 {f.read === false && <span className="tag opt ml-1">판독 불가</span>}
-                {!!f.hits?.length && <span className="tag opt ml-1">{f.hits.join(", ")} 서류 낱말 확인</span>}
+                {!!f.hits?.length && <span className="tag opt ml-1" title="증빙 파일에서 서류 낱말이 읽혔습니다. 서류의 본인 여부와 발급일·기간은 확인하지 않습니다.">{f.hits.join(", ")} 서류 낱말 확인</span>}
               </span>
               <div className="jbtns">
                 <button className="jbtn" type="button" onClick={() => onOpen({ file: f, folder: g.folder, row })}>

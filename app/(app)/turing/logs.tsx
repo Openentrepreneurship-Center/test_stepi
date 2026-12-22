@@ -115,7 +115,7 @@ export default function LogTab({ data, pick }: { data: TuringMetricsResponse | n
       </div>
 
       <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">
-        <div className={`${COLS} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13px] font-semibold text-[var(--ink-muted)]`}>
+        <div className={`${COLS} px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold text-[var(--ink-muted)]`}>
           <div />
           <div>시각</div>
           <div>단계</div>

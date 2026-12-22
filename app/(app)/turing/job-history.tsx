@@ -8,7 +8,7 @@ import { Bar, Skeleton } from "@/components/page-skeleton";
 import { formatStamp } from "@/lib/format-date";
 import { fmtValue, JOB_CARD_IDS } from "./overview";
 
-const COLS = "grid-cols-[minmax(120px,1.4fr)_40px_44px_50px_repeat(10,minmax(46px,1fr))]";
+const COLS = "grid-cols-[minmax(120px,1.4fr)_40px_72px_50px_repeat(10,minmax(46px,1fr))]";
 
 export default function JobHistory({ data, state }: { data: TuringMetricsResponse | null; state: string | null }) {
   const [q, setQ] = useState("");
@@ -90,7 +90,7 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
                   <div className="truncate text-[12.5px] text-[var(--ink-muted)]">{formatStamp(row.created_at)}</div>
                 </div>
                 <div className="text-center text-[13px] text-[var(--ink-muted)]">{statusLabel(row.status)}</div>
-                <div className="text-right whitespace-nowrap text-[12.5px]">{row.applicants_done}/{row.applicants_total}</div>
+                <div className="text-right whitespace-nowrap text-[12.5px]">{row.applicants_done} / {row.applicants_total}명</div>
                 <div className="text-right whitespace-nowrap text-[12.5px]">{row.duration_seconds == null ? "미측정" : `${(row.duration_seconds / 60).toFixed(1)}분`}</div>
                 {JOB_CARD_IDS.map((id) => {
                   const c = cards.get(id);

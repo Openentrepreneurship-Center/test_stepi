@@ -49,8 +49,8 @@ export default function TalentAiJudgePanel({ jobId }: { jobId: string }) {
         <div className="text-[var(--ink-muted)]">
           <span className="font-bold text-[var(--ink)]">인재상 AI 판정</span>
           <span className="ml-3 tabular-nums">
-            진행 {state.done} / {state.total}
-            {state.failed > 0 && `, 실패 ${state.failed}`}
+            진행 {state.done} / {state.total}건
+            {state.failed > 0 && `, 실패 ${state.failed}건`}
           </span>
         </div>
         {done || rerun ? (

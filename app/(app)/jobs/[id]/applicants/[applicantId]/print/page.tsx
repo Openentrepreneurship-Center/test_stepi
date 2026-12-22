@@ -213,7 +213,7 @@ export default async function ApplicantPrintPage({
                 label="학술지 게재"
                 value={String(papers.length)}
                 unit="건"
-                sub={papers.length > 0 ? `PDF ${analyzedPapers.length}/${papers.length}` : "이력 없음"}
+                sub={papers.length > 0 ? `PDF ${analyzedPapers.length} / ${papers.length}건` : "이력 없음"}
               />
             )}
           </div>
@@ -355,14 +355,14 @@ export default async function ApplicantPrintPage({
                 return order.map((g, gi) => (
                   <div key={g.qid} className={gi > 0 ? "pt-7 border-t border-[var(--line)]" : ""}>
                     <div className="print-head flex items-baseline gap-2.5 mb-3.5">
-                      <span className="inline-flex items-center justify-center shrink-0 h-[22px] px-2 rounded-md bg-[var(--p-50)] text-[var(--p-700)] text-[12px] font-bold tabular-nums">
-                        Q{String(g.qNum).padStart(2, "0")}
+                      <span className="inline-flex items-center justify-center shrink-0 h-[22px] px-2 rounded-[2px] border border-[var(--p-700)] bg-[var(--paper)] text-[var(--p-700)] text-[12px] font-bold tabular-nums">
+                        문항 {g.qNum}
                       </span>
                       <p className="text-[14px] font-medium text-[var(--ink-muted)] leading-[1.5] line-clamp-1">
                         {g.question}
                       </p>
                     </div>
-                    <div className="space-y-4 pl-3.5 border-l-2 border-[var(--line)]">
+                    <div className="space-y-4 pl-3.5">
                       {g.items.slice(0, PRINT_LIMIT.essayItemsPerQuestion).map((item) => (
                         <div
                           key={`${item.question_id}-${item.item_index ?? 0}`}

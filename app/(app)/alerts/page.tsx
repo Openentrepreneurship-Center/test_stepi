@@ -22,7 +22,7 @@ type Alert = {
 const KIND: Record<string, string> = { login_fail: "로그인 반복 실패", access_denied: "권한 거절 반복", bulk_export: "대량 출력" };
 const WHO: Record<string, string> = { account: "계정", login_id: "입력 아이디", addr: "접속 주소" };
 
-const time = (iso: string) => formatShortDateTime(new Date(iso));
+const time = (iso: string) => <span className="whitespace-nowrap">{formatShortDateTime(new Date(iso))}</span>;
 
 const target = (t: string) => {
   const i = t.indexOf(":");
@@ -112,7 +112,7 @@ export default function AlertsPage() {
                 <div className="col-span-1 text-[13.5px] text-[var(--ink-muted)] whitespace-nowrap">{rule(a.rule)}</div>
                 <div className="col-span-1 text-[15px] tabular-nums text-right text-[var(--ink)]">{a.count}</div>
                 <div className="col-span-3 text-[13.5px] tabular-nums text-[var(--ink-muted)]">
-                  {time(a.first_at)} · {time(a.last_at)}
+                  {time(a.first_at)} ·&nbsp;{time(a.last_at)}
                 </div>
                 <div className="col-span-2 flex justify-end">
                   {a.ack_at ? (
