@@ -84,8 +84,8 @@ export default function PapersSection({
     }
   };
 
-  const onDelete = async (fileId: number) => {
-    if (!confirm("첨부한 논문을 삭제하시겠습니까?")) return;
+  const onDelete = async (fileId: number, name: string | null) => {
+    if (!confirm(`${name ? `"${name}"\n` : ""}첨부한 논문을 삭제하시겠습니까?`)) return;
     try {
       await api.deletePaper(jobId, applicantId, fileId);
       setDetails((prev) => {
@@ -167,7 +167,7 @@ export default function PapersSection({
               detail={f.file_id != null ? (details[f.file_id] ?? null) : null}
               jobId={jobId}
               applicantId={applicantId}
-              onDelete={readOnly ? undefined : () => f.file_id != null && onDelete(f.file_id)}
+              onDelete={readOnly ? undefined : () => f.file_id != null && onDelete(f.file_id, f.original_filename)}
             />
           ))}
         </div>

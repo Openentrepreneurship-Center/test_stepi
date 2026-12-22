@@ -52,7 +52,7 @@ export default async function TrashPage() {
                     <span className="text-[13px] text-[var(--ink-soft)] tabular-nums whitespace-nowrap">
                       {j.deleted_at ? formatDate(new Date(j.deleted_at)) : "-"}
                     </span>
-                    <TrashRowActions jobId={j.job_id} />
+                    <TrashRowActions jobId={j.job_id} name={label} />
                   </div>
                 </div>
               );

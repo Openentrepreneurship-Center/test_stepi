@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Trash2, Undo2 } from "lucide-react";
 import { failText, api } from "@/lib/api";
 
-export default function TrashRowActions({ jobId }: { jobId: string }) {
+export default function TrashRowActions({ jobId, name }: { jobId: string; name: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [err, setErr] = useState<string | null>(null);
@@ -25,7 +25,7 @@ export default function TrashRowActions({ jobId }: { jobId: string }) {
   const hard = () => {
     if (
       !confirm(
-        "이 분석을 영구 삭제합니다.\n원본 자기소개서, 분석 결과, 논문, 평가 정보가 모두 삭제되며 복구할 수 없습니다. 계속하시겠습니까?",
+        `"${name}" 분석을 영구 삭제합니다.\n원본 자기소개서, 분석 결과, 논문, 평가 정보가 모두 삭제되며 복구할 수 없습니다. 계속하시겠습니까?`,
       )
     )
       return;

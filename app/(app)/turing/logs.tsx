@@ -22,7 +22,7 @@ export type LogPick = { job: string; applicant: string };
 const tokens = (n: number | null) => (n == null ? "-" : n.toLocaleString());
 
 // 지원자 한 명씩 부름. 분석 전체 기록은 입력 전문이 수천 건이라 한 번에 받지 않음
-export default function LogTab({ data, pick }: { data: TuringMetricsResponse | null; pick: LogPick | null }) {
+export default function LogTab({ data, state, pick }: { data: TuringMetricsResponse | null; state: string | null; pick: LogPick | null }) {
   const jobs = [...(data?.jobs ?? [])].reverse();
   // 처음 고른 분석을 붙잡아 둠(60초 새로고침으로 최근 분석이 바뀌어도 그대로)
   const [job, setJob] = useState<string | null>(pick?.job ?? jobs[0]?.job_id ?? null);
@@ -68,6 +68,7 @@ export default function LogTab({ data, pick }: { data: TuringMetricsResponse | n
     setOpen(null);
   }
 
+  if (state) return <div className="py-16 text-center text-[15px] text-[var(--ink-muted)]">{state}</div>;
   if (!data) {
     return (
       <Skeleton label="로그를 불러오는 중입니다" className="mt-8 space-y-3">

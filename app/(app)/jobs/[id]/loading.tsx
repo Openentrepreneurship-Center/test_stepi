@@ -11,16 +11,19 @@ export default function Loading() {
         eyebrow="지원자 분석"
         icon={LayoutDashboard}
         title="분석 보고"
-        description={<Bar className="h-5 w-[min(420px,80%)] mt-1.5" />}
         aside={
-          <div aria-hidden="true" className="panel-soft !py-3.5 !px-5 flex flex-wrap items-center gap-x-7 gap-y-3">
+          <div aria-hidden="true" className="panel-soft !py-3.5 !px-5 max-w-full flex flex-wrap items-center gap-x-7 gap-y-3">
+            <div className="grow basis-0 min-w-[14rem] flex items-center gap-3">
+              <span className="text-[13px] text-[var(--ink-muted)]">분석명</span>
+              <Bar className="h-5 w-40" />
+            </div>
             {["상태", "진행", "생성 일시"].map((label) => (
               <div key={label} className="flex items-center gap-3">
                 <span className="text-[13px] text-[var(--ink-muted)]">{label}</span>
                 <Bar className="h-5 w-20" />
               </div>
             ))}
-            <Bar className="h-8 w-16" />
+            <Bar className="h-9 w-16" />
           </div>
         }
       />

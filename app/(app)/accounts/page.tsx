@@ -5,7 +5,7 @@ import { ChevronDown, Trash2, Users, X } from "lucide-react";
 import { api, apiFetch, type JobSummary } from "@/lib/api";
 import PageHeader from "@/components/page-header";
 import PasswordInput from "@/components/password-input";
-import { SkeletonTable } from "@/components/page-skeleton";
+import { Bar, SkeletonTable } from "@/components/page-skeleton";
 import { nameOf } from "../jobs/job-list";
 
 type Account = {
@@ -182,7 +182,12 @@ export default function AccountsPage() {
 
       <section className="mt-6">
         {list === null ? (
-          !err && <SkeletonTable rows={3} />
+          !err && (
+            <>
+              <Bar className="mb-4 h-[38px] w-60" />
+              <SkeletonTable rows={3} />
+            </>
+          )
         ) : (
           <>
           <div className="mb-4">

@@ -282,6 +282,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
 
   // 신규 검토 생성에서 지원자 분석도 함께 만들었으면 그 분석 번호가 주소에 옴(PRELIM-003)
   const job = sp.get("job");
+  const criteriaLink = <CriteriaLink tab={CRITERIA_TABS.find((k) => k === tab)} ticket={ticket} />;
   const head = (description?: ReactNode, aside?: ReactNode, criteria?: ReactNode) => (
     <>
       <PageHeader
@@ -385,7 +386,14 @@ export default function ResultView({ ticket }: { ticket: string }) {
   if (!data || !derived || !verdicts) {
     return (
       <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
-        {head(<Bar className="h-5 w-[min(520px,80%)]" />)}
+        {head(
+          <>
+            <Bar className="h-5 w-[min(520px,80%)] mt-1.5" />
+            <Bar className="h-5 w-[min(320px,60%)] mt-1.5" />
+          </>,
+          undefined,
+          criteriaLink,
+        )}
         <div className="prelim result mt-8" role="status" aria-live="polite">
           <span className="sr-only">검토 결과를 불러오는 중입니다</span>
           <div className="tabs" aria-hidden="true">
@@ -511,7 +519,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
 
   return (
     <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
-      {head(meta, actions, <CriteriaLink tab={CRITERIA_TABS.find((k) => k === tab)} ticket={ticket} />)}
+      {head(meta, actions, criteriaLink)}
       <div className="prelim result mt-8">
         <div className="tabs" role="tablist">
           {tabs.map(([k, label]) => (

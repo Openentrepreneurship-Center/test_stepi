@@ -186,7 +186,7 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
         />
       )}
       {tab === "history" && <JobHistory data={data} state={state} />}
-      {tab === "logs" && <LogTab key={logPick ? `${logPick.job}:${logPick.applicant}` : "none"} data={data} pick={logPick} />}
+      {tab === "logs" && <LogTab key={logPick ? `${logPick.job}:${logPick.applicant}` : "none"} data={data} state={state} pick={logPick} />}
     </div>
   );
 }
