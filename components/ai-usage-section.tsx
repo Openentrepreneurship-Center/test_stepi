@@ -99,7 +99,7 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
       </section>
 
       <section aria-label={isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"} className="space-y-3">
-        <h3 className="text-lg font-bold">{isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"}</h3>
+        <h3 className="text-[17px] font-bold">{isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"}</h3>
         {explanation?.version === "style-contribution-v1" ? <StyleItems explanation={explanation} />
           : explanation ? <CharItems explanation={explanation} />
           : <p>{result ? "이전 분석 결과에는 근거가 저장되어 있지 않습니다. ‘AI 재검토’를 누르면 함께 저장됩니다." : "AI 검토를 실행하면 점수와 문체 항목이 표시됩니다."}</p>}

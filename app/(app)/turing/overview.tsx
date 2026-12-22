@@ -8,7 +8,7 @@ import type { TuringCard, TuringMetricsResponse, TuringRiskItem } from "@/lib/ap
 import { Bar, Skeleton } from "@/components/page-skeleton";
 import { formatStamp } from "@/lib/format-date";
 
-const SECTION_HEAD = "flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]";
+const SECTION_HEAD = "flex items-center gap-2.5 text-[20px] font-bold tracking-[-0.01em]";
 // 분석 건 단위로 잴 수 있어 추이 그래프·평가 내역에 쓰는 지표(FR-008, FR-010)
 export const JOB_CARD_IDS = ["O01", "O03", "O04", "O12", "G01", "G02", "S01", "G03", "G08", "F03"];
 // 개요 지표 카드 6장(CHG-006)
@@ -253,7 +253,7 @@ export function AllMetrics({ data, state }: { data: TuringMetricsResponse | null
         return (
           <section key={area} data-area={area}>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
-              <h3 className="flex items-center gap-2.5 text-[16px] font-bold tracking-[-0.01em]"><span className="mark" />{area}</h3>
+              <h3 className="flex items-center gap-2.5 text-[17px] font-bold tracking-[-0.01em]"><span className="mark" />{area}</h3>
               {AREA_ABOUT[area] && <span className="text-[13px] text-[var(--ink-muted)]">{AREA_ABOUT[area]}</span>}
             </div>
             <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden">

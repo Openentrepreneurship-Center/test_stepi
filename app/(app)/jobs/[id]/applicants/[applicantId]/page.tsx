@@ -74,17 +74,25 @@ export default async function ApplicantDetailPage({
     resultRes instanceof Error ? undefined : resultRes.results?.find((r) => r.applicant_id === decodedAppId);
 
   if (!applicant) {
+    // 결과 조회 404 는 분석 자체가 없는 것이라 분석 보고가 아니라 분석 목록으로 보냄
+    const jobMissing = resultRes instanceof Error;
+    const backHref = jobMissing ? "/jobs" : `/jobs/${id}`;
     return (
       <div className="px-8 lg:px-12 py-9 max-w-3xl mx-auto">
         <Link
-          href={`/jobs/${id}`}
+          href={backHref}
           className="inline-flex items-center gap-1 text-[13.5px] text-[var(--ink-muted)] hover:text-[var(--ink)] mb-6 transition"
         >
-          <ChevronLeft size={15} /> 분석 보고로 돌아가기
+          <ChevronLeft size={15} /> {jobMissing ? "분석 목록" : "분석 보고로 돌아가기"}
         </Link>
         <div className="panel text-center py-16">
-          <h2 className="text-[22px] font-bold mb-2">지원자를 찾을 수 없습니다.</h2>
-          <p className="text-[14px] text-[var(--ink-muted)]">{decodedAppId}</p>
+          <h2 className="text-[22px] font-bold mb-2">{jobMissing ? "분석을 찾을 수 없습니다." : "지원자를 찾을 수 없습니다."}</h2>
+          <p className="text-[14px] text-[var(--ink-muted)]">
+            {jobMissing ? "주소가 변경되었거나 존재하지 않는 분석입니다." : "주소가 변경되었거나 이 분석에 없는 지원자입니다."}
+          </p>
+          <Link href={backHref} className="btn-primary inline-block mt-6">
+            {jobMissing ? "분석 목록으로 이동" : "분석 보고로 이동"}
+          </Link>
         </div>
       </div>
     );
@@ -184,7 +192,7 @@ export default async function ApplicantDetailPage({
                 muted
               />
             )}
-            <HeaderStat label="상위 부서" text {...deptStat} />
+            <HeaderStat label="직군 적합도" text {...deptStat} />
             {papersFailed ? (
               <HeaderStat label="학술지 게재" value="불러오지 못하였습니다" muted />
             ) : (
@@ -459,7 +467,7 @@ export default async function ApplicantDetailPage({
                                     <span className="mt-[10px] h-1.5 w-1.5 rounded-full bg-[var(--secondary)] shrink-0" />
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-start justify-between gap-3">
-                                        <h3 className="serif text-[18px] leading-[1.4] text-[var(--ink)]">
+                                        <h3 className="serif text-[17px] leading-[1.4] text-[var(--ink)]">
                                           {item.title || item.question_id}
                                         </h3>
                                         <FeedbackButtons
@@ -589,7 +597,7 @@ function Card({
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex flex-wrap items-center gap-2.5">
             <span className="mark" />
-            <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">{title}</h2>
+            <h2 className="text-[20px] font-bold tracking-[-0.012em] text-[var(--ink)]">{title}</h2>
             {badge}
           </div>
           {action && <div className="flex items-center gap-3 shrink-0">{action}</div>}
@@ -615,7 +623,7 @@ function SuspectCard({ items }: { items?: Suspect[] }) {
       <div className="pb-3.5 mb-4 border-b border-[var(--line)]">
         <div className="flex flex-wrap items-center gap-2 text-[var(--bad)]">
           <AlertTriangle size={20} strokeWidth={2.2} />
-          <h2 className="text-[18px] font-bold tracking-[-0.012em]">지시문 의심 문장 {items.length}건</h2>
+          <h2 className="text-[20px] font-bold tracking-[-0.012em]">지시문 의심 문장 {items.length}건</h2>
         </div>
         <p className="mt-1.5 text-[17px] text-[var(--ink-muted)] leading-[1.6] break-keep">
           모델에게 점수나 판정을 바꾸라고 요구하는 문장입니다. 모델에는 평가 자료로만 전달했고, 점수 계산은 다른 지원자와 같습니다.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { api, asError, isNotFound, type FailedApplicant, type FailureGroup } from "@/lib/api";
 import PageHeader from "@/components/page-header";
@@ -18,8 +19,13 @@ export default async function FailuresPage({ params }: { params: Promise<{ id: s
             {isNotFound(failuresRes) ? "분석을 찾을 수 없습니다." : "실패 원인을 불러오지 못하였습니다."}
           </h2>
           <p className="text-[16px] text-[var(--ink-muted)] tabular-nums">
-            {isNotFound(failuresRes) ? id : `잠시 후 새로고침해 주십시오. 분석 번호: ${id}`}
+            {isNotFound(failuresRes) ? "주소가 변경되었거나 존재하지 않는 분석입니다." : `잠시 후 새로고침해 주십시오. 분석 번호: ${id}`}
           </p>
+          {isNotFound(failuresRes) && (
+            <Link href="/jobs" className="btn-primary inline-block mt-6">
+              분석 목록으로 이동
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -58,7 +64,7 @@ export default async function FailuresPage({ params }: { params: Promise<{ id: s
           {job_cause && (
             <div className="panel">
               <div className="panel-head">
-                <h2 className="flex items-center gap-2 text-[16px] font-bold">
+                <h2 className="flex items-center gap-2 text-[20px] font-bold">
                   <AlertTriangle size={15} className="text-[var(--bad)]" />
                   {job_cause.title}
                 </h2>
@@ -83,7 +89,7 @@ export default async function FailuresPage({ params }: { params: Promise<{ id: s
 
           {legacy && (
             <div className="panel">
-              <h2 className="text-[16px] font-bold mb-1.5">상세 원인이 기록되지 않은 지원자 {legacy_count}명</h2>
+              <h2 className="text-[20px] font-bold mb-1.5">상세 원인이 기록되지 않은 지원자 {legacy_count}명</h2>
               <p className="text-[16px] text-[var(--ink-muted)]">
                 실패 원인 기록 기능 도입 이전에 실행된 분석이거나 기록 저장에 실패한 경우입니다.
               </p>
@@ -103,7 +109,7 @@ function FailureGroupPanel({ group }: { group: FailureGroup }) {
   return (
     <div className="panel">
       <div className="panel-head">
-        <h2 className="text-[16px] font-bold">
+        <h2 className="text-[20px] font-bold">
           {group.title} <span className="text-[var(--ink-muted)] font-normal">{group.count}명</span>
         </h2>
       </div>

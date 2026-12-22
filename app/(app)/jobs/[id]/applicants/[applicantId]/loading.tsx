@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Bar, Skeleton } from "@/components/page-skeleton";
 
-const STATS = ["직무적합 평균", "AI 사용 의심도", "상위 부서", "학술지 게재"];
+const STATS = ["직무적합 평균", "AI 사용 의심도", "직군 적합도", "학술지 게재"];
 const TABS = ["자기소개서 분석", "학술지 게재", "인재상 유형"];
 
 // 지원자 상세와 같은 배치. 맨 위(돌아가기·지표 이름·탭)만 글자로 두고 지원자 번호·값·카드는 제목까지 막대로

@@ -211,7 +211,7 @@ export default async function ApplicantPrintPage({
                 muted
               />
             )}
-            <HeaderStat label="상위 부서" text {...deptStat} />
+            <HeaderStat label="직군 적합도" text {...deptStat} />
             {papersFailed ? (
               <HeaderStat label="학술지 게재" value="불러오지 못하였습니다" muted />
             ) : (

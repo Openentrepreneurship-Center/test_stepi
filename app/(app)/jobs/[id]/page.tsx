@@ -66,8 +66,13 @@ export default async function JobDetailPage({
             {isNotFound(statusRes) ? "분석을 찾을 수 없습니다." : "분석 정보를 불러오지 못하였습니다."}
           </h2>
           <p className="text-[14px] text-[var(--ink-muted)] tabular-nums">
-            {isNotFound(statusRes) ? id : `잠시 후 새로고침해 주십시오. 분석 번호: ${id}`}
+            {isNotFound(statusRes) ? "주소가 변경되었거나 존재하지 않는 분석입니다." : `잠시 후 새로고침해 주십시오. 분석 번호: ${id}`}
           </p>
+          {isNotFound(statusRes) && (
+            <Link href="/jobs" className="btn-primary inline-block mt-6">
+              분석 목록으로 이동
+            </Link>
+          )}
         </div>
         {!isNotFound(statusRes) && <JobAutoRefresh />}
       </div>
@@ -90,7 +95,7 @@ export default async function JobDetailPage({
         aside={
           <div className="panel-soft !py-3.5 !px-5 max-w-full flex flex-wrap items-center gap-x-7 gap-y-3">
             {jobName && (
-              <Stat label="분석명" valueNode={<span className="text-[15px] font-semibold text-[var(--ink)] break-all">{jobName}</span>} />
+              <Stat label="분석명" className="grow basis-0 min-w-[14rem]" valueNode={<span className="text-[15px] font-semibold text-[var(--ink)] break-keep [overflow-wrap:anywhere]">{jobName}</span>} />
             )}
             <Stat label="상태" valueNode={<JobStatusBadge status={status.status} />} />
             <Stat
@@ -185,7 +190,7 @@ export default async function JobDetailPage({
       {result?.results && (
         <>
           <div className="flex items-end justify-between mt-10 mb-4">
-            <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]">
+            <h2 className="flex items-center gap-2.5 text-[20px] font-bold tracking-[-0.01em]">
               <span className="mark" />
               지원자 명부
               <span className="text-[15px] font-semibold text-[var(--ink-muted)]">
@@ -308,15 +313,17 @@ function Stat({
   label,
   valueNode,
   sub,
+  className = "",
 }: {
   label: string;
   valueNode: React.ReactNode;
   sub?: string;
+  className?: string;
 }) {
   return (
-    <div className="flex items-baseline gap-3">
-      <div className="text-[13px] text-[var(--ink-muted)]">{label}</div>
-      <div>
+    <div className={`flex items-baseline gap-3 ${className}`}>
+      <div className="shrink-0 text-[13px] text-[var(--ink-muted)]">{label}</div>
+      <div className="min-w-0">
         {valueNode}
         {sub && <div className="text-[12px] text-[var(--bad)] mt-1">{sub}</div>}
       </div>

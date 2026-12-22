@@ -50,7 +50,7 @@ export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]
   return (
     <section className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]">
+        <h2 className="flex items-center gap-2.5 text-[20px] font-bold tracking-[-0.01em]">
           <span className="mark" />
           분석 작업
           <span className="text-[15px] font-semibold text-[var(--ink-muted)] tabular-nums">{rows.length}</span>

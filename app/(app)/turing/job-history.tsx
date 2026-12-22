@@ -26,7 +26,7 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
         {loading ? (
           <Bar className="h-6 w-44" />
         ) : (
-          <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em]"><span className="mark" />분석 건별 평가 내역</h2>
+          <h2 className="flex items-center gap-2.5 text-[20px] font-bold tracking-[-0.01em]"><span className="mark" />분석 건별 평가 내역</h2>
         )}
         {loading ? (
           <div className="h-10 w-[260px] px-3 flex items-center border border-[var(--line-strong)] rounded-lg bg-[var(--paper)]"><Bar className="h-3.5 w-40" /></div>

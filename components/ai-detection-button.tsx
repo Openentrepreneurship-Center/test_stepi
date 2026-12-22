@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
 import type { AiDetection } from "@/lib/api";
 import { aiDetectionStatus } from "@/lib/ai-usage";
 import { failText } from "@/lib/api";
@@ -38,10 +39,21 @@ export default function AiDetectionButton({ jobId, applicantId, running = false,
       startTransition(() => router.refresh());
     }
   }
+  const off = busy || refreshing || running;
+  const label = busy || running ? "AI 검토 중" : refreshing ? "결과 갱신 중" : done ? "AI 재검토" : "AI 검토 실행";
   return <div className="flex flex-col items-end gap-2 print:hidden">
-    <button type="button" onClick={run} disabled={busy || refreshing || running} className="rounded-md border border-[var(--line-strong)] px-4 py-2.5 text-base font-semibold disabled:opacity-50">
-      {busy || running ? "AI 검토 중" : refreshing ? "결과 갱신 중" : done ? "AI 재검토" : "AI 검토 실행"}
-    </button>
+    {done ? (
+      <button type="button" onClick={run} disabled={off} className={`inline-flex items-center gap-1.5 text-[12px] px-3 py-1.5 rounded-md border transition ${
+        off ? "border-[var(--line)] text-[var(--ink-soft)] cursor-not-allowed" : "border-[var(--line-strong)] text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--bg-2)]"
+      }`}>
+        <RefreshCw size={12} className={off ? "animate-spin" : ""} />
+        {label}
+      </button>
+    ) : (
+      <button type="button" onClick={run} disabled={off} className="rounded-md border border-[var(--line-strong)] px-4 py-2.5 text-base font-semibold disabled:opacity-50">
+        {label}
+      </button>
+    )}
     {running && <button type="button" onClick={() => startTransition(() => router.refresh())} disabled={refreshing} className="underline">진행 상태 확인</button>}
     {message && <p role="status" className={`max-w-md text-balance text-right text-sm leading-relaxed ${failed ? "text-[var(--bad)]" : "text-[var(--ink-muted)]"}`}>{message}</p>}
   </div>;

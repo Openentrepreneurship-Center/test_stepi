@@ -386,7 +386,10 @@ export default function Sidebar({ reviewer = false }: { reviewer?: boolean }) {
               {!collapsed && (
                 <>
                   인재상 선택
-                  <span className="ml-auto text-[12.5px] font-medium tabular-nums text-[var(--ink-muted)]">
+                  <span
+                    className="ml-auto text-[12.5px] font-medium tabular-nums text-[var(--ink-muted)]"
+                    title={talentStatus === "ready" && talentIsDefault ? "저장된 인재상 세트가 없어 기본 예시를 표시합니다." : undefined}
+                  >
                     {talentStatus === "loading"
                       ? <><Bar className="h-3.5 w-12" /><span className="sr-only">불러오는 중</span></>
                       : talentStatus === "error"

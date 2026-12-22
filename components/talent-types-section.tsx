@@ -566,7 +566,10 @@ function Block({
             <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">
               {title}
               {count && (
-                <span className="ml-2 text-[14px] font-medium text-[var(--ink-muted)] tabular-nums">
+                <span
+                  className="ml-2 text-[14px] font-medium text-[var(--ink-muted)] tabular-nums"
+                  title={count === "기본 예시" ? "저장된 인재상 세트가 없어 기본 예시를 표시합니다." : undefined}
+                >
                   {count}
                 </span>
               )}
