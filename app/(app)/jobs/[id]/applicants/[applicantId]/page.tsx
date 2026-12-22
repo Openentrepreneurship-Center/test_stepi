@@ -37,16 +37,18 @@ export default async function ApplicantDetailPage({
   // 리뷰어(ACCT-002)는 지원정보 원본(학력·이력)을 받지 않고, 출력·바꾸기 단추 없이 봄
   const viewer = await currentViewer();
   const reviewer = viewer.reviewer;
-  const [resultRes, fb, papersRes, sourceInputRes, coreBaselineRes, jobStatus, fitRes] = await Promise.all([
+  const [resultRes, fbRes, papersRes, sourceInputRes, coreBaselineRes, jobStatus, fitRes] = await Promise.all([
     api.getResult(id).catch(asError),
-    api.listFeedback(id, decodedAppId).catch(() => ({ items: [] as FeedbackEntry[] })),
+    api.listFeedback(id, decodedAppId).catch(asError),
     api.listPapers(id, decodedAppId).catch(asError),
     reviewer ? null : api.getSourceInput(id).catch(asError),
     api.getCorePassedBaseline().catch(asError),
     api.getStatus(id).catch(() => null),
-    api.getFitEvidence(id, decodedAppId).catch(() => ({ items: {} as FitEvidence, missing: false })),
+    api.getFitEvidence(id, decodedAppId).catch(() => null),
   ]);
-  const fitEvidence = fitRes.items;
+  const fbFailed = fbRes instanceof Error;
+  const fbItems: FeedbackEntry[] = fbFailed ? [] : fbRes.items;
+  const fitEvidence: FitEvidence = fitRes?.items ?? {};
   const papersFailed = papersRes instanceof Error;
   const papers = papersFailed ? [] : papersRes;
   const sourceFailed = sourceInputRes instanceof Error;
@@ -107,13 +109,14 @@ export default async function ApplicantDetailPage({
   const me = viewer.account ?? "";
   const noComment = !reviewer && !!viewer.account;
   const fbOf = (component: string, itemKey = "") => {
-    const here = fb.items.filter((f) => f.component === component && f.item_key === itemKey);
+    const here = fbItems.filter((f) => f.component === component && f.item_key === itemKey);
     const mine = here.find((f) => f.account === me);
     return {
       initialRating: mine ? mine.rating : null,
       initialComment: noComment ? null : mine?.comment ?? null,
       others: here.filter((f) => f !== mine || (noComment && !!f.comment)),
       noComment,
+      failed: fbFailed,
     };
   };
   const overallComment = fbOf("overall_comment");
@@ -314,7 +317,10 @@ export default async function ApplicantDetailPage({
                 </Card>
 
                 {/* 지원자 종합 의견(ACCT-002 FR-017). 리뷰어가 의견만 씀, 관리자는 남긴 것이 있을 때만 읽기 */}
-                {!(noComment && overallComment.others.length === 0) && <Card title="종합 의견" ask="overall_comment" badge={overallReviewers > 0 ? <span className="inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] text-[var(--ink-muted)] tabular-nums">리뷰어 {overallReviewers}</span> : undefined}>
+                {(fbFailed || !(noComment && overallComment.others.length === 0)) && <Card title="종합 의견" ask="overall_comment" badge={overallReviewers > 0 ? <span className="inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] text-[var(--ink-muted)] tabular-nums">리뷰어 {overallReviewers}</span> : undefined}>
+                  {fbFailed && (
+                    <p className="text-[15px] text-[var(--ink-muted)]">피드백을 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오.</p>
+                  )}
                   <FeedbackButtons jobId={id} applicantId={decodedAppId} component="overall_comment" {...overallComment} commentOnly />
                 </Card>}
 
@@ -395,8 +401,10 @@ export default async function ApplicantDetailPage({
                 {/* 직무적합 역량별 근거 */}
                 {fitData.length > 0 && (
                   <Card title="직무적합 역량별 근거">
-                    {fitRes.missing && (
-                      <p className="mb-2 text-[15px] text-[var(--ink-muted)]">원문 문장이 남아 있지 않은 분석입니다.</p>
+                    {(!fitRes || fitRes.missing) && (
+                      <p className="mb-2 text-[15px] text-[var(--ink-muted)]">
+                        {fitRes ? "원문 문장이 남아 있지 않은 분석입니다." : "원문 문장을 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오."}
+                      </p>
                     )}
                     <div>
                       {Object.entries(applicant.scores?.job_fit ?? {}).map(([axis, v], idx) => (

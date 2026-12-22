@@ -1203,7 +1203,7 @@ export const prelim = {
   /** 제척 기준 정보(내부위원 학력정보, 섭외 심사위원 목록, 연구기관 목록). 검토 실행 때 서버가 이 표를 읽음 */
   reference: {
     summary: () => http<PrelimRefSummary>(`/prelim/reference/summary`),
-    rounds: () => http<{ items: PrelimRound[] }>(`/prelim/reference/rounds`),
+    rounds: () => http<{ items: PrelimRound[] }>(`/prelim/reference/rounds`, { signal: timeoutSignal(30_000) }),
     list: (kind: PrelimRefKind) => http<{ items: PrelimRefRow[] }>(`/prelim/reference/${kind}`),
     async create(kind: PrelimRefKind, body: Record<string, string | null>): Promise<PrelimRefRow> {
       const res = await apiFetch(`/prelim/reference/${kind}`, {

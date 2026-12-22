@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, Trash2, Users, X } from "lucide-react";
-import { api, apiFetch, type JobSummary } from "@/lib/api";
+import { api, apiFetch, failText, type JobSummary } from "@/lib/api";
 import PageHeader from "@/components/page-header";
 import PasswordInput from "@/components/password-input";
 import { Bar, SkeletonTable } from "@/components/page-skeleton";
@@ -90,7 +90,8 @@ export default function AccountsPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 첫 조회
     load();
-    api.listJobs({ limit: 200 }).then((l) => setJobs(l.items), () => {});
+    // 못 불러오면 지정한 분석이 모두 "목록에 없는 분석"으로 보여 까닭을 알림
+    api.listJobs({ limit: 200 }).then((l) => setJobs(l.items), (e) => setErr(failText(e, "분석 목록을 불러오지 못하였습니다.")));
     fetch("/api/login", { cache: "no-store" })
       .then((r) => r.json())
       .then((j: { account?: string | null }) => setMe(j.account ?? null))

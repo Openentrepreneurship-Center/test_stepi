@@ -54,7 +54,15 @@ interface Props {
   noComment?: boolean;
 }
 
-export default function FeedbackButtons({
+/** 저장된 피드백을 못 불러왔으면(failed) 만들지 않음. 모른 채 저장하면 전에 쓴 의견을 빈 값으로 덮음.
+ *  한 번 만든 뒤에는 다시 읽기가 실패해도 남겨 쓰던 글을 지킴 */
+export default function FeedbackButtons({ failed = false, ...props }: Props & { failed?: boolean }) {
+  const [ready, setReady] = useState(!failed);
+  if (!failed && !ready) setReady(true);
+  return ready ? <Buttons {...props} /> : null;
+}
+
+function Buttons({
   jobId,
   applicantId,
   component,

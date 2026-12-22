@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { api, failReason, failText, JOB_MODES, JOB_TRACKS, prelim, type JobMode, type PrelimRefSummary, type PrelimRound, type PrelimUploadKind } from "@/lib/api";
@@ -162,6 +162,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
   const [attachMaxGb, setAttachMaxGb] = useState<number | null>(null);
   // 지도교수와 대조할 섭외 회차(PRELIM-004). 고른 것이 없으면 값을 안 보내 서버가 전원을 봄
   const [rounds, setRounds] = useState<PrelimRound[]>([]);
+  const [roundsRead, setRoundsRead] = useState<"loading" | "ok" | "failed">("loading");
   const [roundsOn, setRoundsOn] = useState<string[]>([]);
   const [roundPage, setRoundPage] = useState(0);
   const [roundJob, setRoundJob] = useState("");
@@ -180,6 +181,18 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
   const [madeAt, setMadeAt] = useState<{ ticket?: string; jobId?: string; prelimIn?: unknown[]; jobIn?: unknown[]; ups?: Partial<Record<PrelimUploadKind, File>> }>({});
   const [jobError, setJobError] = useState<string | null>(null);
 
+  const loadRounds = useCallback(
+    () =>
+      prelim.reference.rounds().then(
+        (r) => {
+          setRounds(r.items);
+          setRoundsRead("ok");
+        },
+        () => setRoundsRead("failed"),
+      ),
+    [],
+  );
+
   // 내부위원·섭외 심사위원·연구기관은 제척 기준 정보 탭에서 읽는다는 안내용 건수
   useEffect(() => {
     let alive = true;
@@ -187,10 +200,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
       .summary()
       .then((r) => alive && setRef(r))
       .catch(() => {});
-    prelim.reference
-      .rounds()
-      .then((r) => alive && setRounds(r.items))
-      .catch(() => {});
+    void loadRounds();
     // 첨부 상한은 서버 설정값(ATTACH_MAX_GB)을 그대로 보여 줌
     prelim.attach
       .status()
@@ -199,7 +209,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [loadRounds]);
 
   // 칸마다 마지막으로 고른 파일. 앞서 고른 파일의 늦은 시트 목록 응답을 거르는 데 씀
   const [picked] = useState(() => new Map<Slot, File | null>());
@@ -271,8 +281,16 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
     if (iso) repick(roundJob, iso);
   };
   const win = evalBad || !base ? null : minus2y(base);
-  // 지원정보를 올렸는데 섭외 회차를 안 고르면 전원과 대조되므로 고르게 함
-  const needRound = withPrelim && !!files.origin && rounds.length > 0 && roundsOn.length === 0;
+  // 지원정보를 올렸는데 섭외 회차를 안 고르면 전원과 대조되므로 고르게 함. 회차가 있는지 모를 때(읽는 중·실패)도 막음
+  const needRound = withPrelim && !!files.origin && (roundsRead !== "ok" || (rounds.length > 0 && roundsOn.length === 0));
+  // 회차 때문에 잠겼으면 앞 실행의 오류보다 먼저 보임
+  const roundMsg = !needRound
+    ? ""
+    : roundsRead === "failed"
+      ? "섭외 회차를 불러오지 못하였습니다."
+      : roundsRead === "loading"
+        ? "섭외 회차를 불러오는 중입니다."
+        : "섭외 회차를 하나 이상 선택해 주십시오.";
   const ready = ((withPrelim && !!(files.essay || files.attach || files.origin)) || jobOn) && !(withPrelim && evalBad) && !needRound;
 
   // 올리는 중 새로고침·창 닫기는 묻고 떠남(서버에 생겨도 화면이 번호를 잃음)
@@ -717,18 +735,30 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
                       : withPrelim ? "검토 실행" : "분석 시작"}{" "}
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
-              <span role={failMsg ? "alert" : undefined} style={failMsg ? { color: "var(--red-text)" } : undefined}>
-                {failMsg ||
+              <span role={failMsg && !roundMsg ? "alert" : undefined} style={failMsg && !roundMsg ? { color: "var(--red-text)" } : undefined}>
+                {roundMsg ||
+                  failMsg ||
                   (!withPrelim && !withJob
                     ? "사전스크리닝 검토나 지원자 분석 중 하나 이상을 선택해 주십시오."
-                    : needRound
-                      ? "섭외 회차를 하나 이상 선택해 주십시오."
-                      : ready
+                    : ready
                       ? "검토할 파일이 준비되었습니다."
                       : withPrelim
                         ? "자기소개서·지원정보·첨부 실적 중 하나 이상을 업로드하면 검토를 실행할 수 있습니다."
                         : "자기소개서를 업로드하면 분석을 시작할 수 있습니다.")}
               </span>
+              {/* 새로고침하면 고른 파일이 지워져 제자리에서 다시 부름 */}
+              {needRound && roundsRead === "failed" && (
+                <button
+                  type="button"
+                  className="btn link shrink-0 whitespace-nowrap"
+                  onClick={() => {
+                    setRoundsRead("loading");
+                    void loadRounds();
+                  }}
+                >
+                  다시 시도
+                </button>
+              )}
             </div>
             {(made.ticket || made.jobId) && (
               <div className="refbox">
