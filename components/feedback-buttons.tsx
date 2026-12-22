@@ -7,8 +7,11 @@ import { api, type FeedbackEntry } from "@/lib/api";
 // 서버 의견 길이 한도(schemas.py FeedbackUpsertRequest.comment max_length)
 const MAX_COMMENT = 1000;
 
-/** 긴 종합 의견은 세 줄까지 보이고 넘치면 전체 보기. 숨었다가 보일 때도 다시 잼 */
-function Clamp({ text }: { text: string }) {
+/** 계정 아이디 옆 태그(관리자, 사용 중지) */
+export const tagCls = "shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] font-normal text-[var(--ink-muted)]";
+
+/** 긴 의견은 세 줄까지 보이고 넘치면 전체 보기. 숨었다가 보일 때도 다시 잼 */
+export function Clamp({ text, className = "mt-0.5 text-[var(--ink-muted)]" }: { text: string; className?: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [long, setLong] = useState(false);
   const [full, setFull] = useState(false);
@@ -18,10 +21,10 @@ function Clamp({ text }: { text: string }) {
     const ob = new ResizeObserver(() => setLong(el.scrollHeight > el.clientHeight + 1));
     ob.observe(el);
     return () => ob.disconnect();
-  }, [full]);
+  }, [full, text]);
   return (
     <>
-      <p ref={ref} className={`mt-0.5 max-w-[68ch] text-[var(--ink-muted)] whitespace-pre-wrap break-words ${full ? "" : "line-clamp-3"}`}>
+      <p ref={ref} className={`${className} max-w-[68ch] whitespace-pre-wrap break-words ${full ? "" : "line-clamp-3"}`}>
         {text}
       </p>
       {long && (
@@ -127,6 +130,8 @@ export default function FeedbackButtons({
         }
         setRating(nextRating);
         setComment(nextComment);
+        // 리뷰 모아 보기가 새로고침 없이 다시 읽음(ACCT-002 AC-041)
+        window.dispatchEvent(new Event("feedback-saved"));
         after?.();
       } catch (e) {
         setError(e instanceof Error ? e.message : "오류");
@@ -165,7 +170,6 @@ export default function FeedbackButtons({
   const idleBtn = "border-[var(--line-strong)] text-[var(--ink-muted)] hover:bg-[var(--bg-2)]";
 
   // 판정은 줄 오른쪽 한 열에 아이콘과 글자로. 종합 의견 카드만 긴 글을 세 줄로 접음
-  const tagCls = "shrink-0 inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] font-normal text-[var(--ink-muted)]";
   const rows = (list: FeedbackEntry[]) => (
     <ul className="divide-y divide-[var(--line)]">
       {list.map((o) => (

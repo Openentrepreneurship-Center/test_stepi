@@ -17,6 +17,9 @@ import InterviewQuestionsToggle from "@/components/interview-questions-toggle";
 import { cleanReason } from "@/lib/clean-reason";
 import ApplicantPdfButton from "@/components/applicant-pdf-button";
 import AskPanel from "@/components/ask-panel";
+import Card from "@/components/card";
+import ReviewCollect from "@/components/review-collect";
+import type { ReviewItem } from "@/lib/review-collect";
 
 export const dynamic = "force-dynamic";
 
@@ -137,6 +140,54 @@ export default async function ApplicantDetailPage({
   const deptFit = deptFitRes instanceof Error ? null : deptFitRes;
   const topDeptV2 = deptFit?.items?.[0];
 
+  // 자기소개서 핵심 문항 묶음. 화면 카드와 리뷰 모아 보기가 같이 씀
+  const byQuestion = applicant.summary?.by_question ?? [];
+  const questionGroups: { qid: string; qNum: number; question: string; items: typeof byQuestion }[] = [];
+  for (const q of byQuestion) {
+    let g = questionGroups.find((x) => x.qid === q.question_id);
+    if (!g) {
+      // 빈 답변 문항이 빠져도 원본 문항 번호(essay_N)를 씀. 의심 문장 카드와 같은 번호
+      const n = Number(/^essay_(\d+)$/.exec(q.question_id)?.[1]);
+      g = { qid: q.question_id, qNum: n || questionGroups.length + 1, question: q.question, items: [] };
+      questionGroups.push(g);
+    }
+    g.items.push(q);
+  }
+  const questionKey = (q: (typeof byQuestion)[number]) => `${q.question_id}-${q.item_index ?? 0}`;
+
+  // 리뷰 모아 보기 항목: 지금 화면의 피드백 자리 순서(ACCT-002 FR-018). ask 는 누르면 찾아갈 칸
+  const reviewItems: ReviewItem[] = [
+    { component: "summary_overall", itemKey: "", name: "종합 요약", ask: "summary" },
+    { component: "overall_comment", itemKey: "", name: "종합 의견", ask: "overall_comment" },
+    ...(!reviewer && coreData.length > 0
+      ? [{ component: "core_similarity", itemKey: "", name: "핵심인재 유사도", ask: "core_similarity" }]
+      : []),
+    ...(fitData.length > 0
+      ? [
+          { component: "job_fit", itemKey: "", name: "직무 적합도", ask: "job_fit" },
+          ...fitData.map(({ axis }) => ({ component: "job_fit", itemKey: axis, name: "직무적합 역량별 근거", sub: axis, ask: `job_fit:${axis}` })),
+        ]
+      : []),
+    { component: "department_fit", itemKey: "", name: "직군 적합도", ask: "dept_fit" },
+    ...questionGroups.flatMap((g) =>
+      g.items.map((item) => ({
+        component: "summary_by_question",
+        itemKey: questionKey(item),
+        name: "자기소개서 핵심",
+        sub: `문항 ${g.qNum} ${item.title || item.question_id}`,
+        ask: `summary_by_question:${questionKey(item)}`,
+      })),
+    ),
+    ...(applicant.interview_questions ?? []).map((q, idx) => ({
+      component: "interview_question",
+      itemKey: String(q.id),
+      name: "추천 면접 질문",
+      sub: `${String(idx + 1).padStart(2, "0")} ${q.question}`,
+      ask: `interview_question:${q.id}`,
+    })),
+    { component: "research_summary", itemKey: "", name: "학술지 게재 이력", ask: "research_summary" },
+  ];
+
   // 학술지 게재 요약: meta_only(PDF 없음) 도 게재 건수에 포함 (상세는 연구실적 탭)
   const analyzedPapers = papers.filter((p) => p.status === "analyzed");
 
@@ -255,7 +306,7 @@ export default async function ApplicantDetailPage({
                 </Card>
 
                 {/* 지원자 종합 의견(ACCT-002 FR-017). 리뷰어가 의견만 씀, 관리자는 남긴 것이 있을 때만 읽기 */}
-                {!(noComment && overallComment.others.length === 0) && <Card title="종합 의견" badge={overallReviewers > 0 ? <span className="inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] text-[var(--ink-muted)] tabular-nums">리뷰어 {overallReviewers}</span> : undefined}>
+                {!(noComment && overallComment.others.length === 0) && <Card title="종합 의견" ask="overall_comment" badge={overallReviewers > 0 ? <span className="inline-block px-2 py-0.5 rounded-full border border-[var(--line-strong)] text-[11px] text-[var(--ink-muted)] tabular-nums">리뷰어 {overallReviewers}</span> : undefined}>
                   <FeedbackButtons jobId={id} applicantId={decodedAppId} component="overall_comment" {...overallComment} commentOnly />
                 </Card>}
 
@@ -283,6 +334,7 @@ export default async function ApplicantDetailPage({
                 {coreData.length > 0 ? (
                   <Card
                     title="핵심인재 유사도"
+                    ask="core_similarity"
                     desc="합격자 자기소개서와 비슷한 정도를 나타냅니다."
                     action={!reviewer && (
                       <FeedbackButtons
@@ -315,6 +367,7 @@ export default async function ApplicantDetailPage({
                 ) : (
                   <Card
                     title="직무 적합도"
+                    ask="job_fit"
                     desc="직무에서 요구하는 5개 역량을 기준으로 평가한 적합도입니다."
                     action={
                       <FeedbackButtons
@@ -421,75 +474,54 @@ export default async function ApplicantDetailPage({
                 )}
 
                 {/* 자기소개서 핵심: 문항별로 묶어 정리 */}
-                {applicant.summary?.by_question && applicant.summary.by_question.length > 0 && (
+                {questionGroups.length > 0 && (
                   <Card title="자기소개서 핵심" ask="summary">
                     <div className="space-y-7">
-                      {(() => {
-                        const rows = applicant.summary.by_question;
-                        const order: {
-                          qid: string;
-                          qNum: number;
-                          question: string;
-                          items: typeof rows;
-                        }[] = [];
-                        const map = new Map<string, (typeof order)[number]>();
-                        rows.forEach((q) => {
-                          let g = map.get(q.question_id);
-                          if (!g) {
-                            // 빈 답변 문항이 빠져도 원본 문항 번호(essay_N)를 씀. 의심 문장 카드와 같은 번호
-                            const n = Number(/^essay_(\d+)$/.exec(q.question_id)?.[1]);
-                            g = { qid: q.question_id, qNum: n || order.length + 1, question: q.question, items: [] };
-                            map.set(q.question_id, g);
-                            order.push(g);
-                          }
-                          g.items.push(q);
-                        });
-                        return order.map((g, gi) => (
-                          <div
-                            key={g.qid}
-                            className={gi > 0 ? "pt-7 border-t border-[var(--line)]" : ""}
-                          >
-                            {/* 문항 헤더 */}
-                            <div className="flex items-baseline gap-2.5 mb-3.5">
-                              <span className="inline-flex items-center justify-center shrink-0 h-[22px] px-2 rounded-[2px] border border-[var(--p-700)] bg-[var(--paper)] text-[var(--p-700)] text-[12px] font-bold tabular-nums">
-                                문항 {g.qNum}
-                              </span>
-                              <p className="text-[14px] font-medium text-[var(--ink-muted)] leading-[1.5]">
-                                {g.question}
-                              </p>
-                            </div>
-                            {/* 항목: 문항 아래 들여쓰기 + 좌측 라인으로 그룹화 */}
-                            <div className="space-y-4 pl-3.5">
-                              {g.items.map((item) => {
-                                const itemKey = `${item.question_id}-${item.item_index ?? 0}`;
-                                return (
-                                  <div key={itemKey} className="flex gap-3 items-start">
-                                    <span className="mt-[10px] h-1.5 w-1.5 rounded-full bg-[var(--secondary)] shrink-0" />
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-start justify-between gap-3">
-                                        <h3 className="serif text-[17px] leading-[1.4] text-[var(--ink)]">
-                                          {item.title || item.question_id}
-                                        </h3>
-                                        <FeedbackButtons
-                                          jobId={id}
-                                          applicantId={decodedAppId}
-                                          component="summary_by_question"
-                                          itemKey={itemKey}
-                                          {...fbOf("summary_by_question", itemKey)}
-                                          size="sm"
-                                        />
-                                      </div>
-                                      <p className="mt-1 text-[15.5px] leading-[1.75] text-[var(--ink)]">
-                                        {item.content}
-                                      </p>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
+                      {questionGroups.map((g, gi) => (
+                        <div
+                          key={g.qid}
+                          className={gi > 0 ? "pt-7 border-t border-[var(--line)]" : ""}
+                        >
+                          {/* 문항 헤더 */}
+                          <div className="flex items-baseline gap-2.5 mb-3.5">
+                            <span className="inline-flex items-center justify-center shrink-0 h-[22px] px-2 rounded-[2px] border border-[var(--p-700)] bg-[var(--paper)] text-[var(--p-700)] text-[12px] font-bold tabular-nums">
+                              문항 {g.qNum}
+                            </span>
+                            <p className="text-[14px] font-medium text-[var(--ink-muted)] leading-[1.5]">
+                              {g.question}
+                            </p>
                           </div>
-                        ));
-                      })()}
+                          {/* 항목: 문항 아래 들여쓰기 + 좌측 라인으로 그룹화 */}
+                          <div className="space-y-4 pl-3.5">
+                            {g.items.map((item) => {
+                              const itemKey = questionKey(item);
+                              return (
+                                <div key={itemKey} data-ask={`summary_by_question:${itemKey}`} className="flex gap-3 items-start">
+                                  <span className="mt-[10px] h-1.5 w-1.5 rounded-full bg-[var(--secondary)] shrink-0" />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-start justify-between gap-3">
+                                      <h3 className="serif text-[17px] leading-[1.4] text-[var(--ink)]">
+                                        {item.title || item.question_id}
+                                      </h3>
+                                      <FeedbackButtons
+                                        jobId={id}
+                                        applicantId={decodedAppId}
+                                        component="summary_by_question"
+                                        itemKey={itemKey}
+                                        {...fbOf("summary_by_question", itemKey)}
+                                        size="sm"
+                                      />
+                                    </div>
+                                    <p className="mt-1 text-[15.5px] leading-[1.75] text-[var(--ink)]">
+                                      {item.content}
+                                    </p>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </Card>
                 )}
@@ -502,6 +534,7 @@ export default async function ApplicantDetailPage({
                         {applicant.interview_questions.map((q, idx) => (
                           <article
                             key={q.id}
+                            data-ask={`interview_question:${q.id}`}
                             className="grid grid-cols-[auto_1fr] gap-5 py-5 border-b border-[var(--line)] last:border-b-0 md:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
                           >
                             <div className="serif text-[26px] leading-none text-[var(--ink-muted)] tabular-nums">
@@ -544,6 +577,7 @@ export default async function ApplicantDetailPage({
           paperContent={
             <Card
               title="학술지 게재 이력"
+              ask="research_summary"
               className="mt-6"
               action={
                 <FeedbackButtons
@@ -564,52 +598,16 @@ export default async function ApplicantDetailPage({
               <TalentTypesSection jobId={id} applicantId={decodedAppId} readOnly={reviewer} />
             </div>
           }
+          reviewContent={
+            // 계정 없는 로그인은 역할을 몰라 리뷰어 줄을 고를 수 없어 탭이 없음(FR-012)
+            viewer.account && (
+              <ReviewCollect jobId={id} applicantId={decodedAppId} items={reviewItems} reviewerId={reviewer ? viewer.account : null} />
+            )
+          }
         />
         {jobStatus?.status === "done" && !reviewer && <AskPanel jobId={id} applicantId={decodedAppId} />}
       </div>
     </div>
-  );
-}
-
-/** 카드: 흰 surface + 액센트 바 마커 헤더 (번호 없이 섹션 구분) */
-function Card({
-  title,
-  badge,
-  desc,
-  action,
-  className,
-  ask,
-  children,
-}: {
-  title: string;
-  /** 제목 옆 표식 */
-  badge?: React.ReactNode;
-  desc?: string;
-  action?: React.ReactNode;
-  className?: string;
-  /** 분석 결과 질문 근거가 찾아오는 칸 이름(ask-panel.tsx) */
-  ask?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className={`panel ${className ?? ""}`} data-ask={ask}>
-      <div className="pb-3.5 mb-4 border-b border-[var(--line)]">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 flex flex-wrap items-center gap-2.5">
-            <span className="mark" />
-            <h2 className="text-[20px] font-bold tracking-[-0.012em] text-[var(--ink)]">{title}</h2>
-            {badge}
-          </div>
-          {action && <div className="flex items-center gap-3 shrink-0">{action}</div>}
-        </div>
-        {desc && (
-          <p className="mt-1.5 text-[17px] text-[var(--ink-muted)] leading-[1.6] break-keep whitespace-pre-line">
-            {desc}
-          </p>
-        )}
-      </div>
-      {children}
-    </section>
   );
 }
 
