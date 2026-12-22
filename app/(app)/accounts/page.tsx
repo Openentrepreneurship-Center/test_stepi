@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Users, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown, Trash2, Users, X } from "lucide-react";
 import { api, apiFetch, type JobSummary } from "@/lib/api";
 import PageHeader from "@/components/page-header";
 import PasswordInput from "@/components/password-input";
@@ -23,6 +23,8 @@ type Account = {
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 
+const ITEM = "flex w-full items-center gap-2 px-3.5 py-2 text-[14px] hover:bg-[var(--bg-2)] disabled:opacity-50";
+
 /** 관리자 개인 계정 목록과 만들기·비밀번호 초기화·사용 중지·다시 쓰기(ACCT-001). 바꾼 것은 권한 설정 기록에 남음 */
 export default function AccountsPage() {
   const [list, setList] = useState<Account[] | null>(null);
@@ -34,7 +36,7 @@ export default function AccountsPage() {
   // 리뷰어에게 지정할 분석 건 목록(ACCT-002). 삭제된 건은 목록에 없음
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [pick, setPick] = useState<Record<string, string>>({});
-  // 목록 200건 밖이거나 삭제된 분석은 번호로 보임
+  // 목록 200건 밖이거나 삭제된 분석은 확인 창과 title 에 번호로 보임
   const jobLabel = (id: string) => {
     const j = jobs.find((x) => x.job_id === id);
     return j ? nameOf(j) : id;
@@ -43,6 +45,38 @@ export default function AccountsPage() {
   const [resetPw, setResetPw] = useState("");
   // 자기 OTP 초기화·사용 중지·삭제는 못함(백엔드도 거절)
   const [me, setMe] = useState<string | null>(null);
+  // 줄 끝 "관리" 목록은 한 번에 한 줄만 열림
+  const [menu, setMenu] = useState<string | null>(null);
+  const menuBox = useRef<HTMLDivElement>(null);
+  const closeMenu = (focusBack: boolean) => {
+    const b = menuBox.current?.querySelector<HTMLButtonElement>("[aria-haspopup]");
+    setMenu(null);
+    if (focusBack) b?.focus();
+  };
+
+  useEffect(() => {
+    if (!menu) return;
+    menuBox.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus();
+    const out = (e: MouseEvent) => {
+      if (menuBox.current?.contains(e.target as Node)) return;
+      const b = menuBox.current?.querySelector<HTMLButtonElement>("[aria-haspopup]");
+      setMenu(null);
+      // 바깥의 다른 입력칸을 누른 것이 아니면 초점을 관리 단추로 돌림
+      if (!(e.target as Element).closest("button,a,input,select,textarea,label")) requestAnimationFrame(() => b?.focus());
+    };
+    document.addEventListener("mousedown", out);
+    return () => document.removeEventListener("mousedown", out);
+  }, [menu]);
+
+  const menuKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") return closeMenu(true);
+    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)")];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (next === undefined || !items.length) return;
+    e.preventDefault();
+    items[(next + items.length) % items.length].focus();
+  };
 
   const load = useCallback(async () => {
     const r = await apiFetch("/accounts").catch(() => null);
@@ -115,7 +149,7 @@ export default function AccountsPage() {
       <section className="mt-8 panel">
         <div className="flex items-center gap-2.5 pb-3.5 mb-4 border-b border-[var(--line)]">
           <span className="mark" />
-          <h2 className="text-[16px] font-bold tracking-[-0.01em] text-[var(--ink)]">계정 만들기</h2>
+          <h2 className="text-[20px] font-bold tracking-[-0.01em] text-[var(--ink)]">계정 만들기</h2>
         </div>
         <form onSubmit={create} className="flex flex-wrap items-end gap-3">
           <label className="block flex-1 min-w-[12rem]">
@@ -147,8 +181,8 @@ export default function AccountsPage() {
         {list === null ? (
           !err && <SkeletonTable rows={3} />
         ) : (
-          <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-x-auto">
-            <div className="grid min-w-[56rem] grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)_7.25rem_minmax(0,.8fr)_27rem] gap-4 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
+          <div className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl">
+            <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)_7.25rem_minmax(0,.8fr)_6rem] gap-4 px-4 py-3 rounded-t-xl bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13.5px] font-semibold tracking-wide text-[var(--ink-muted)]">
               <div>아이디</div>
               <div>역할</div>
               <div>상태</div>
@@ -158,8 +192,8 @@ export default function AccountsPage() {
             </div>
             {/* 로그인한 계정을 맨 위로, 사용 중지 계정은 맨 아래로 */}
             {[...list].sort((a, b) => Number(b.username === me) - Number(a.username === me) || Number(a.status !== "active") - Number(b.status !== "active")).map((a) => (
-              <div key={a.username} className="min-w-[56rem] px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
-                <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)_7.25rem_minmax(0,.8fr)_27rem] items-center gap-4">
+              <div key={a.username} className="px-4 py-3.5 border-b border-[var(--line)] last:border-b-0">
+                <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)_7.25rem_minmax(0,.8fr)_6rem] items-center gap-4">
                   <div className="text-[15px] font-medium text-[var(--ink)] truncate" title={a.username}>{a.username}</div>
                   <div className="text-[14px] text-[var(--ink-muted)]">{a.role === "reviewer" ? "리뷰어" : "관리자"}</div>
                   <div className="text-[14px] text-[var(--ink-muted)]">
@@ -168,67 +202,90 @@ export default function AccountsPage() {
                   </div>
                   <div className="text-[13.5px] tabular-nums text-[var(--ink-muted)]">{day(a.password_changed_at)}</div>
                   <div className="text-[13.5px] text-[var(--ink-muted)] truncate">{a.created_by}</div>
-                  <div className="flex justify-end gap-2 whitespace-nowrap">
-                    <button className="btn-ghost" disabled={busy} onClick={() => { setResetFor(resetFor === a.username ? null : a.username); setResetPw(""); }}>
-                      비밀번호 초기화
+                  <div
+                    ref={menu === a.username ? menuBox : undefined}
+                    className="relative flex justify-end"
+                    onKeyDown={menuKeys}
+                    onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(null); }}
+                  >
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={menu === a.username}
+                      onClick={() => setMenu(menu === a.username ? null : a.username)}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink)] hover:border-[var(--primary)] aria-expanded:border-[var(--primary)]"
+                    >
+                      관리
+                      <ChevronDown size={14} strokeWidth={1.7} aria-hidden="true" />
                     </button>
-                    {a.otp && a.username !== me ? (
-                      <button
-                        className="btn-ghost"
-                        disabled={busy}
-                        onClick={() =>
-                          window.confirm(`${a.username} 의 OTP 를 초기화합니다. 다음 로그인 때 다시 등록합니다.`) &&
-                          send(`/accounts/${encodeURIComponent(a.username)}/reset-otp`)
-                        }
-                      >
-                        OTP 초기화
-                      </button>
-                    ) : (
-                      // 버튼이 없는 줄도 자리를 비워 둬 줄마다 버튼 위치를 맞춤
-                      <span aria-hidden className="btn-ghost invisible">OTP 초기화</span>
-                    )}
-                    {/* 자기 계정은 사용 중지·삭제하지 못함(백엔드도 거절) */}
-                    {a.username !== me ? (
-                      <button
-                        className="btn-ghost"
-                        disabled={busy}
-                        onClick={() =>
-                          // 누르면 줄이 위아래로 옮겨 가므로 같은 자리를 다시 눌러 다른 계정이 바뀌지 않게 확인
-                          window.confirm(a.status === "active"
-                            ? `${a.username} 계정을 사용 중지합니다. 바로 로그아웃되고 다시 로그인할 수 없습니다.`
-                            : `${a.username} 계정을 다시 쓰게 합니다.`) &&
-                          send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`)
-                        }
-                      >
-                        {a.status === "active" ? "사용 중지" : "다시 쓰기"}
-                      </button>
-                    ) : (
-                      <span aria-hidden className="btn-ghost invisible">사용 중지</span>
-                    )}
-                    {a.username !== me ? (
-                      <button
-                        className="btn-ghost"
-                        disabled={busy}
-                        onClick={() =>
-                          window.confirm(`${a.username} 계정을 삭제합니다. 바로 로그아웃되고 목록에서 사라집니다. 복구할 수 없고 같은 아이디로 다시 만들 수 없습니다.`) &&
-                          send(`/accounts/${encodeURIComponent(a.username)}/delete`)
-                        }
-                      >
-                        삭제
-                      </button>
-                    ) : (
-                      <span aria-hidden className="btn-ghost invisible">삭제</span>
+                    {menu === a.username && (
+                      <div role="menu" aria-label={`${a.username} 관리`} className="absolute right-0 top-[calc(100%+4px)] z-20 min-w-[170px] py-1 bg-[var(--paper)] border border-[var(--line-strong)] rounded-[2px] shadow-[0_6px_16px_rgba(0,0,0,0.14)] text-left">
+                        <button role="menuitem" type="button" className={`${ITEM} text-[var(--ink)]`} disabled={busy} onClick={() => { closeMenu(true); setResetFor(resetFor === a.username ? null : a.username); setResetPw(""); }}>
+                          비밀번호 초기화
+                        </button>
+                        {a.otp && a.username !== me && (
+                          <button
+                            role="menuitem"
+                            type="button"
+                            className={`${ITEM} text-[var(--ink)]`}
+                            disabled={busy}
+                            onClick={() => {
+                              closeMenu(true);
+                              if (window.confirm(`${a.username} 의 OTP 를 초기화합니다. 다음 로그인 때 다시 등록합니다.`))
+                                send(`/accounts/${encodeURIComponent(a.username)}/reset-otp`);
+                            }}
+                          >
+                            OTP 초기화
+                          </button>
+                        )}
+                        {/* 자기 계정은 사용 중지·삭제하지 못함(백엔드도 거절) */}
+                        {a.username !== me && (
+                          <>
+                            <button
+                              role="menuitem"
+                              type="button"
+                              className={`${ITEM} text-[var(--ink)]`}
+                              disabled={busy}
+                              onClick={() => {
+                                closeMenu(true);
+                                // 누르면 줄이 위아래로 옮겨 가므로 같은 자리를 다시 눌러 다른 계정이 바뀌지 않게 확인
+                                if (window.confirm(a.status === "active"
+                                  ? `${a.username} 계정을 사용 중지합니다. 바로 로그아웃되고 다시 로그인할 수 없습니다.`
+                                  : `${a.username} 계정을 다시 쓰게 합니다.`))
+                                  send(`/accounts/${encodeURIComponent(a.username)}/${a.status === "active" ? "disable" : "enable"}`);
+                              }}
+                            >
+                              {a.status === "active" ? "사용 중지" : "다시 쓰기"}
+                            </button>
+                            <div role="separator" className="my-1 h-px bg-[var(--line)]" />
+                            <button
+                              role="menuitem"
+                              type="button"
+                              className={`${ITEM} text-[var(--bad)]`}
+                              disabled={busy}
+                              onClick={() => {
+                                closeMenu(true);
+                                if (window.confirm(`${a.username} 계정을 삭제합니다. 바로 로그아웃되고 목록에서 사라집니다. 복구할 수 없고 같은 아이디로 다시 만들 수 없습니다.`))
+                                  send(`/accounts/${encodeURIComponent(a.username)}/delete`);
+                              }}
+                            >
+                              <Trash2 size={14} strokeWidth={1.7} aria-hidden="true" />
+                              삭제
+                            </button>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
                 {a.role === "reviewer" && a.status === "active" && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px]">
-                    <span className="text-[var(--ink-muted)] mr-1">지정한 분석</span>
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[13.5px]">
+                    <span className="w-[5.5rem] flex-none text-[var(--ink-muted)]">지정한 분석</span>
                     {(a.jobs ?? []).length === 0 && <span className="text-[var(--ink-soft)]">없음</span>}
                     {(a.jobs ?? []).map((id) => (
                       <button
                         key={id}
-                        className="btn-ghost inline-flex items-center gap-1.5 max-w-full"
+                        className="inline-flex items-center gap-1 max-w-[260px] rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] py-0.5 pl-2 pr-1.5 text-[13px] leading-[1.5] text-[var(--ink)] hover:border-[var(--primary)] disabled:opacity-50"
                         disabled={busy}
                         title={`${jobLabel(id)} 지정 빼기`}
                         onClick={() =>
@@ -236,12 +293,12 @@ export default function AccountsPage() {
                           send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(id)}`, undefined, "DELETE")
                         }
                       >
-                        <span className="truncate">{jobLabel(id)}</span>
+                        <span className="truncate">{jobs.some((j) => j.job_id === id) ? jobLabel(id) : "목록에 없는 분석"}</span>
                         <X size={13} aria-hidden="true" className="shrink-0" />
                       </button>
                     ))}
                     <select
-                      className="input ml-auto max-w-[280px]"
+                      className="ml-auto h-8 w-[220px] max-w-full rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
                       aria-label={`${a.username} 에게 지정할 분석`}
                       value={pick[a.username] ?? ""}
                       onChange={(e) => setPick({ ...pick, [a.username]: e.target.value })}
@@ -252,7 +309,7 @@ export default function AccountsPage() {
                       ))}
                     </select>
                     <button
-                      className="btn-primary"
+                      className="inline-flex h-8 items-center whitespace-nowrap rounded-[2px] border border-[var(--primary)] bg-[var(--primary)] px-2.5 text-[13.5px] font-semibold text-white hover:bg-[var(--p-800)] disabled:opacity-50 disabled:cursor-not-allowed"
                       disabled={busy || !pick[a.username]}
                       onClick={async () => {
                         if (await send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(pick[a.username])}`)) {
