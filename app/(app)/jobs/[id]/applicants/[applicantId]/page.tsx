@@ -181,7 +181,7 @@ export default async function ApplicantDetailPage({
             {fitAvg100 == null ? (
               <HeaderStat label="직무적합 평균" value="미산출" muted />
             ) : (
-              <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit="/ 100점" accent />
+              <HeaderStat label="직무적합 평균" value={fitAvg100.toFixed(0)} unit=" / 100점" accent />
             )}
             {aiOn && (
               <HeaderStat
@@ -702,7 +702,7 @@ function HeaderStat({
         {/* 빈 받침이 칸마다 기준선을 위에서 26px 에 묶어, 글자 크기가 달라도 값과 보조 문구 줄이 맞음 */}
         <span aria-hidden className="inline-block h-[26px] w-0" />
         {value}
-        {unit && <span className="text-[13px] font-semibold text-[var(--ink-muted)] ml-1">{unit}</span>}
+        {unit && <span className="text-[13px] font-semibold text-[var(--ink-muted)]">{unit}</span>}
       </div>
       <div className="mt-1.5 min-h-[18px] text-[12px] text-[var(--ink-muted)] truncate max-w-[280px]">{sub}</div>
     </div>
