@@ -105,7 +105,7 @@ export default function LogTab({ data, pick }: { data: TuringMetricsResponse | n
           <select data-log-job aria-label="분석" value={jobId} onChange={(e) => pickJob(e.target.value)} className={select}>
             {!jobs.some((j) => j.job_id === jobId) && <option value={jobId}>{jobId}</option>}
             {jobs.map((j) => (
-              <option key={j.job_id} value={j.job_id}>{nameOf(j)} · {formatStamp(j.created_at.slice(0, 10))}</option>
+              <option key={j.job_id} value={j.job_id}>{nameOf(j)} · {formatStamp(j.request_id ? j.created_at.slice(0, 10) : j.created_at)}</option>
             ))}
           </select>
           <select data-log-applicant aria-label="지원자" value={who ?? ""} onChange={(e) => pickApplicant(e.target.value)} className={`${select} w-[160px]`} disabled={!ids}>

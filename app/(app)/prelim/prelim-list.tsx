@@ -96,6 +96,9 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
   const name = (r: PrelimSummary) => r.notice || r.label || "이름 없는 검토";
   // 확인 글용. 같은 공고명의 검토를 저장명으로 가림
   const who = (r: PrelimSummary) => `"${name(r)}"${r.notice && r.label ? ` (저장명 ${r.label})` : ""}`;
+  // computed_at 은 검토가 끝나야 끝난 시각이 됨. 진행 중이거나 실패한 검토에는 시작한 시각이 들어 있음
+  const unfinished = (r: PrelimSummary) => r.run_status === "running" || r.run_status === "failed";
+  const when = (r: PrelimSummary) => `${unfinished(r) ? "시작" : "종료"} 시간 ${formatTime(r.computed_at)}`;
   // 첨부만 올린 검토는 지원자 목록이 없어 0명
   const people = (r: PrelimSummary) => (r.applicant_count ? `${r.applicant_count}명` : "-");
 
@@ -236,6 +239,10 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               <div key={r.ticket} className={`${TRASH_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
                 <div className="col-span-4 min-w-0">
                   <div title={name(r)} className="text-[16px] font-medium leading-[1.45] text-[var(--ink-muted)] line-clamp-2 break-keep">{name(r)}</div>
+                  {r.notice && r.label && r.label !== r.notice && (
+                    <div title={r.label} className="mt-0.5 text-[13px] text-[var(--ink-soft)] truncate">{r.label}</div>
+                  )}
+                  <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">{when(r)}</div>
                 </div>
                 <div className="col-span-2 text-[15px] tabular-nums text-[var(--ink-muted)]">{r.eval_date ? formatStamp(r.eval_date) : "-"}</div>
                 <div className="col-span-2 text-right text-[15px] tabular-nums text-[var(--ink-muted)]">{people(r)}</div>
@@ -261,7 +268,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                       title="영구 삭제"
                       aria-label="영구 삭제"
                       onClick={() => {
-                        if (confirm(`${who(r)} 검토를 영구 삭제합니다.\n검토 결과·판정·업로드한 파일이 모두 삭제되며 복구할 수 없습니다. 계속하시겠습니까?`))
+                        if (confirm(`${who(r)} 검토를 영구 삭제합니다.\n${when(r)}\n검토 결과·판정·업로드한 파일이 모두 삭제되며 복구할 수 없습니다. 계속하시겠습니까?`))
                           void act(r.ticket, () => prelim.remove(r.ticket, true));
                       }}
                       className="ml-2.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--bad)] px-2.5 py-1.5 text-[13.5px] text-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
@@ -343,7 +350,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
                     )}
                   </div>
                   <div className={`flex items-center justify-end gap-2.5 ${CELL}`}>
-                    <span>{formatTime(r.computed_at)}</span>
+                    <span>{unfinished(r) ? "-" : formatTime(r.computed_at)}</span>
                     <button
                       type="button"
                       disabled={busy === r.ticket}
