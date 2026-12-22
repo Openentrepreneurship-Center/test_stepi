@@ -37,7 +37,7 @@ function formatEta(value: string, startedAt?: string | null) {
   return sameDay ? time : `${p(d.getMonth() + 1)}.${p(d.getDate())} ${time}`;
 }
 
-export const nameOf = (j: JobSummary) => (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
+export const nameOf = (j: { request_id?: string | null }) => (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
 
 export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]; reviewer?: boolean }) {
   const [filter, setFilter] = useState<JobStatus | "all">("all");

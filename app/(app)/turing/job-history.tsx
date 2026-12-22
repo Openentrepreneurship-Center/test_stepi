@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import type { TuringMetricsResponse } from "@/lib/api";
 import { Bar, Skeleton } from "@/components/page-skeleton";
 import { formatStamp } from "@/lib/format-date";
+import { nameOf } from "../jobs/job-list";
 import { fmtValue, JOB_CARD_IDS } from "./overview";
 
 const COLS = "grid-cols-[minmax(120px,1.4fr)_40px_72px_50px_repeat(10,minmax(46px,1fr))]";
@@ -18,7 +19,7 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
   const needle = q.trim().toLowerCase();
   const rows = [...jobs]
     .reverse()
-    .filter((j) => !needle || `${j.request_id ?? ""} ${j.job_id}`.toLowerCase().includes(needle));
+    .filter((j) => !needle || `${nameOf(j)} ${j.job_id}`.toLowerCase().includes(needle));
 
   return (
     <section className="mt-8">
@@ -86,7 +87,7 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
                 className={`grid ${COLS} gap-1.5 items-center px-4 py-3.5 border-b border-[var(--line)] last:border-b-0 hover:bg-[var(--bg-2)] transition text-[14px] tabular-nums`}
               >
                 <div className="min-w-0">
-                  <div className="line-clamp-2 break-keep [overflow-wrap:anywhere] text-[var(--ink)]" title={row.request_id || row.job_id}>{row.request_id || row.job_id}</div>
+                  <div className="line-clamp-2 break-keep [overflow-wrap:anywhere] text-[var(--ink)]" title={nameOf(row)}>{nameOf(row)}</div>
                   <div className="truncate text-[12.5px] text-[var(--ink-muted)]">{formatStamp(row.created_at)}</div>
                 </div>
                 <div className="text-center text-[13px] text-[var(--ink-muted)]">{statusLabel(row.status)}</div>

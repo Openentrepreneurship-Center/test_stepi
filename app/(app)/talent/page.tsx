@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ListChecks, Pencil, Plus, X } from "lucide-react";
 import PageHeader from "@/components/page-header";
 import { Bar, Skeleton, SkeletonCells } from "@/components/page-skeleton";
+import { formatStamp } from "@/lib/format-date";
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { nameOf } from "../jobs/job-list";
 import { api, ApiError, type JobSummary, type TalentAxis, type TalentCriteria, type TalentCriterion, type TalentCriterionInput, type TalentPreviewRow } from "@/lib/api";
 
 type Form = TalentCriterionInput & { item_id: string | null; updated_at: string; saved_name: string };
@@ -445,7 +447,7 @@ function Preview({ axisNo, form }: { axisNo: number; form: Form }) {
           <option value="">분석 선택</option>
           {jobs.map((j) => (
             <option key={j.job_id} value={j.job_id}>
-              {(j.request_id || j.job_id).replace(/^excel:/, "")}
+              {nameOf(j)}{!j.request_id && ` · ${formatStamp(j.created_at)}`}
             </option>
           ))}
         </select>

@@ -179,6 +179,13 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .dtable.fit .jbtns { flex-direction: column; align-items: stretch; }
 /* 학위·사람 이름처럼 짧은 칸은 낱말 가운데서 끊지 않음 */
 .prelim .dtable.fit .kw { overflow-wrap: normal; word-break: keep-all; }
+/* 폭 1280 에서 학교와 근거 칸이 한 글자 폭으로 눌려 한 사람 줄이 700px 까지 늘어나지 않게, 좁은 폭에서는 여백을 줄이고 학과 머리글을 두 줄로 넘김 */
+.prelim .dtable.fit .ai-sch { min-width: 60px; }
+@media (max-width: 1439px) {
+  .prelim .dtable.fit th, .prelim .dtable.fit td { padding-inline: 5px; }
+  .prelim .dtable.fit .ai-major { min-width: 80px; white-space: normal; }
+  .prelim .dtable.fit .ai-why { min-width: 110px; }
+}
 .prelim .tag.wrap { height: auto; min-height: 22px; padding: 2px 8px; white-space: normal; }
 /* 첨부 실적: 지원자 줄(누르면 그 지원자 파일이 펼쳐짐)과 펼친 파일 줄 */
 .prelim .dtable tr.prow { cursor: pointer; }
@@ -442,7 +449,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .staff .ref-head, .prelim .staff .ref-row { grid-template-columns: minmax(170px, 1.1fr) repeat(3, minmax(0, 1fr)) 64px; }
 .prelim .ref-head { padding-top: 12px; padding-bottom: 12px; background: var(--surface); font-size: 13.5px; font-weight: 600; color: var(--muted); position: sticky; top: 0; z-index: 2; }
 .prelim .ref-row { width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: #fff; font: inherit; color: inherit; border-left: 3px solid transparent; }
-.prelim .ref-row:hover { background: #f7f7fc; border-left-color: #c9c7e8; }
+.prelim .ref-row:hover { background: var(--surface); }
 .prelim .ref-row.open { background: var(--surface); border-left-color: transparent; }
 .prelim .ref-row .go { align-self: center; justify-self: end; font-size: 13.5px; color: var(--navy); opacity: 0; white-space: nowrap; }
 .prelim .ref-row:hover .go, .prelim .ref-row:focus-visible .go, .prelim .ref-row .go:has(.ref-saved) { opacity: 1; }
@@ -531,7 +538,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim.ref-head-actions { display: grid; justify-items: end; gap: 8px; }
 .prelim.ref-head-actions .btns { display: flex; gap: 8px; }
 .prelim.ref-head-actions .tpl-link { margin-top: 0; }
-.prelim .upload-note { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #eefaf1; border: 1px solid #a7e3b5; color: #0e6027; font-size: 14.5px; }
+.prelim .upload-note { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); color: #0e6027; font-size: 14.5px; }
 .prelim .upload-note svg { flex-shrink: 0; }
 .prelim .ref-row.rv .stagecell { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .prelim .ref-row .tag, .prelim .ref-col-head .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; font-size: 12px; font-weight: 600; background: var(--surface); color: var(--muted); }
@@ -621,7 +628,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 .prelim .penline .chip { border-color: #f1c0c3; }
 .prelim .penline .rest { margin-left: auto; }
 /* 전공명 AI 비교(확정 제척 아님). 결과는 글자로 구분하고 색은 보조. 제척 확정의 빨강은 쓰지 않음 */
-.prelim .tag.ai-cand { border: 1px solid var(--orange); background: var(--warn-bg); color: var(--warn-text); font-weight: 600; }
+.prelim .tag.ai-cand { border: 1px solid var(--orange); background: #fff; color: var(--warn-text); font-weight: 600; }
 .prelim .tag.ai-rel { border: 1px solid var(--line-strong); background: #fff; color: var(--ink); }
 .prelim .tag.ai-unk { border: 1px dashed var(--line-strong); background: var(--surface); color: var(--muted); }
 .prelim .tag.ai-diff { background: var(--surface); color: var(--muted); }

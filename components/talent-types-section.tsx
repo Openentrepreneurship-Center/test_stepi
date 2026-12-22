@@ -563,7 +563,7 @@ function Block({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             {typeof title === "string" && <span className="mark" />}
-            <h2 className="text-[18px] font-bold tracking-[-0.012em] text-[var(--ink)]">
+            <h2 className="text-[20px] font-bold tracking-[-0.012em] text-[var(--ink)]">
               {title}
               {count && (
                 <span

@@ -61,7 +61,7 @@ function UpWarn({ list }: { list?: string[] }) {
   return (
     <div
       role="note"
-      style={{ background: "var(--warn-bg)", color: "var(--warn-text)", borderBottom: "1px solid var(--line)", padding: "12px 24px", fontSize: 14.5, lineHeight: 1.6 }}
+      style={{ background: "var(--surface)", color: "var(--warn-text)", borderBottom: "1px solid var(--line)", padding: "12px 24px", fontSize: 14.5, lineHeight: 1.6 }}
     >
       {list.map((w, i) => (
         <div key={i}>{w.split(/\*\*(.+?)\*\*/g).map((p, j) => (j % 2 ? <strong key={j}>{p}</strong> : p))}</div>
@@ -85,12 +85,12 @@ export default function InternalTab({ ctx }: { ctx: Ctx }) {
       <th className="kw" style={{ width: 80, minWidth: 80 }}>성명</th>
       <th className="kw">내부직원</th>
       <th className="kw">학위</th>
-      <th>학교</th>
+      <th className="ai-sch">학교</th>
       <th className="kw">지도교수</th>
-      <th>지원자 학과(전공)</th>
-      <th>내부직원 학과(전공)</th>
+      <th className="ai-major">지원자 학과(전공)</th>
+      <th className="ai-major">내부직원 학과(전공)</th>
       <th style={{ width: 112 }}>AI 비교 결과</th>
-      <th>근거</th>
+      <th className="ai-why">근거</th>
       <th style={{ width: 92 }}>담당자 판정</th>
     </tr>
   );

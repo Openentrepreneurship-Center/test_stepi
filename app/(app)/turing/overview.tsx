@@ -7,6 +7,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import type { TuringCard, TuringMetricsResponse, TuringRiskItem } from "@/lib/api";
 import { Bar, Skeleton } from "@/components/page-skeleton";
 import { formatStamp } from "@/lib/format-date";
+import { nameOf } from "../jobs/job-list";
 
 const SECTION_HEAD = "flex items-center gap-2.5 text-[20px] font-bold tracking-[-0.01em]";
 // 분석 건 단위로 잴 수 있어 추이 그래프·평가 내역에 쓰는 지표(FR-008, FR-010)
@@ -111,7 +112,7 @@ export default function Overview({ data, state, risks, risksError, onMore, metri
         <div className="px-5 py-2.5 min-w-0 flex items-center gap-3">
           <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">마지막 분석</span>
           <span className="text-[15px] font-semibold text-[var(--ink)] tabular-nums truncate">
-            {last ? `${formatStamp(last.created_at)} · ${last.request_id || last.job_id} · ${last.applicants_done} / ${last.applicants_total}명` : "고른 기간에 분석이 없습니다"}
+            {last ? `${formatStamp(last.created_at)} · ${nameOf(last)} · ${last.applicants_done} / ${last.applicants_total}명` : "고른 기간에 분석이 없습니다"}
           </span>
         </div>
       </section>
@@ -165,9 +166,9 @@ export default function Overview({ data, state, risks, risksError, onMore, metri
               {risks.slice(0, 5).map((item, idx) => (
                 <li key={`${item.job_id}-${item.applicant_id}-${item.risk_type ?? "x"}-${idx}`} className="border-b border-[var(--line)] last:border-b-0">
                   <Link href={`/jobs/${item.job_id}`} className="flex items-center justify-between gap-3 py-2 hover:bg-[var(--bg-2)] transition">
-                    <div className="min-w-0 truncate tabular-nums" title={item.request_id || item.job_id}>
+                    <div className="min-w-0 truncate tabular-nums" title={`수험번호 ${item.applicant_id} · ${nameOf(item)}`}>
                       <span className="text-[14px] font-semibold text-[var(--ink)]">{item.applicant_id}</span>
-                      <span className="ml-2 text-[12.5px] text-[var(--ink-soft)]">{item.request_id || item.job_id}</span>
+                      <span className="ml-2 text-[12.5px] text-[var(--ink-soft)]">{nameOf(item)}</span>
                     </div>
                     <span className="shrink-0 text-[13px] text-[var(--bad)] tabular-nums">{shortLabel(item)}</span>
                   </Link>
@@ -388,8 +389,8 @@ export function RiskList({ risks, risksError, onLog }: {
                   className={`w-full text-left flex items-center justify-between gap-3 px-4 py-3 text-[var(--ink)] focus-visible:outline-offset-[-2px] transition ${item === cur ? "bg-[var(--bg-2)]" : "hover:bg-[var(--bg-2)]/60"}`}
                 >
                   <div className="min-w-0">
-                    <div className="tabular-nums text-[14.5px] font-semibold truncate">{item.applicant_id}</div>
-                    <div className="tabular-nums text-[12px] text-[var(--ink-soft)] truncate" title={item.request_id || item.job_id}>{item.request_id || item.job_id}</div>
+                    <div className="tabular-nums text-[14.5px] font-semibold truncate" title={`수험번호 ${item.applicant_id}`}>{item.applicant_id}</div>
+                    <div className="tabular-nums text-[12px] text-[var(--ink-soft)] truncate" title={nameOf(item)}>{nameOf(item)}</div>
                   </div>
                   <span className="shrink-0 text-[13px] font-semibold text-[var(--bad)] tabular-nums">{shortLabel(item)}</span>
                 </button>
@@ -418,8 +419,8 @@ function RiskDetail({ item, prev, next, onLog }: { item: TuringRiskItem; prev?: 
     <section data-risk-detail className="panel min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-[20px] font-bold tabular-nums text-[var(--ink)]">{item.applicant_id}</span>
-          <span className="text-[14px] text-[var(--ink-muted)] truncate" title={item.request_id || item.job_id}>{item.request_id || item.job_id}</span>
+          <span className="text-[20px] font-bold tabular-nums text-[var(--ink)]" title={`수험번호 ${item.applicant_id}`}>{item.applicant_id}</span>
+          <span className="text-[14px] text-[var(--ink-muted)] truncate" title={nameOf(item)}>{nameOf(item)}</span>
           <span className="text-[13.5px] font-semibold text-[var(--bad)]">{flag ? flagLabel(item.risk_type) : shortLabel(item)}</span>
         </div>
         <div className="flex gap-2">
@@ -428,7 +429,7 @@ function RiskDetail({ item, prev, next, onLog }: { item: TuringRiskItem; prev?: 
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 rounded-xl border border-[var(--line)] divide-x divide-[var(--line)]">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)] rounded-xl border border-[var(--line)] divide-x divide-[var(--line)]">
         {[
           ["정합률", item.score != null ? `${item.score.toFixed(1)}%` : "-"],
           ["원문에 없음", `${missCount(item)}개`],
@@ -572,7 +573,7 @@ const day = (t: number) => {
 // 가로축은 분석 순서(한 건 한 칸, 눈금은 요청 날짜). 같은 날 여러 건도 나란히 찍힘
 function Trend({ data, card, height, note }: { data: TuringMetricsResponse; card: TuringCard; height: number; note?: string }) {
   const values = series(data, card.id);
-  const points = data.jobs.map((j, i) => ({ i, t: Date.parse(j.created_at), name: j.request_id || j.job_id, value: values[i] }));
+  const points = data.jobs.map((j, i) => ({ i, t: Date.parse(j.created_at), name: nameOf(j), value: values[i] }));
   const missing = points.filter((p) => p.value == null).length;
   // 퍼센트 지표는 5 단위 눈금으로 100 을 넘지 않게 함
   const nums = values.filter((v): v is number => v != null);

@@ -135,7 +135,7 @@ export default async function JobDetailPage({
       {!reviewer && <TalentAiJudgePanel jobId={id} />}
 
       {!!status.warnings?.length && (
-        <div role="note" className="mt-8 border-l-2 border-[var(--gold)] pl-4 py-2">
+        <div role="note" className="mt-8 bg-[var(--bg-2)] border border-[var(--line)] rounded-lg px-3.5 py-2.5">
           <div className="text-[15px] text-[var(--ink)] font-bold mb-1">입력 안내</div>
           <ul className="text-[16px] text-[var(--ink-muted)] space-y-1 break-words">
             {status.warnings.map((w, i) => <li key={i}>{w}</li>)}
@@ -144,7 +144,7 @@ export default async function JobDetailPage({
       )}
 
       {showFailure && !reviewer && (
-        <div className="mt-8 border-l-2 border-[var(--bad)] pl-4 py-2 flex items-start justify-between gap-4">
+        <div className="mt-8 flex items-start justify-between gap-4 bg-[var(--bg-2)] border border-[var(--line)] rounded-lg px-3.5 py-2.5">
           <div>
             <div className="text-[15px] text-[var(--bad)] font-bold mb-1">
               {status.status === "failed" ? "분석 실패" : "일부 지원자 분석 실패"}

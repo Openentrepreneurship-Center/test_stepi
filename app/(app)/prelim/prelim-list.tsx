@@ -236,7 +236,6 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
               <div key={r.ticket} className={`${TRASH_GRID} px-4 py-4 border-b border-[var(--line)] last:border-b-0`}>
                 <div className="col-span-4 min-w-0">
                   <div title={name(r)} className="text-[16px] font-medium leading-[1.45] text-[var(--ink-muted)] line-clamp-2 break-keep">{name(r)}</div>
-                  <div className="mt-0.5 tabular-nums text-[13px] text-[var(--ink-soft)]">{r.ticket}</div>
                 </div>
                 <div className="col-span-2 text-[15px] tabular-nums text-[var(--ink-muted)]">{r.eval_date ? formatStamp(r.eval_date) : "-"}</div>
                 <div className="col-span-2 text-right text-[15px] tabular-nums text-[var(--ink-muted)]">{people(r)}</div>

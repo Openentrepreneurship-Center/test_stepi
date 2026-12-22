@@ -201,6 +201,7 @@ export default async function ApplicantDetailPage({
         ? { value: "미산출", sub: "행정직 미산출", muted: true }
         : { value: "미산출", sub: "채점 결과가 없습니다", muted: true };
 
+  const jobName = (jobStatus?.request_id || "").replace(/^excel:/, "");
 
   return (
     <div className="px-6 lg:px-10 pt-8 pb-28 max-w-[1480px] mx-auto fade-up">
@@ -218,7 +219,7 @@ export default async function ApplicantDetailPage({
       {/* --- Highlights 헤더 카드 (Salesforce record highlights: 식별정보 + 핵심 지표 상시 노출) --- */}
       <header className="panel" data-ask="profile">
         <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
-          <div className="min-w-0">
+          <div className="min-w-0 grow basis-64">
             <div className="flex items-center gap-2.5 mb-2.5">
               <span className="mark" />
               <span className="text-[12.5px] font-bold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
@@ -229,6 +230,11 @@ export default async function ApplicantDetailPage({
             <h1 className="text-[clamp(28px,3.4vw,40px)] font-bold leading-[1.05] tracking-[-0.025em] text-[var(--ink)]">
               {applicant.applicant_id}
             </h1>
+            {jobName && (
+              <p title={jobName} className="mt-2.5 text-[14px] leading-[1.45] text-[var(--ink-muted)] line-clamp-2 break-keep [overflow-wrap:anywhere]">
+                분석명 <span className="ml-1 font-semibold text-[var(--ink)]">{jobName}</span>
+              </p>
+            )}
           </div>
           <div className="flex items-stretch">
             {fitAvg100 == null ? (

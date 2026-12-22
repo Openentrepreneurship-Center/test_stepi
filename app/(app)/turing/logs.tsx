@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { ApiError, api, failReason, type InferenceLog, type TuringMetricsResponse } from "@/lib/api";
 import { Bar, Skeleton } from "@/components/page-skeleton";
 import { formatStamp } from "@/lib/format-date";
+import { nameOf } from "../jobs/job-list";
 
 // 단계 이름은 INFLOG-001 계약의 단계 이름을 화면 말로 옮김
 const STAGE: Record<string, string> = {
@@ -104,7 +105,7 @@ export default function LogTab({ data, pick }: { data: TuringMetricsResponse | n
           <select data-log-job aria-label="분석" value={jobId} onChange={(e) => pickJob(e.target.value)} className={select}>
             {!jobs.some((j) => j.job_id === jobId) && <option value={jobId}>{jobId}</option>}
             {jobs.map((j) => (
-              <option key={j.job_id} value={j.job_id}>{j.request_id || j.job_id} · {formatStamp(j.created_at.slice(0, 10))}</option>
+              <option key={j.job_id} value={j.job_id}>{nameOf(j)} · {formatStamp(j.created_at.slice(0, 10))}</option>
             ))}
           </select>
           <select data-log-applicant aria-label="지원자" value={who ?? ""} onChange={(e) => pickApplicant(e.target.value)} className={`${select} w-[160px]`} disabled={!ids}>
