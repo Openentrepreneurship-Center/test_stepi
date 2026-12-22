@@ -269,7 +269,7 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
                               }
                             }}
                           >
-                            <PrefText value={p.pref.verdict} auto={p.pref.auto} />
+                            <PrefText value={p.pref.verdict} auto={p.pref.auto} points={p.pref.points} />
                           </span>
                         ) : (
                           <span className="no2">-</span>

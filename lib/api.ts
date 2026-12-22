@@ -1010,16 +1010,19 @@ export interface PrelimPersonRow {
   essay_done: boolean; out: string | null;
   penalty?: boolean;
   /** 가산점 증빙 검토 대상자면 구분과 판정(grant·deny·hold, 미판정 null). 대상자 아니면 null */
-  pref?: { cats: string[]; verdict: string | null; auto?: boolean } | null;
+  pref?: { cats: string[]; verdict: string | null; auto?: boolean; points?: string } | null;
 }
 /** 가산점 증빙 검토 한 줄(PRELIM-001) */
 // read·hits: 글자를 읽었는지와 서류 낱말이 나온 구분. 이 기능 전에 검사한 파일에는 없음
 export interface PrelimPrefFile { id: string; file: string; total: number; renderable: boolean; read?: boolean; hits?: string[] }
 export interface PrelimPrefRow {
   no: string; name: string;
-  cats: { cat: string; raw: string }[];
+  /** points: 가점 점수 글("5점", "5~10점", "서류 면제"). api 재시작 전 응답에는 없음 */
+  cats: { cat: string; raw: string; points?: string }[];
   folders: { folder: string; files: PrelimPrefFile[] }[];
   verdict: PrelimVerdict | null;
+  /** 가점 부여일 때 줄 점수 */
+  points?: string | null;
   /** 자동 판정되지 않은 이유 */
   auto_why?: string | null;
 }

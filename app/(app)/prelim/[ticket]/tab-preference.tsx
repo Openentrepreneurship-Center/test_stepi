@@ -15,7 +15,7 @@ const PREF_BTN: [string, string][] = [["grant", "d"], ["deny", "c"], ["hold", "h
 // 한 번에 그리는 쪽 수. 넘으면 원본 다운로드 안내
 const MAX_PAGES = 30;
 
-export function PrefText({ value, auto }: { value?: string | null; auto?: boolean }) {
+export function PrefText({ value, auto, points }: { value?: string | null; auto?: boolean; points?: string | null }) {
   if (!value) return <span className="jtext non">미판정</span>;
   return (
     <>
@@ -28,6 +28,7 @@ export function PrefText({ value, auto }: { value?: string | null; auto?: boolea
           자동
         </span>
       )}
+      {points && <b className="ml-1.5 whitespace-nowrap font-semibold">{points}</b>}
     </>
   );
 }
@@ -36,7 +37,7 @@ export function PrefText({ value, auto }: { value?: string | null; auto?: boolea
 export function PrefVerdict({ row }: { row: PrelimPrefRow }) {
   return (
     <>
-      <PrefText value={row.verdict?.value} auto={row.verdict?.auto} />
+      <PrefText value={row.verdict?.value} auto={row.verdict?.auto} points={row.points} />
       {!row.verdict && row.auto_why && <div className="hint mt-1">{row.auto_why}</div>}
     </>
   );
@@ -47,8 +48,9 @@ export function PrefCats({ row }: { row: PrelimPrefRow }) {
     <div className="grid gap-0.5">
       {row.cats.map((c) => (
         <div key={c.cat}>
-          <span className="font-semibold">{c.cat}</span>
+          <span className="font-semibold">{c.cat}{c.points && ` ${c.points}`}</span>
           {c.raw !== c.cat && <> <span className="text-[var(--ink-muted)]">{c.raw}</span></>}
+          {c.cat === "보훈" && c.points && <div className="hint">최종합격 3명 이하 분야는 보훈 가점 미적용</div>}
         </div>
       ))}
     </div>
