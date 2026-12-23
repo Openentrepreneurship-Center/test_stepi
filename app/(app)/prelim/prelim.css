@@ -392,7 +392,7 @@ html:has(.prelim) { scrollbar-gutter: stable; }
 }
 .prelim { display: grid; gap: 32px; align-content: start; }
 .prelim.result { gap: 24px; }
-/* 바깥 여백은 앱 공통 컨테이너(px-8 py-9 max-w-1400)가 맡음 */
+/* 바깥 여백은 앱 공통 컨테이너(px-6 lg:px-10 py-9 max-w-1480)가 맡음 */
 .prelim { padding: 0; }
 .prelim .xbtn { align-content: center; line-height: 1; }
 .prelim .xbtn svg { display: block; width: 22px; height: 22px; max-width: none; overflow: visible; }

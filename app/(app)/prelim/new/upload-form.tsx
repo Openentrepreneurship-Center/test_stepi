@@ -365,7 +365,7 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
   }
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+    <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
       <PageHeader
         title="신규 분석 생성"
         description={

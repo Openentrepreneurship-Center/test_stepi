@@ -313,7 +313,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
     const gone = error instanceof ApiError && error.status === 410 ? error.reason : null;
     if (!gone && isNotFound(error)) {
       return (
-        <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+        <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
           {head()}
           <div className="mt-10 panel text-center py-16">
             <h2 className="text-[22px] font-bold mb-2">검토를 찾을 수 없습니다.</h2>
@@ -326,7 +326,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
       );
     }
     return (
-      <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+      <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
         {head()}
         <div className="prelim result">
           <div className="empty" role="alert">
@@ -357,7 +357,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
     const failedRun = data.run_status === "failed";
     const line = data.attach_status === "uploading" ? upLine : null;
     return (
-      <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+      <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
         {head(
           <>
             저장명 <b className="font-semibold text-[var(--ink)]">{data.label || "-"}</b>
@@ -385,7 +385,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
   }
   if (!data || !derived || !verdicts) {
     return (
-      <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+      <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
         {head(
           <>
             <Bar className="h-5 w-[min(520px,80%)] mt-1.5" />
@@ -518,7 +518,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
           : `첨부 실적을 검사하고 있습니다${data.attach_total ? `(${data.attach_done ?? 0} / ${data.attach_total}개)` : ""}. 검사가 끝나면 첨부 실적 내 위배, 요약, 블라인드 최종 결과의 숫자가 바뀝니다.`));
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+    <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
       {head(meta, actions, criteriaLink)}
       <div className="prelim result mt-8">
         <div className="tabs" role="tablist">

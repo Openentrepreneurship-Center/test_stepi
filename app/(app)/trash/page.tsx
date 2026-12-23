@@ -11,7 +11,7 @@ export default async function TrashPage() {
   const jobs = list?.items ?? [];
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+    <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
       <TrashHeader />
 
       <section className="mt-8">

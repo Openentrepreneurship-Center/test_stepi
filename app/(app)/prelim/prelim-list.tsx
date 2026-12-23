@@ -113,7 +113,7 @@ export default function PrelimList({ trashed, tabs }: { trashed: boolean; tabs?:
   const { shown: pageRows, pager, reset } = usePager(rows);
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+    <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
       {trashed ? (
         <PageHeader
           eyebrow="사전스크리닝 검토"

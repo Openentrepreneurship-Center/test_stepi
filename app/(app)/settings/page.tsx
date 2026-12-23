@@ -8,7 +8,7 @@ export default function SettingsPage() {
   const { settings, update, hydrated } = useDisplaySettings();
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-3xl">
+    <div className="px-6 lg:px-10 py-9 max-w-3xl">
       <PageHeader
         eyebrow="환경 설정"
         icon={SettingsIcon}

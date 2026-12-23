@@ -118,7 +118,7 @@ export default function CriteriaView({ initial, ticket }: { initial: CriteriaTab
       .catch((e) => setFailed(isNotFound(e) ? "검토를 찾을 수 없습니다." : "검토 결과를 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오."));
   }, [ticket]);
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+    <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
       <PageHeader
         back={ticket ? { href: `/prelim/${encodeURIComponent(ticket)}`, label: "검토 결과" } : { href: "/prelim", label: "검토 현황" }}
         eyebrow="사전스크리닝 검토"

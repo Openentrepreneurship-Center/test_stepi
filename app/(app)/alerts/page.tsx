@@ -75,7 +75,7 @@ export default function AlertsPage() {
   };
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1100px] mx-auto">
+    <div className="px-6 lg:px-10 py-9 max-w-[1100px] mx-auto">
       <PageHeader
         eyebrow="환경 설정"
         icon={BellRing}

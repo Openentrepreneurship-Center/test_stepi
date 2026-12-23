@@ -14,7 +14,7 @@ export default async function FailuresPage({ params }: { params: Promise<{ id: s
 
   if (failuresRes instanceof Error) {
     return (
-      <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto">
+      <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto">
         <PageHeader back={{ href: `/jobs/${id}`, label: "분석 보고" }} eyebrow="지원자 분석" title="실패 원인" />
         <div className="mt-10 panel text-center py-16">
           <h2 className="text-[22px] font-bold mb-2">
@@ -41,7 +41,7 @@ export default async function FailuresPage({ params }: { params: Promise<{ id: s
   const isEmpty = failed_applicants === 0 && !job_cause;
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+    <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
       <TabTitle name={status?.request_id} />
       {running && <JobAutoRefresh />}
 

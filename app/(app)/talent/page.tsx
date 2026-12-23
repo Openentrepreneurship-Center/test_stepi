@@ -131,7 +131,7 @@ export default function TalentCriteriaPage() {
   }
 
   return (
-    <div className="px-8 lg:px-12 py-9 max-w-[1400px] mx-auto fade-up">
+    <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
       <PageHeader
         eyebrow="지원자 분석"
         icon={ListChecks}

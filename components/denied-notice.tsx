@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 export default function DeniedNotice() {
   if (useSearchParams().get("denied") !== "1") return null;
   return (
-    <p role="alert" className="px-8 lg:px-12 pt-6 max-w-[1400px] mx-auto text-[14px] text-[var(--bad)]">
+    <p role="alert" className="px-6 lg:px-10 pt-6 max-w-[1480px] mx-auto text-[14px] text-[var(--bad)]">
       이 계정으로는 볼 수 없는 화면입니다.
     </p>
   );
