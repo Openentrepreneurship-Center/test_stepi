@@ -90,7 +90,7 @@ function CharItems({ explanation }: { explanation: AiDetectionCharExplanation })
 }
 
 /** Rendering and printing only read stored results. */
-export default function AiUsageSection({ detection }: { detection?: AiDetection }) {
+export default function AiUsageSection({ detection, purged }: { detection?: AiDetection; purged?: boolean }) {
   const result = detection?.last_success;
   const explanation = result?.explanation;
   const headline = aiUsageHeadline(detection);
@@ -115,7 +115,7 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
         {result && detection?.status !== "succeeded" && <p className="mt-2">마지막으로 성공한 검토 결과입니다.</p>}
       </section>
 
-      <section aria-label={isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"} className="space-y-3">
+      <section hidden={purged && !result} aria-label={isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"} className="space-y-3">
         <h3 className="text-[17px] font-bold">{isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"}</h3>
         {explanation?.version === "style-contribution-v1" ? <StyleItems result={result!} explanation={explanation} />
           : explanation ? <CharItems explanation={explanation} />

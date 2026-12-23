@@ -493,7 +493,7 @@ export default async function ApplicantDetailPage({
                       <p className="text-[13px] text-[var(--ink-muted)]">원문을 삭제하여 이 분석에서는 AI 검토를 실행할 수 없습니다.</p>
                     ) : <AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} done={!!applicant.ai_detection?.last_success} />}
                   >
-                    <AiUsageSection detection={applicant.ai_detection} />
+                    <AiUsageSection detection={applicant.ai_detection} purged={deptFit?.sources_purged} />
                   </Card>
                 )}
 
