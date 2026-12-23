@@ -321,6 +321,14 @@ export interface DeptFitResponse {
   sources_purged?: boolean;
 }
 
+/** 직군 적합도를 산출하지 않은 까닭. 서버가 준 글을 머리 칸 폭에 맞게 줄임 */
+export const deptSkipLabel = (d: DeptFitResponse): string =>
+  d.job_track.includes("행정")
+    ? "행정직 미산출"
+    : d.skipped_reason?.includes("실패")
+      ? "논문 분석 실패"
+      : "분석된 논문 없음";
+
 
 export type TuringPeriod = "30d" | "90d" | "all";
 
@@ -751,6 +759,9 @@ export const api = {
         applicant_id: string;
         papers_total: number;
         papers_analyzed: number;
+        /** 분석을 기다리거나 하는 중인 논문 파일, 추출·분석에 실패한 논문 파일 */
+        papers_pending?: number;
+        papers_failed?: number;
         top_dept: { department: string; score: number } | null;
         dept_skipped: boolean;
       }[]

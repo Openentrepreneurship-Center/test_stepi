@@ -52,6 +52,8 @@ export default async function JobDetailPage({
         applicantId: s.applicant_id,
         analyzed: s.papers_analyzed,
         totalPapers: s.papers_total,
+        pendingPapers: s.papers_pending ?? 0,
+        failedPapers: s.papers_failed ?? 0,
         topDept: s.top_dept,
         deptSkipped: s.dept_skipped,
       },
@@ -83,6 +85,13 @@ export default async function JobDetailPage({
   const jobName = (status.request_id || "").replace(/^excel:/, "");
   const isRunning = status.status === "running" || status.status === "pending";
   const pct = status.progress.total ? (status.progress.done / status.progress.total) * 100 : 5;
+  // CSV·전체 PDF 는 끝난 분석에서만 서버가 내줌(그 밖에는 409)
+  const exportBlocked =
+    status.status !== "done" && status.status !== "failed"
+      ? "분석이 끝난 뒤 받을 수 있습니다."
+      : result?.results?.length
+        ? undefined
+        : "산출된 결과가 없습니다.";
 
   return (
     <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
@@ -206,9 +215,15 @@ export default async function JobDetailPage({
             </h2>
             {!reviewer && (
               <div className="flex items-center gap-3">
-                <a href={api.resultCsvUrl(id)} className="btn-ghost inline-flex items-center gap-2" target="_blank" rel="noreferrer">
-                  <Download size={13} /> CSV
-                </a>
+                {exportBlocked ? (
+                  <button type="button" disabled title={exportBlocked} className="btn-ghost inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <Download size={13} /> CSV
+                  </button>
+                ) : (
+                  <a href={api.resultCsvUrl(id)} className="btn-ghost inline-flex items-center gap-2" target="_blank" rel="noreferrer">
+                    <Download size={13} /> CSV
+                  </a>
+                )}
                 <BulkPdfButton jobId={id} />
               </div>
             )}
@@ -265,9 +280,16 @@ export default async function JobDetailPage({
                     {summaryFailed ? (
                       <span className="text-[var(--ink-soft)]" title="게재 현황을 불러오지 못하였습니다">확인 불가</span>
                     ) : meta && meta.totalPapers > 0 ? (
-                      <span className="text-[var(--ink)]">
-                        {meta.analyzed} / {meta.totalPapers}건
-                      </span>
+                      <>
+                        <span className="text-[var(--ink)]">
+                          {meta.analyzed} / {meta.totalPapers}건
+                        </span>
+                        {meta.pendingPapers + meta.failedPapers > 0 && (
+                          <div className="mt-0.5 text-[12px] text-[var(--ink-muted)] whitespace-nowrap">
+                            {meta.pendingPapers > 0 ? "분석 중" : `실패 ${meta.failedPapers}건`}
+                          </div>
+                        )}
+                      </>
                     ) : (
                       <span className="text-[var(--ink-soft)]">없음</span>
                     )}

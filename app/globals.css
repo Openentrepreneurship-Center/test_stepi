@@ -248,7 +248,7 @@ html { scrollbar-gutter: stable; }
   letter-spacing: 0.01em;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.btn-ghost:hover { background: var(--ink); color: #fff; }
+.btn-ghost:not(:disabled):hover { background: var(--ink); color: #fff; }
 
 .input {
   background: var(--paper);

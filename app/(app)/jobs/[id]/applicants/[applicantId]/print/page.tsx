@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { api, asError, isNotFound, type PaperDetail } from "@/lib/api";
+import { api, asError, deptSkipLabel, isNotFound, type PaperDetail } from "@/lib/api";
 import RadarCard from "@/components/radar-card";
 import PapersPrintList from "@/components/papers-print-list";
 import TimelineSection from "@/components/timeline-section";
@@ -128,7 +128,7 @@ export default async function ApplicantPrintPage({
     : !deptFit
       ? { value: "불러오지 못하였습니다", muted: true }
       : deptFit.skipped
-        ? { value: "미산출", sub: "행정직 미산출", muted: true }
+        ? { value: "미산출", sub: deptSkipLabel(deptFit), muted: true }
         : { value: "미산출", sub: "채점 결과가 없습니다", muted: true };
 
   const timelineTotal =
@@ -249,7 +249,7 @@ export default async function ApplicantPrintPage({
         {sourceFailed ? (
           <EmptyRow title="학력 · 이력">불러오지 못하였습니다.</EmptyRow>
         ) : timelineTotal === 0 ? (
-          <EmptyRow title="학력 · 이력">기재된 내용이 없습니다.</EmptyRow>
+          <EmptyRow title="학력 · 이력">학력·이력 정보가 없습니다(지원정보 엑셀 미등록).</EmptyRow>
         ) : (
           <Card
             title="학력 · 이력"

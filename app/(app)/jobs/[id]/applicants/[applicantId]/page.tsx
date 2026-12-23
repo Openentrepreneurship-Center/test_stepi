@@ -1,7 +1,7 @@
 import AiDetectionButton from "@/components/ai-detection-button";
 import Link from "next/link";
 import { AlertTriangle, ChevronLeft } from "lucide-react";
-import { api, asError, currentViewer, isNotFound, type FeedbackEntry, type FitEvidence } from "@/lib/api";
+import { api, asError, currentViewer, deptSkipLabel, isNotFound, type FeedbackEntry, type FitEvidence } from "@/lib/api";
 import RadarCard from "@/components/radar-card";
 import FeedbackButtons from "@/components/feedback-buttons";
 import RegenerateSummaryButton from "@/components/regenerate-summary-button";
@@ -201,7 +201,7 @@ export default async function ApplicantDetailPage({
     : !deptFit
       ? { value: "불러오지 못하였습니다", muted: true }
       : deptFit.skipped
-        ? { value: "미산출", sub: "행정직 미산출", muted: true }
+        ? { value: "미산출", sub: deptSkipLabel(deptFit), muted: true }
         : { value: "미산출", sub: "채점 결과가 없습니다", muted: true };
 
   const jobName = (jobStatus?.request_id || "").replace(/^excel:/, "");
