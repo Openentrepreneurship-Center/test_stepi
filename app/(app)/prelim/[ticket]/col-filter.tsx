@@ -102,7 +102,7 @@ function ColMenu({
     const el = pop.current;
     if (!b || !el) return;
     el.style.top = `${b.bottom + 4}px`;
-    el.style.left = `${Math.max(8, Math.min(b.left, innerWidth - 268))}px`;
+    el.style.left = `${Math.max(8, Math.min(b.left, document.documentElement.clientWidth - 268))}px`;
   };
   const follow = (open: boolean) => {
     if (open) addEventListener("scroll", place, true);
