@@ -178,7 +178,10 @@ function loadOnce(jobId: string): void {
       // 서버가 죽었거나 분석이 없음. 화면은 기본 세트로 그리되 status 를 error 로
       // 남겨, 그 값을 저장해 서버를 덮어쓰는 일이 없게 함
       console.warn("[talent-selection] 불러오기 실패:", e);
-      cache.set(jobId, isNotFound(e) ? MISSING : FAILED);
+      // 삭제 항목에 있는 분석(410)은 복구한 뒤 다시 열면 새로 읽게 기억에서 뺌
+      const trashed = e instanceof ApiError && e.status === 410;
+      if (trashed) fetched.delete(jobId);
+      cache.set(jobId, trashed || isNotFound(e) ? MISSING : FAILED);
       notify();
     });
 }
