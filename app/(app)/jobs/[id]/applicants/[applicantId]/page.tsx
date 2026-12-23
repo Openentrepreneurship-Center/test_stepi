@@ -403,7 +403,7 @@ export default async function ApplicantDetailPage({
                   <Card title="직무적합 역량별 근거">
                     {(!fitRes || fitRes.missing) && (
                       <p className="mb-2 text-[15px] text-[var(--ink-muted)]">
-                        {fitRes ? "원문 문장이 남아 있지 않은 분석입니다." : "원문 문장을 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오."}
+                        {fitRes ? "원문을 삭제한 분석이어서 근거 문장을 표시할 수 없습니다." : "원문 문장을 불러오지 못하였습니다. 잠시 후 새로고침해 주십시오."}
                       </p>
                     )}
                     <div>

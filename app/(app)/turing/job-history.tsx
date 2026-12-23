@@ -38,7 +38,7 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="공고 이름 또는 요청 번호"
+              placeholder="분석명 검색"
               className="h-10 w-[260px] pl-9 pr-3 text-[14px] border border-[var(--line-strong)] rounded-lg bg-[var(--paper)]"
             />
           </label>
@@ -48,7 +48,7 @@ export default function JobHistory({ data, state }: { data: TuringMetricsRespons
         <div>
           {data ? (
             <div data-history-head className={`grid ${COLS} gap-1.5 px-4 py-3 bg-[var(--bg-2)] border-b border-[var(--line-strong)] text-[13px] font-semibold text-[var(--ink-muted)]`}>
-              <div>요청 번호 · 요청 시각</div>
+              <div>분석명 · 요청 시각</div>
               <div className="text-center">상태</div>
               <div className="text-right">처리 인원</div>
               <div className="text-right">처리 시간</div>
