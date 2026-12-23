@@ -78,6 +78,11 @@ export default function PaperCard({
               )}
             </p>
           )}
+          {detail?.paper_evidence?.pages_read && (
+            <p className="mt-1 text-[12px] text-[var(--ink-muted)]">
+              전체 {detail.paper_evidence.pages_total}쪽 가운데 앞 {detail.paper_evidence.pages_read}쪽만 확인하였습니다.
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <span className={`text-[12px] ${PAPER_STATUS_TONE[file.status]}`}>
@@ -118,7 +123,7 @@ export default function PaperCard({
       ) : !isAnalyzed ? (
         <div className="px-5 py-8 text-[13px] text-[var(--ink-muted)] text-center">
           {file.status === "extract_fail" || file.status === "analysis_fail"
-            ? "논문 분석에 실패하였습니다."
+            ? <>논문 분석에 실패하였습니다.{file.failure_reason && <><br />{file.failure_reason}</>}</>
             : file.status === "analyzed"
               ? "분석 결과를 불러오지 못하였습니다."
               : "분석 진행 중"}
@@ -127,9 +132,9 @@ export default function PaperCard({
         <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--line)]">
           {/* §1 P-S-R + §3 tech */}
           <div className="p-5 space-y-5">
-            <PSRRow label="문제"  value={detail.paper_problem}  evidence={detail.paper_evidence?.problem} />
-            <PSRRow label="해결" value={detail.paper_solution} evidence={detail.paper_evidence?.solution} />
-            <PSRRow label="결과"   value={detail.paper_result}   evidence={detail.paper_evidence?.result} />
+            <PSRRow label="문제"  value={detail.paper_problem}  evidence={detail.paper_evidence?.problem}  quoted={!detail.paper_evidence?.not_in_text?.includes("problem")} />
+            <PSRRow label="해결" value={detail.paper_solution} evidence={detail.paper_evidence?.solution} quoted={!detail.paper_evidence?.not_in_text?.includes("solution")} />
+            <PSRRow label="결과"   value={detail.paper_result}   evidence={detail.paper_evidence?.result}   quoted={!detail.paper_evidence?.not_in_text?.includes("result")} />
 
             {detail.paper_tech_stack && detail.paper_tech_stack.length > 0 && (
               <div>
@@ -207,10 +212,12 @@ function PSRRow({
   label,
   value,
   evidence,
+  quoted,
 }: {
   label: string;
   value?: string | null;
   evidence?: string | undefined;
+  quoted: boolean;
 }) {
   if (!value) return null;
   return (
@@ -221,7 +228,8 @@ function PSRRow({
       <p className="text-[14px] leading-[1.7] text-[var(--ink)]">{value}</p>
       {evidence && (
         <p className="mt-1.5 text-[12px] leading-[1.65] text-[var(--ink-muted)] italic border-l-2 border-[var(--line-strong)] pl-2.5">
-          “{evidence}”
+          {/* 논문 글에 그대로 있는 문장만 따옴표로 보임 */}
+          {quoted ? `“${evidence}”` : evidence}
         </p>
       )}
     </div>

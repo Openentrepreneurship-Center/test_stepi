@@ -277,6 +277,7 @@ export interface PaperFile {
   analyzed_at?: string | null;
   paper_problem?: string | null;
   paper_strength?: string | null;
+  failure_reason?: string | null;
 }
 
 export interface PaperEvidenceCoord {
@@ -294,7 +295,8 @@ export interface PaperDetail extends PaperFile {
   paper_problem?: string | null;
   paper_solution?: string | null;
   paper_result?: string | null;
-  paper_evidence?: { problem?: string; solution?: string; result?: string } | null;
+  // not_in_text: 논문 글에 없는 근거 칸. pages_read·pages_total: 앞부분만 읽었을 때만 있음
+  paper_evidence?: { problem?: string; solution?: string; result?: string; not_in_text?: string[]; pages_read?: number; pages_total?: number } | null;
   paper_tech_stack?: string[] | null;
   paper_process?: string[] | null;
   paper_strength?: string | null;
