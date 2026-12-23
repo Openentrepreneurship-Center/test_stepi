@@ -50,6 +50,7 @@ export function PrefCats({ row }: { row: PrelimPrefRow }) {
         <div key={c.cat}>
           <span className="font-semibold">{c.cat}{c.points && ` ${c.points}`}</span>
           {c.raw !== c.cat && <> <span className="text-[var(--ink-muted)]">{c.raw}</span></>}
+          {c.schools && <div>{c.schools.join(", ") || "-"}</div>}
           {c.cat === "보훈" && c.points && <div className="hint">최종합격 3명 이하 분야는 보훈 가점 미적용</div>}
         </div>
       ))}

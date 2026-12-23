@@ -1017,8 +1017,8 @@ export interface PrelimPersonRow {
 export interface PrelimPrefFile { id: string; file: string; total: number; renderable: boolean; read?: boolean; hits?: string[] }
 export interface PrelimPrefRow {
   no: string; name: string;
-  /** points: 가점 점수 글("5점", "5~10점", "서류 면제"). api 재시작 전 응답에는 없음 */
-  cats: { cat: string; raw: string; points?: string }[];
+  /** points: 가점 점수 글("5점", "5~10점", "서류 면제"). api 재시작 전 응답에는 없음. schools: 지역인재 구분에만 실리는 대학교명(소재지) */
+  cats: { cat: string; raw: string; points?: string; schools?: string[] }[];
   folders: { folder: string; files: PrelimPrefFile[] }[];
   verdict: PrelimVerdict | null;
   /** 가점 부여일 때 줄 점수 */
