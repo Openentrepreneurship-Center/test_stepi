@@ -15,6 +15,8 @@ import {
   type AxisResult,
   type ApplicantEvaluation,
 } from "@/lib/talent-evaluation";
+import { ApiError } from "@/lib/api";
+import { takeTalentAsk } from "@/lib/show-source";
 import RadarCard from "@/components/radar-card";
 import TalentEvidenceDrawer from "@/components/talent-evidence-drawer";
 import { Bar, Skeleton } from "@/components/page-skeleton";
@@ -105,17 +107,42 @@ export default function TalentTypesSection({
    */
   const triggerRef = useRef<HTMLElement | null>(null);
 
+  /** 분석 결과 질문의 근거로 펼쳐 보일 문항 */
+  const [focusItem, setFocusItem] = useState<string | null>(null);
+  /** 판정 바꾸기가 실패한 문항과 까닭 */
+  const [overrideError, setOverrideError] = useState<{ itemId: string; text: string } | null>(null);
   const [result, setResult] = useState<{ key: string; data?: ApplicantEvaluation; error?: string } | null>(null);
   const requestKey = `${jobId}/${applicantId}`;
   useEffect(() => {
     const controller = new AbortController();
     getEvaluation(jobId, applicantId, controller.signal).then(
-      (data) => { if (!controller.signal.aborted) setResult({ key: requestKey, data }); },
+      (data) => {
+        if (controller.signal.aborted) return;
+        setResult({ key: requestKey, data });
+        const hit = printMode ? undefined : askedItem(data.axes);
+        if (hit) {
+          triggerRef.current = document.activeElement as HTMLElement | null;
+          setFocusItem(hit.itemId);
+          setOpenNo(hit.no);
+        }
+      },
       () => { if (!controller.signal.aborted) setResult({ key: requestKey, error: "인재상 판정 결과를 불러오지 못하였습니다." }); },
     );
     return () => controller.abort();
-  }, [jobId, applicantId, requestKey]);
+  }, [jobId, applicantId, requestKey, printMode]);
   const evaluation = result?.key === requestKey ? result.data : undefined;
+  useEffect(() => {
+    if (!evaluation || printMode) return;
+    const on = () => {
+      const hit = askedItem(evaluation.axes);
+      if (!hit) return;
+      triggerRef.current = document.activeElement as HTMLElement | null;  // 닫으면 누른 근거 단추로 돌아감
+      setFocusItem(hit.itemId);
+      setOpenNo(hit.no);
+    };
+    window.addEventListener("talent-ask", on);
+    return () => window.removeEventListener("talent-ask", on);
+  }, [evaluation, printMode]);
   const axisByNo = useMemo(
     () => new Map((evaluation?.axes ?? []).map((a) => [a.no, a])),
     [evaluation],
@@ -160,10 +187,12 @@ export default function TalentTypesSection({
 
   const openAxis = (axis: AxisResult, el: HTMLElement) => {
     triggerRef.current = el;
+    setFocusItem(null);
     setOpenNo(axis.no);
   };
   const closeDrawer = () => {
     setOpenNo(null);
+    setOverrideError(null);
     triggerRef.current?.focus();
   };
   const opened = openNo === null ? null : (axisByNo.get(openNo) ?? null);
@@ -180,14 +209,19 @@ export default function TalentTypesSection({
     );
   };
 
-  // 판정 바꾸기: 점수와 순위가 같이 바뀌므로 저장 뒤 다시 불러옴. 실패하면 그대로 두고, 저장 중 누른 것은 받지 않음
+  // 판정 바꾸기: 저장 뒤 다시 불러옴(점수·순위가 같이 바뀜). 저장 중 누른 것은 받지 않고, 그사이 남이 바꿨으면(409) 까닭을 적고 새 값을 읽음
   const overriding = useRef(false);
   const override = (item: ItemResult, verdict: Verdict | null) => {
     if (overriding.current) return;
     overriding.current = true;
-    overrideVerdict(jobId, applicantId, item.item_id, verdict)
-      .then(() => getEvaluation(jobId, applicantId))
-      .then((data) => setResult((r) => (r?.key === requestKey ? { key: requestKey, data } : r)), () => {})
+    setOverrideError(null);
+    const reload = () => getEvaluation(jobId, applicantId)
+      .then((data) => setResult((r) => (r?.key === requestKey ? { key: requestKey, data } : r)), () => {});
+    overrideVerdict(jobId, applicantId, item.item_id, verdict, item.overridden ? item.verdict : null)
+      .then(reload, (e: Error) => {
+        setOverrideError({ itemId: item.item_id, text: e.message });
+        if (e instanceof ApiError && e.status === 409) return reload();
+      })
       .finally(() => { overriding.current = false; });
   };
 
@@ -265,7 +299,8 @@ export default function TalentTypesSection({
         ) : (
           <>
             {status === "error" && (
-              <p className="mb-4 text-[14px] leading-[1.6] text-[var(--bad)]">
+              // 인쇄에서는 PDF 변환기가 이 표지를 보고 그 지원자를 실패로 셈(기본 예시를 저장된 값처럼 내보내지 않게)
+              <p data-print-error={printMode ? "talent-set" : undefined} className="mb-4 text-[14px] leading-[1.6] text-[var(--bad)]">
                 선정 인재상을 불러오지 못하였습니다. 아래는 저장된 값이 아니라 기본 예시입니다. 왼쪽 메뉴에서 다시 시도해 주십시오.
               </p>
             )}
@@ -364,7 +399,7 @@ export default function TalentTypesSection({
       </Block>
 
       {opened && (
-        <TalentEvidenceDrawer axis={opened} applicantId={applicantId} onReport={readOnly ? undefined : report} onOverride={readOnly ? undefined : override} onClose={closeDrawer} />
+        <TalentEvidenceDrawer key={`${opened.no}/${focusItem ?? ""}`} axis={opened} applicantId={applicantId} onReport={readOnly ? undefined : report} onOverride={readOnly ? undefined : override} overrideError={overrideError} focusItemId={focusItem} onClose={closeDrawer} />
       )}
     </div>
   );
@@ -375,6 +410,18 @@ export default function TalentTypesSection({
  *
  * 점수 없는 줄은 맨 뒤로 보내고, 그 안에서는 확인되지 않음을 판정 불가보다 앞에 둠
  */
+const squash = (s: string) => s.replace(/\s+/g, "");
+/** 분석 결과 질문이 근거로 든 인재상 문항. 인용에 유형 이름이 함께 있으면 그 유형의 문항을 먼저 고름 */
+function askedItem(axes: AxisResult[]): { no: number; itemId: string } | undefined {
+  const quote = takeTalentAsk();
+  if (!quote) return undefined;
+  const q = squash(quote);
+  const hits = axes.flatMap((a) =>
+    a.items.filter((i) => i.question && q.includes(squash(i.question))).map((i) => ({ no: a.no, itemId: i.item_id, named: q.includes(squash(`${a.axis} 유형`)) })),
+  );
+  return hits.find((h) => h.named) ?? hits[0];
+}
+
 function byScoreDesc(a: AxisResult, b: AxisResult): number {
   if (a.score === null || b.score === null) {
     return (

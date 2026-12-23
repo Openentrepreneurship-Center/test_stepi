@@ -2,7 +2,7 @@
 
 import { MessageSquare, ThumbsUp, ThumbsDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { api, type FeedbackEntry } from "@/lib/api";
+import { api, failText, type FeedbackEntry } from "@/lib/api";
 
 // 서버 의견 길이 한도(schemas.py FeedbackUpsertRequest.comment max_length)
 const MAX_COMMENT = 1000;
@@ -142,7 +142,7 @@ function Buttons({
         window.dispatchEvent(new Event("feedback-saved"));
         after?.();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "오류");
+        setError(failText(e, "저장하지 못하였습니다."));
       }
     });
   };
@@ -322,8 +322,8 @@ function Buttons({
             </div>
           </>
         )}
-        {error && <span className="text-xs text-[var(--bad)]">!</span>}
       </div>
+      {error && <p role="alert" className="text-[12.5px] leading-[1.6] text-[var(--bad)]">{error}</p>}
       {/* 의견 칸: 부적절함을 누르거나 의견 단추로 펼침. 칸을 벗어나거나 닫으면 저장함 */}
       {commentOpen && (
         <div className={commentOnly ? "w-full" : "w-[min(420px,80vw)]"}>

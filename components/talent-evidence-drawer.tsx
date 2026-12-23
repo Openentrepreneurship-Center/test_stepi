@@ -42,6 +42,8 @@ export default function TalentEvidenceDrawer({
   applicantId,
   onReport,
   onOverride,
+  overrideError,
+  focusItemId,
   onClose,
 }: {
   axis: AxisResult;
@@ -50,11 +52,15 @@ export default function TalentEvidenceDrawer({
   onReport?: (item: ItemResult, reported: boolean) => void;
   /** 담당자가 판정을 바꿈. null 은 되돌리기 */
   onOverride?: (item: ItemResult, verdict: Verdict | null) => void;
+  /** 판정 바꾸기가 실패한 문항과 까닭 */
+  overrideError?: { itemId: string; text: string } | null;
+  /** 처음부터 펼쳐 보일 문항(분석 결과 질문의 근거) */
+  focusItemId?: string | null;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   // 펼쳐 놓은 문항. 여러 개를 동시에 열어 비교할 수 있어야 함
-  const [open, setOpen] = useState<string[]>([]);
+  const [open, setOpen] = useState<string[]>(focusItemId ? [focusItemId] : []);
   // 사유를 바로 읽게 처음엔 펼쳐 둠
   const [showN, setShowN] = useState(true);
 
@@ -74,6 +80,10 @@ export default function TalentEvidenceDrawer({
   // 초점을 패널 안에 가두고, 닫힐 때 눌렀던 자리로 돌려줌
   useFocusTrap(dialogRef);
 
+  useEffect(() => {
+    if (focusItemId) dialogRef.current?.querySelector(`[data-item="${CSS.escape(focusItemId)}"]`)?.scrollIntoView({ block: "start" });
+  }, [focusItemId]);
+
   // 패널이 떠 있는 동안 뒤쪽 페이지 스크롤을 잠금
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -91,6 +101,7 @@ export default function TalentEvidenceDrawer({
       applicantId={applicantId}
       onReport={onReport}
       onOverride={onOverride}
+      overrideError={overrideError?.itemId === item.item_id ? overrideError.text : null}
       open={open.includes(item.item_id)}
       onToggle={() => toggle(item.item_id)}
     />
@@ -289,6 +300,7 @@ function ItemRow({
   applicantId,
   onReport,
   onOverride,
+  overrideError,
   open,
   onToggle,
 }: {
@@ -296,6 +308,7 @@ function ItemRow({
   applicantId: string;
   onReport?: (item: ItemResult, reported: boolean) => void;
   onOverride?: (item: ItemResult, verdict: Verdict | null) => void;
+  overrideError: string | null;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -310,7 +323,7 @@ function ItemRow({
     [open, applicantId, item],
   );
   return (
-    <div className="border-b border-[var(--line)] last:border-b-0">
+    <div data-item={item.item_id} className="border-b border-[var(--line)] last:border-b-0">
       <button
         type="button"
         onClick={onToggle}
@@ -421,6 +434,7 @@ function ItemRow({
                   </button>
                 )}
               </div>
+              {overrideError && <p role="alert" className="mt-1.5 text-[12.5px] leading-[1.6] text-[var(--bad)]">{overrideError}</p>}
             </Field>
           )}
         </div>

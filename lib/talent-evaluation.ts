@@ -1,5 +1,5 @@
 import type { JudgedBy, SourceField, ItemFlag } from "./talent-criteria";
-import { apiFetch } from "./api";
+import { apiFetch, readApiError } from "./api";
 export type { JudgedBy, SourceField, ItemFlag };
 
 export type Verdict = "O" | "X" | "N";
@@ -111,12 +111,13 @@ export async function getEvaluation(jobId: string, applicantId: string, signal?:
   if (!res.ok) throw new Error("인재상 판정 결과를 불러오지 못하였습니다.");
   return res.json();
 }
-/** 담당자가 문항 판정을 바꿈. null 이면 AI 판정으로 되돌림 */
-export async function overrideVerdict(jobId: string, applicantId: string, itemId: string, verdict: Verdict | null): Promise<void> {
+/** 담당자가 문항 판정을 바꿈. null 이면 AI 판정으로 되돌림. prev 는 화면이 보던 담당자 판정이고, 그사이 바뀌었으면 409 */
+export async function overrideVerdict(jobId: string, applicantId: string, itemId: string, verdict: Verdict | null, prev: Verdict | null): Promise<void> {
   const res = await apiFetch(
     `/analysis-jobs/${encodeURIComponent(jobId)}/applicants/${encodeURIComponent(applicantId)}/talent-evaluation/items/${encodeURIComponent(itemId)}/verdict`,
-    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verdict }) },
+    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verdict, prev }) },
   );
+  if (res.status === 409) throw await readApiError(res);
   if (!res.ok) throw new Error("저장하지 못하였습니다. 잠시 후 다시 시도해 주십시오.");
 }
 /** 판정 틀림 신고와 취소. 판정은 바뀌지 않음 */

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import type { AiDetection } from "@/lib/api";
 import { aiDetectionStatus } from "@/lib/ai-usage";
-import { failText } from "@/lib/api";
+import { failText, hasHangul } from "@/lib/api";
 
 export default function AiDetectionButton({ jobId, applicantId, running = false, done = false }: { jobId: string; applicantId: string; running?: boolean; done?: boolean }) {
   const router = useRouter();
@@ -28,6 +28,11 @@ export default function AiDetectionButton({ jobId, applicantId, running = false,
         };
         // 403 은 접속 주소 불일치와 web·api 토큰 불일치 두 가지라 응답으로 나눔
         if (response.status === 403 && (await response.json().catch(() => null))?.error !== "origin_not_allowed") errors[403] = "검토 실행 권한을 확인해 주십시오.";
+        // 원문을 지운 분석처럼 서버가 한글로 까닭을 주는 409 는 그 글을 보임
+        if (response.status === 409) {
+          const detail = (await response.json().catch(() => null))?.detail;
+          if (hasHangul(detail)) errors[409] = detail;
+        }
         throw new Error(response.redirected ? "로그인이 필요합니다." : errors[response.status] ?? "검토 요청에 실패하였습니다. 이전 저장 결과는 유지됩니다.");
       }
       const result = await response.json() as AiDetection;

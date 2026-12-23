@@ -2,6 +2,14 @@ const norm = (s: string | null) => (s ?? "").replace(/\s+/g, "");
 // 근거 칸 강조를 지우기까지(ms, 12/7 김준영 "5초쯤")
 const HIT_MS = 5000;
 let hitTimer: ReturnType<typeof setTimeout> | undefined;
+let talentAsk: { quote: string; at: number } | null = null;
+
+/** 인재상 근거의 인용을 한 번 가져감. 인재상 칸이 판정을 불러온 뒤 그 문항의 창을 여는 데 씀 */
+export function takeTalentAsk(): string | null {
+  const t = talentAsk;
+  talentAsk = null;
+  return t && Date.now() - t.at < HIT_MS ? t.quote : null;
+}
 
 /** 상세 화면 칸(data-ask)으로 탭을 옮기고 스크롤해 강조함(분석 결과 질문, 리뷰 모아 보기). 같은 칸이 여럿이면 quote 가 든 칸, 화면에 없으면 missing 을 부름 */
 export function showSource(section: string, quote: string | null, missing: () => void) {
@@ -12,6 +20,9 @@ export function showSource(section: string, quote: string | null, missing: () =>
         detail: section === "talent" ? "talent" : section === "research_summary" ? "paper" : "essay",
       }),
     );
+  // 인재상 칸이 이미 판정을 불러왔으면 바로, 아니면 불러온 뒤 가져감
+  talentAsk = section === "talent" && quote ? { quote, at: Date.now() } : null;
+  if (talentAsk) window.dispatchEvent(new Event("talent-ask"));
   // 누른 단추가 숨은 탭에 남으면 찾은 칸으로 초점을 옮김(키보드로 이어 가게)
   const from = document.activeElement as HTMLElement | null;
   const q = norm(quote);

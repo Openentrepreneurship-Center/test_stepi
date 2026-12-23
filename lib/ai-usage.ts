@@ -16,6 +16,7 @@ export function aiUsageHeadline(detection?: AiDetection): { value: string; unit:
   const notes: string[] = [];
   if (detection?.stale) notes.push("이전 입력 · 재분석 필요");
   if (detection?.status !== "succeeded") notes.push(aiDetectionStatus(detection));
+  if (result.threshold_applied === false) notes.push("비교 안 함(80자 미만 답변 있음)");
   return { value: result.score.toFixed(1), unit: " / 100점", sub: notes.join(" · ") };
 }
 

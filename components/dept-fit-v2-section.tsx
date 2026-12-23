@@ -1,10 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, RefreshCw } from "lucide-react";
 import { failText, api, type DeptFitResponse } from "@/lib/api";
 import DeptFitList from "@/components/dept-fit-list";
 import { Bar, Skeleton } from "@/components/page-skeleton";
+
+// 재계산 뒤 다시 읽는 간격과 기다리는 한도. 한도는 임시값임
+const POLL_MS = 5000;
+const RECOMPUTE_WAIT_MS = 3 * 60_000;
 
 export default function DeptFitV2Section({
   jobId,
@@ -20,7 +25,11 @@ export default function DeptFitV2Section({
 }) {
   const [data, setData] = useState<DeptFitResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [enqueuing, setEnqueuing] = useState(false);
+  const key = `${jobId}/${applicantId}`;
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const enqueuing = busyKey === key;
+  const router = useRouter();
+  const polling = useRef<object | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -38,18 +47,39 @@ export default function DeptFitV2Section({
   useEffect(() => {
     refresh();
   }, [refresh]);
+  // 다른 지원자로 옮기거나 화면을 떠나면 다시 읽기를 멈춤
+  useEffect(() => () => { polling.current = null; setBusyKey(null); }, [jobId, applicantId]);
 
+  // 재계산은 워커가 뒤에서 하므로 계산 시각이 바뀔 때까지 다시 읽고, 바뀌면 위쪽 상위 부서 칸도 다시 그림
   const onRecompute = async () => {
-    setEnqueuing(true);
+    const before = data?.computed_at ?? null;
+    setBusyKey(key);
     try {
       await api.recomputeDeptFit(jobId, applicantId);
-      // 5초 후 1회 폴링
-      setTimeout(refresh, 5000);
     } catch (e) {
       setError(failText(e, "재계산에 실패하였습니다."));
-    } finally {
-      setEnqueuing(false);
+      setBusyKey(null);
+      return;
     }
+    const run = {};
+    polling.current = run;
+    const until = Date.now() + RECOMPUTE_WAIT_MS;
+    const tick = async () => {
+      if (polling.current !== run) return;
+      const res = await api.getDeptFit(jobId, applicantId).catch(() => null);
+      if (polling.current !== run) return;
+      if (res && res.computed_at !== before) {
+        setData(res);
+        setError(null);
+        router.refresh();
+      } else if (Date.now() < until) {
+        setTimeout(tick, POLL_MS);
+        return;
+      }
+      polling.current = null;
+      setBusyKey(null);
+    };
+    setTimeout(tick, POLL_MS);
   };
 
   if (loading) {

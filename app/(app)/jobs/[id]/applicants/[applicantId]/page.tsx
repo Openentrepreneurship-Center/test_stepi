@@ -1,7 +1,8 @@
 import AiDetectionButton from "@/components/ai-detection-button";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AlertTriangle, ChevronLeft } from "lucide-react";
-import { api, asError, currentViewer, deptSkipLabel, isNotFound, type FeedbackEntry, type FitEvidence } from "@/lib/api";
+import { api, ApiError, asError, currentViewer, deptSkipLabel, isNotFound, type FeedbackEntry, type FitEvidence } from "@/lib/api";
 import RadarCard from "@/components/radar-card";
 import FeedbackButtons from "@/components/feedback-buttons";
 import RegenerateSummaryButton from "@/components/regenerate-summary-button";
@@ -15,7 +16,7 @@ import TalentTypesSection from "@/components/talent-types-section";
 import AiUsageSection from "@/components/ai-usage-section";
 import { aiUsageHeadline } from "@/lib/ai-usage";
 import InterviewQuestionsToggle from "@/components/interview-questions-toggle";
-import { cleanReason } from "@/lib/clean-reason";
+import { cleanReason, noEvidenceReason } from "@/lib/clean-reason";
 import ApplicantPdfButton from "@/components/applicant-pdf-button";
 import AskPanel from "@/components/ask-panel";
 import Card from "@/components/card";
@@ -59,6 +60,10 @@ export default async function ApplicantDetailPage({
     ? undefined
     : sourceInputRes?.applicants.find((a) => a.applicant_id === decodedAppId);
 
+  // 접속 기한이 지났거나 지정받지 않은 분석은 새로고침해도 열리지 않으므로 볼 수 없는 화면이라고 알림
+  if (reviewer && resultRes instanceof ApiError && resultRes.status === 403) redirect("/jobs?denied=1");
+  // 삭제 항목으로 보낸 분석은 분석 보고가 안내와 옮겨 갈 단추를 보임
+  if (resultRes instanceof ApiError && resultRes.status === 410) redirect(`/jobs/${id}`);
   // 404 가 아닌 조회 실패를 "찾을 수 없습니다"로 보이면 담당자가 지원자가 지워졌다고 오해함
   if (resultRes instanceof Error && !isNotFound(resultRes)) {
     return (
@@ -421,7 +426,7 @@ export default async function ApplicantDetailPage({
                           <div className="col-span-12 lg:col-span-1">
                             <p className="text-[16.5px] leading-[1.75] text-[var(--ink-muted)]">{cleanReason(v.reason)}</p>
                             {/* 근거와 가까운 자기소개서 원문 문장(ACCT-002 FR-015) */}
-                            {!!fitEvidence[axis]?.length && (
+                            {!!fitEvidence[axis]?.length && !noEvidenceReason(v.reason) && (
                               <ul className="mt-2 space-y-1.5">
                                 {fitEvidence[axis].map((e, i) => (
                                   <li key={i} className="text-[15px] leading-[1.7] text-[var(--ink)]">
@@ -483,7 +488,10 @@ export default async function ApplicantDetailPage({
                   <Card
                     title="AI 사용 의심도 근거"
                     desc="자기소개서의 문체 비율(문장 길이, 문장부호, 띄어쓰기 등)을 비교한 점수입니다. AI 사용 비율이나 작성 확률이 아닙니다."
-                    action={!reviewer && <AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} done={!!applicant.ai_detection?.last_success} />}
+                    action={reviewer ? null : deptFit?.sources_purged ? (
+                      // 원문을 지운 분석은 검토가 늘 409 라 단추 대신 까닭을 둠(직군 적합도 재계산과 같음)
+                      <p className="text-[13px] text-[var(--ink-muted)]">원문을 삭제하여 이 분석에서는 AI 검토를 실행할 수 없습니다.</p>
+                    ) : <AiDetectionButton jobId={id} applicantId={decodedAppId} running={applicant.ai_detection?.status === "running"} done={!!applicant.ai_detection?.last_success} />}
                   >
                     <AiUsageSection detection={applicant.ai_detection} />
                   </Card>
