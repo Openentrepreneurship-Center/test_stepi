@@ -41,30 +41,33 @@ export default function TrashRowActions({ jobId, name }: { jobId: string; name: 
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={restore}
-        disabled={pending}
-        title="복구"
-        aria-label="복구"
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink)] hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-white transition disabled:opacity-50"
-      >
-        <Undo2 size={13} strokeWidth={1.7} />
-        복구
-      </button>
-      <button
-        type="button"
-        onClick={hard}
-        disabled={pending}
-        title="영구 삭제"
-        aria-label="영구 삭제"
-        className="ml-2.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--bad)] px-2.5 py-1.5 text-[13.5px] text-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
-      >
-        <Trash2 size={13} strokeWidth={1.7} />
-        영구 삭제
-      </button>
-      {err && <span className="text-[12px] text-[var(--bad)] ml-2">{err}</span>}
-    </div>
+    <>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={restore}
+          disabled={pending}
+          title="복구"
+          aria-label="복구"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--line-strong)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink)] hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-white transition disabled:opacity-50"
+        >
+          <Undo2 size={13} strokeWidth={1.7} />
+          복구
+        </button>
+        <button
+          type="button"
+          onClick={hard}
+          disabled={pending}
+          title="영구 삭제"
+          aria-label="영구 삭제"
+          className="ml-2.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[var(--bad)] px-2.5 py-1.5 text-[13.5px] text-[var(--bad)] hover:bg-[var(--bad)] hover:text-white transition disabled:opacity-50"
+        >
+          <Trash2 size={13} strokeWidth={1.7} />
+          영구 삭제
+        </button>
+      </div>
+      {/* 단추 아래 한 줄을 통째로 씀. 단추 옆에 두면 좁은 칸에 눌려 여러 줄이 됨 */}
+      {err && <span className="basis-full text-right text-[12px] text-[var(--bad)]">{err}</span>}
+    </>
   );
 }
