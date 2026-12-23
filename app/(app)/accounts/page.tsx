@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, Trash2, Users, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Trash2, Users, X } from "lucide-react";
 import { api, apiFetch, failText, type JobSummary } from "@/lib/api";
+import { toIsoDate } from "@/lib/format-date";
 import PageHeader from "@/components/page-header";
 import PasswordInput from "@/components/password-input";
 import { Bar, SkeletonTable } from "@/components/page-skeleton";
@@ -29,6 +30,59 @@ const day = (iso: string) =>
 const ymd = (d: string) => `${d.replaceAll("-", ". ")}.`;
 
 const ITEM = "flex w-full items-center gap-2 px-3.5 py-2 text-[14px] hover:bg-[var(--bg-2)] disabled:opacity-50";
+
+/** 접속 권한 기한 칸. 브라우저 날짜 칸은 연도가 여섯 자리까지 들어가(202424) 평가기준일처럼 글자로 받고, 달력 단추는 숨긴 날짜 칸을 엶 */
+function UntilField({ value, min, onChange }: { value: string; min: string; onChange: (v: string) => void }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [typing, setTyping] = useState(false);
+  const iso = toIsoDate(value);
+  const bad = !value.trim() ? "" : !iso ? "날짜를 2026-12-31 형식으로 입력해 주십시오." : iso < min ? "접속 권한 기한은 오늘부터 고를 수 있습니다." : "";
+  const showBad = !!bad && !typing;
+  return (
+    <>
+      <div className="relative inline-flex items-center gap-1.5">
+        <label className="inline-flex items-center gap-1.5 text-[var(--ink-muted)]" title="비워 두면 기한 없이 지정합니다.">
+          접속 권한 기한
+          <input
+            ref={(el) => el?.setCustomValidity(bad)}
+            type="text"
+            inputMode="numeric"
+            placeholder="예: 2026-12-31"
+            className="h-8 w-[124px] rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onFocus={() => setTyping(true)}
+            onBlur={() => {
+              setTyping(false);
+              if (iso) onChange(iso);
+            }}
+            aria-invalid={showBad}
+          />
+        </label>
+        <button
+          type="button"
+          className="grid h-8 w-8 flex-none place-items-center rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--primary)]"
+          aria-label="달력"
+          title="달력"
+          onClick={() => picker.current?.showPicker?.()}
+        >
+          <CalendarDays size={16} aria-hidden />
+        </button>
+        <input
+          ref={picker}
+          type="date"
+          min={min}
+          tabIndex={-1}
+          aria-hidden
+          className="pointer-events-none absolute bottom-0 right-0 h-px w-px opacity-0"
+          value={bad ? "" : (iso ?? "")}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+      {showBad && <p className="order-last w-0 min-w-full text-right text-[13px] text-[var(--bad)]">{bad}</p>}
+    </>
+  );
+}
 
 /** 관리자 개인 계정 목록과 만들기·비밀번호 초기화·사용 중지·다시 쓰기(ACCT-001). 바꾼 것은 권한 설정 기록에 남음 */
 export default function AccountsPage() {
@@ -359,8 +413,9 @@ export default function AccountsPage() {
                       className="ml-auto flex flex-wrap items-center justify-end gap-1.5"
                       onSubmit={async (e) => {
                         e.preventDefault();
-                        // 날짜를 비우면 기한 없음
-                        const body = { expires_on: until[a.username] || null };
+                        // 날짜를 비우면 기한 없음. 못 읽는 글은 그대로 보내 서버가 거절하게 함
+                        const text = (until[a.username] ?? "").trim();
+                        const body = { expires_on: text ? (toIsoDate(text) ?? text) : null };
                         if (await send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(pick[a.username])}`, body)) {
                           setPick({ ...pick, [a.username]: "" });
                           setUntil({ ...until, [a.username]: "" });
@@ -386,16 +441,7 @@ export default function AccountsPage() {
                           <option key={j.job_id} value={j.job_id}>{nameOf(j)}</option>
                         ))}
                       </select>
-                      <label className="inline-flex items-center gap-1.5 text-[var(--ink-muted)]" title="비워 두면 기한 없이 지정합니다.">
-                        접속 권한 기한
-                        <input
-                          type="date"
-                          className="h-8 rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
-                          min={today}
-                          value={until[a.username] ?? ""}
-                          onChange={(e) => setUntil({ ...until, [a.username]: e.target.value })}
-                        />
-                      </label>
+                      <UntilField min={today} value={until[a.username] ?? ""} onChange={(v) => setUntil({ ...until, [a.username]: v })} />
                       <button
                         type="submit"
                         className="inline-flex h-8 items-center whitespace-nowrap rounded-[2px] border border-[var(--primary)] bg-[var(--primary)] px-2.5 text-[13.5px] font-semibold text-white hover:bg-[var(--p-800)] disabled:opacity-50 disabled:cursor-not-allowed"
