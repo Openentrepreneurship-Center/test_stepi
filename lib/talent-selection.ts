@@ -138,7 +138,7 @@ export type TalentSnapshot = {
   status: TalentStatus;
   /** 서버에 저장된 세트 대신 기본 예시를 보여주는지 여부 */
   isDefault: boolean;
-  /** 분석이 없음(404). 사이드바가 이 분석 메뉴를 숨김 */
+  /** 분석이 없거나 삭제 항목에 있음(404, 410). 사이드바가 이 분석 메뉴를 숨김 */
   missing?: boolean;
 };
 
@@ -154,7 +154,7 @@ const MISSING: TalentSnapshot = { ...FAILED, missing: true };
 /**
  * 이미 서버에 물어본 분석.
  *
- * 실패해도 여기서 빼지 않음. getSnapshot 은 렌더마다 여러 번 불리므로,
+ * 실패해도 여기서 빼지 않음(삭제 항목 410 만 뺌). getSnapshot 은 렌더마다 여러 번 불리므로,
  * 빼면 곧바로 다시 요청하고 또 실패하고를 끝없이 반복해 브라우저가 멎음.
  * 재시도는 사용자가 새로고침할 때(모듈이 다시 평가될 때) 자연히 일어남
  */
