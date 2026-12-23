@@ -15,7 +15,8 @@ function compare(got: string, expected: string): boolean {
 
 // 로그인 실패 잠금(RATE-001). 화면 서버 메모리라 재시작하면 처음부터 셈
 // logged: 이번 잠금 중 시도를 접근 로그에 남겼는지(AUDIT-001)
-const failures = new Map<string, { at: number[]; lockedUntil: number; logged?: boolean }>();
+// busy: 답을 기다리는 시도 수. 실패와 더해 제한을 넘으면 백엔드에 묻지 않아, 한꺼번에 보내도 제한보다 많이 맞혀 볼 수 없음
+const failures = new Map<string, { at: number[]; lockedUntil: number; busy: number; logged?: boolean }>();
 let warnedBadRule = false;
 
 const WHOLE = /^\s*\d+\s*$/;
@@ -56,6 +57,7 @@ const SERVER_ERROR = "서버 설정 오류입니다. 시스템 관리자에게 �
 // 백엔드가 주는 문구. 화면에는 NO_MATCH 로 보임
 const BAD_LOGIN = "아이디 또는 비밀번호가 올바르지 않습니다.";
 const NO_MATCH = "아이디 또는 비밀번호가 일치하지 않습니다.";
+const TOO_FAST = "요청이 너무 많습니다. 잠시 후 다시 시도해 주십시오.";
 // 로그인 중간 단계 표의 유효 시간. 백엔드 TICKET_SECONDS 와 같음
 const PENDING_SECONDS = 300;
 // 개인 계정 로그인(ACCT-001). 비밀번호 바꾸기 단계의 표는 이 경로에서만 보임
@@ -72,24 +74,6 @@ export async function GET(req: NextRequest) {
   );
 }
 
-/** 비밀번호 확인 전에 먼저 세어 한꺼번에 온 요청이 제한을 넘지 못하게 함. 넘은 것은 거절만 하고 잠그지 않음(맞은 비밀번호를 두 번 누른 사람이 잠기지 않게) */
-function reserve(rule: NonNullable<ReturnType<typeof loginRule>>, addr: string, now: number) {
-  const rec = failures.get(addr) ?? { at: [], lockedUntil: 0 };
-  failures.set(addr, rec);
-  if (rec.lockedUntil > now) return "locked";
-  rec.at = rec.at.filter((t) => t > now - rule.window);
-  if (rec.at.length >= rule.limit) return "over";
-  rec.at.push(now);
-  return rec.at.length;
-}
-
-/** 맞았거나 비밀번호 탓이 아닌 답이면 먼저 센 시도를 되돌림 */
-function release(addr: string, now: number) {
-  const at = failures.get(addr)?.at ?? [];
-  const i = at.indexOf(now);
-  if (i >= 0) at.splice(i, 1);
-}
-
 /** 잠금 중 거절. 잠금 한 번에 첫 시도만 접근 로그에 남김. 거절마다 백엔드를 부르면 잠금이 백엔드를 지켜 주지 못함 */
 async function lockedOut(req: NextRequest, body: Body | null, addr: string, now: number, rule: NonNullable<ReturnType<typeof loginRule>>) {
   const rec = failures.get(addr);
@@ -100,14 +84,12 @@ async function lockedOut(req: NextRequest, body: Body | null, addr: string, now:
   return tooMany(Math.ceil((rec?.lockedUntil ?? now) - now), addr, rule.limit);
 }
 
-/** 실패를 세고 안내를 돌려줌. 잠기면 잠금 안내, 아니면 잠금 기준과 남은 횟수를 덧붙임. counted: reserve 로 이미 센 차례 */
-function countFailure(rule: ReturnType<typeof loginRule>, addr: string, now: number, message: string, counted?: number) {
+/** 실패를 세고 안내를 돌려줌. 잠기면 잠금 안내, 아니면 잠금 기준과 남은 횟수를 덧붙임 */
+function countFailure(rule: ReturnType<typeof loginRule>, addr: string, now: number, message: string) {
   if (!rule) return NextResponse.json({ error: message }, { status: 401 });
-  const rec = failures.get(addr) ?? { at: [], lockedUntil: 0 };
-  if (counted === undefined) rec.at = rec.at.filter((t) => t > now - rule.window).concat(now);
-  const count = counted ?? rec.at.length;
-  // 함께 보낸 다른 요청이 그사이 잠갔으면 잠금 안내
-  if (rec.lockedUntil > now) return tooMany(Math.ceil(rec.lockedUntil - now), addr, rule.limit);
+  const rec = failures.get(addr) ?? { at: [], lockedUntil: 0, busy: 0 };
+  rec.at = rec.at.filter((t) => t > now - rule.window).concat(now);
+  const count = rec.at.length;
   if (count >= rule.limit) {
     rec.lockedUntil = now + rule.lock;
     rec.at = [];
@@ -264,18 +246,27 @@ async function accountPost(
     return res;
   }
 
-  const counted = rule ? reserve(rule, addr, now) : undefined;
-  if (counted === "locked") return lockedOut(req, body, addr, now, rule!);
-  if (counted === "over") return tooMany(rule!.lock, addr, rule!.limit);
-  const r = await backend("/auth/login", { username: body.username ?? "", password: body.password ?? "", addr }, apiSecret);
-  // 백엔드 키가 없거나 다르면 401 이 와도 비밀번호 탓이 아님. 실패로 세지 않음
-  if (r && (r.status === 422 || (r.status === 401 && (await detail(r, "")) === BAD_LOGIN))) {
-    return countFailure(rule, addr, now, NO_MATCH, counted);
+  const rec = failures.get(addr) ?? { at: [], lockedUntil: 0, busy: 0 };
+  if (rule) {
+    failures.set(addr, rec);
+    rec.at = rec.at.filter((t) => t > now - rule.window);
+    if (rec.at.length + rec.busy >= rule.limit)
+      return NextResponse.json({ error: TOO_FAST }, { status: 429, headers: { "Retry-After": "5" } });
   }
-  release(addr, now);
+  let r: Response | null;
+  let wrong = false;
+  rec.busy += 1;
+  try {
+    r = await backend("/auth/login", { username: body.username ?? "", password: body.password ?? "", addr }, apiSecret);
+    // 백엔드 키가 없거나 다르면 401 이 와도 비밀번호 탓이 아님. 실패로 세지 않음
+    wrong = !!r && (r.status === 422 || (r.status === 401 && (await detail(r, "")) === BAD_LOGIN));
+  } finally {
+    rec.busy -= 1;
+  }
+  if (wrong) return countFailure(rule, addr, now, NO_MATCH);
   if (!r) return unreachable();
   if (r.status === 401) return NextResponse.json({ error: SERVER_ERROR }, { status: 500 });
-  if (r.status === 429) return limited(r, "요청이 너무 많습니다. 잠시 후 다시 시도해 주십시오.");
+  if (r.status === 429) return limited(r, TOO_FAST);
   if (!r.ok) return unreachable();
   return proceed(r, secret);
 }
