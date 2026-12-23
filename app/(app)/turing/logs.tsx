@@ -17,16 +17,15 @@ const COLS = "grid grid-cols-[20px_76px_100px_minmax(0,1fr)_150px_72px_minmax(0,
 const NO_API = "이 서버에서 이 분석의 추론 기록을 찾지 못하였습니다. 모델 입력·출력 기록은 기관 서버에서 남습니다.";
 
 type Logs = { key: string; items: InferenceLog[] } | { key: string; error: string } | null;
-export type LogPick = { job: string; applicant: string };
 
 const tokens = (n: number | null) => (n == null ? "-" : n.toLocaleString());
 
 // 지원자 한 명씩 부름. 분석 전체 기록은 입력 전문이 수천 건이라 한 번에 받지 않음
-export default function LogTab({ data, state, pick }: { data: TuringMetricsResponse | null; state: string | null; pick: LogPick | null }) {
+export default function LogTab({ data, state }: { data: TuringMetricsResponse | null; state: string | null }) {
   const jobs = [...(data?.jobs ?? [])].reverse();
   // 처음 고른 분석을 붙잡아 둠(60초 새로고침으로 최근 분석이 바뀌어도 그대로)
-  const [job, setJob] = useState<string | null>(pick?.job ?? jobs[0]?.job_id ?? null);
-  const [applicant, setApplicant] = useState<string | null>(pick?.applicant ?? null);
+  const [job, setJob] = useState<string | null>(jobs[0]?.job_id ?? null);
+  const [applicant, setApplicant] = useState<string | null>(null);
   const [people, setPeople] = useState<{ job: string; ids: string[] } | { job: string; error: string } | null>(null);
   const [logs, setLogs] = useState<Logs>(null);
   const [onlyFailed, setOnlyFailed] = useState(false);

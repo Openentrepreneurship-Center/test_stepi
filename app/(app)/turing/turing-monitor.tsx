@@ -3,23 +3,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, RefreshCcw } from "lucide-react";
 import PageHeader from "@/components/page-header";
-import { failReason, api, type TuringMetricsResponse, type TuringPeriod, type TuringRiskResponse } from "@/lib/api";
-import Overview, { AllMetrics, RiskList, RISK_LIMIT } from "./overview";
+import { failReason, api, type TuringMetricsResponse, type TuringPeriod } from "@/lib/api";
+import Overview, { AllMetrics } from "./overview";
 import JobHistory from "./job-history";
-import LogTab, { type LogPick } from "./logs";
+import LogTab from "./logs";
 import { formatDateTime } from "@/lib/format-date";
 
 // 기간 전체를 다시 세므로(90일 약 1초) 예전 10초보다 길게 둠
 const REFRESH_MS = 60000;
 
-type Tab = "overview" | "metrics" | "risks" | "history" | "logs";
-type Slot<T> = { data: T | null; error: string | null; at: Date | null };
+type Tab = "overview" | "metrics" | "history" | "logs";
+type Slot = { data: TuringMetricsResponse | null; error: string | null; at: Date | null };
 const EMPTY_SLOT = { data: null, error: null, at: null };
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "개요" },
   { key: "metrics", label: "전체 지표" },
-  { key: "risks", label: "검수 권장" },
   { key: "history", label: "평가 내역" },
   { key: "logs", label: "로그" },
 ];
@@ -36,32 +35,18 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
   const [period, setPeriod] = useState<TuringPeriod>(initialPeriod);
   // 개요 추이 그래프 지표
   const [metric, setMetric] = useState("G08");
-  // 검수 권장의 "이 건 로그" 로 고른 분석·지원자. 바뀌면 로그 탭을 새로 그림
-  const [logPick, setLogPick] = useState<LogPick | null>(null);
-  // 두 요청을 따로 들고 있어야 한쪽만 실패해도 다른 쪽 결과를 정상처럼 섞어 보이지 않음
-  const [m, setM] = useState<Slot<TuringMetricsResponse>>(EMPTY_SLOT);
-  const [r, setR] = useState<Slot<TuringRiskResponse>>(EMPTY_SLOT);
+  const [m, setM] = useState<Slot>(EMPTY_SLOT);
 
   // 기간을 빨리 바꾸면 늦게 온 앞 요청이 새 기간 화면을 덮지 않게 가장 최근 요청만 받음
   const seq = useRef(0);
   const load = useCallback(async () => {
     const mine = ++seq.current;
-    const [metricsRes, risksRes] = await Promise.allSettled([
-      api.getTuringMetrics(period),
-      api.getTuringRisks(period, RISK_LIMIT),
-    ]);
-    if (mine !== seq.current) return;
-    const at = new Date();
-    setM((prev) =>
-      metricsRes.status === "fulfilled"
-        ? { data: metricsRes.value, error: null, at }
-        : { ...prev, error: failReason(metricsRes.reason) },
-    );
-    setR((prev) =>
-      risksRes.status === "fulfilled"
-        ? { data: risksRes.value, error: null, at }
-        : { ...prev, error: failReason(risksRes.reason) },
-    );
+    try {
+      const data = await api.getTuringMetrics(period);
+      if (mine === seq.current) setM({ data, error: null, at: new Date() });
+    } catch (e) {
+      if (mine === seq.current) setM((prev) => ({ ...prev, error: failReason(e) }));
+    }
   }, [period]);
 
   useEffect(() => {
@@ -88,21 +73,15 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
     remember(t, period);
   }
   function pickPeriod(p: TuringPeriod) {
-    // 앞 기간 응답이 새 기간 카드·목록처럼 보이지 않게 비움
+    // 앞 기간 응답이 새 기간 카드처럼 보이지 않게 비움
     setM(EMPTY_SLOT);
-    setR(EMPTY_SLOT);
     setPeriod(p);
     remember(tab, p);
   }
 
   const data = m.data && m.data.window.period === period ? m.data : null;
-  const risks = r.data && r.data.window.period === period ? r.data.items : null;
   // 못 불러왔을 때만 글자로 알림. 불러오는 중(data 도 state 도 없음)은 각 화면이 막대로 그림
   const state = data || !m.error ? null : "불러오지 못하였습니다";
-  const failures = [
-    { label: "turing. 지표를", slot: m },
-    { label: "검수 권장 목록을", slot: r },
-  ].filter((f) => f.slot.error);
 
   return (
     <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
@@ -148,45 +127,22 @@ export default function TuringMonitor({ initialTab, initialPeriod }: { initialTa
             className={`h-12 px-5 -mb-px text-[16px] border-b-[3px] transition ${t.key === tab ? "border-[var(--ink)] text-[var(--ink)] font-semibold" : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
           >
             {t.label}
-            {/* 건수를 불러오기 전에도 자리를 남겨 오른쪽 탭이 밀리지 않게 함 */}
-            {t.key === "risks" && (
-              <span className={`ml-1.5 text-[13px] font-semibold tabular-nums text-[var(--ink-muted)] ${risks ? "" : "invisible"}`}>
-                {risks ? <>{risks.length}건{risks.length >= RISK_LIMIT && " 이상"}</> : "0건"}
-              </span>
-            )}
           </button>
         ))}
       </div>
 
-      {failures.length > 0 && (
-        <div className="mt-6 text-[14px] text-[var(--bad)] space-y-1.5">
-          {failures.map(({ label, slot }) => (
-            <div key={label}>
-              {label} 불러오지 못하였습니다.
-              {slot.data != null && slot.at && ` ${clock(slot.at)}에 조회한 이전 결과를 표시합니다.`}
-              <div className="text-[12.5px] text-[var(--ink-muted)] break-all">{slot.error}</div>
-            </div>
-          ))}
+      {m.error && (
+        <div className="mt-6 text-[14px] text-[var(--bad)]">
+          turing. 지표를 불러오지 못하였습니다.
+          {m.data && m.at && ` ${clock(m.at)}에 조회한 이전 결과를 표시합니다.`}
+          <div className="text-[12.5px] text-[var(--ink-muted)] break-all">{m.error}</div>
         </div>
       )}
 
-      {tab === "overview" && (
-        <Overview data={data} state={state} risks={risks} risksError={r.error} onMore={() => pickTab("risks")} metric={metric} setMetric={setMetric} />
-      )}
+      {tab === "overview" && <Overview data={data} state={state} metric={metric} setMetric={setMetric} />}
       {tab === "metrics" && <AllMetrics data={data} state={state} />}
-      {tab === "risks" && (
-        <RiskList
-          risks={risks}
-          risksError={r.error}
-          onLog={(job, applicant) => {
-            setLogPick({ job, applicant });
-            pickTab("logs");
-            window.scrollTo(0, 0);
-          }}
-        />
-      )}
       {tab === "history" && <JobHistory data={data} state={state} />}
-      {tab === "logs" && <LogTab key={logPick ? `${logPick.job}:${logPick.applicant}` : "none"} data={data} state={state} pick={logPick} />}
+      {tab === "logs" && <LogTab data={data} state={state} />}
     </div>
   );
 }

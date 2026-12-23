@@ -412,31 +412,6 @@ export interface TuringMetricsResponse {
   }>;
 }
 
-export interface TuringRiskItem {
-  risk_type?: "faithfulness" | "nli_contradiction" | "llm_contradiction" | "llm_unsupported";
-  job_id: string;
-  request_id: string | null;
-  applicant_id: string;
-  score: number | null;
-  checked?: number;
-  confirmed?: number;
-  numeric_misses: string[];
-  entity_misses: string[];
-  invalid_quotes?: { text: string; where: "summary" | "axis_reason" | "dept_reason" }[];
-  empty_summaries?: { question_id: string; question: string }[];
-  verdict?: "contradiction" | "unsupported" | "faithful" | null;
-  reason?: string | null;
-  nli_contradictions?: Array<{
-    generated: string;
-    source: string;
-    qid?: string | null;
-    max_con: number;
-    max_ent: number;
-    reason?: string | null;
-  }>;
-  generated_excerpt: string;
-}
-
 // INFLOG-001 추론 기록 한 건(모델 요청 한 번). 기관 백엔드에만 있음, 연구실은 404
 export interface InferenceLog {
   id: number;
@@ -452,12 +427,6 @@ export interface InferenceLog {
   completion_tokens: number | null;
   status: "ok" | "error";
   error: string | null;
-}
-
-export interface TuringRiskResponse {
-  generated_at: string;
-  window: { jobs: number; period: TuringPeriod | null; job_id?: string | null };
-  items: TuringRiskItem[];
 }
 
 export interface FeedbackEntry {
@@ -658,8 +627,6 @@ export const api = {
       `/core-passed-baseline`,
     ),
   getTuringMetrics: (period: TuringPeriod = "90d") => http<TuringMetricsResponse>(`/turing/metrics?period=${period}`),
-  getTuringRisks: (period: TuringPeriod = "90d", maxItems = 8) =>
-    http<TuringRiskResponse>(`/turing/hallucination-risks?period=${period}&max_items=${maxItems}`),
   getInferenceLogs: (jobId: string, applicantId: string) =>
     http<{ items: InferenceLog[]; total: number }>(
       `/analysis-jobs/${encodeURIComponent(jobId)}/inference-logs?applicant_id=${encodeURIComponent(applicantId)}`,

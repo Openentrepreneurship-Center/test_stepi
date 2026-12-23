@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { Fragment, useState } from "react";
-import { Activity, AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { TuringCard, TuringMetricsResponse, TuringRiskItem } from "@/lib/api";
+import type { TuringCard, TuringMetricsResponse } from "@/lib/api";
 import { Bar, Skeleton } from "@/components/page-skeleton";
 import { formatStamp } from "@/lib/format-date";
 import { nameOf } from "../jobs/job-list";
@@ -14,9 +13,6 @@ const SECTION_HEAD = "flex items-center gap-2.5 text-[20px] font-bold tracking-[
 export const JOB_CARD_IDS = ["O01", "O03", "O04", "O12", "G01", "G02", "S01", "G03", "G08", "F03"];
 // 개요 지표 카드 6장(CHG-006)
 const KPI_IDS = ["O01", "O03", "G01", "G08", "S01", "F03"];
-// 검수 권장 목록을 이만큼 받아 건수로도 씀. 넘으면 "이상" 으로 표시
-export const RISK_LIMIT = 100;
-const QUOTE_PLACE = { summary: "요약", axis_reason: "5축 사유", dept_reason: "직군 적합도 사유" };
 const DENOMINATOR: Record<string, string> = {
   O01: "요청 {n}명", O03: "분석 {n}건", O04: "분석 {n}건", O12: "문항 {n}개", G01: "숫자 {n}개", G02: "기관 이름 {n}개",
   S01: "지원자 {n}명", G03: "인용 {n}개", G08: "항목 {n}개", F03: "지원자 {n}명", A01: "확정·기각 {n}건", A06: "확정·기각 {n}건", U02: "판정 {n}건",
@@ -57,16 +53,12 @@ function detailLine(card: TuringCard) {
   return null;
 }
 
-const riskCount = (risks: TuringRiskItem[]) => `${risks.length}건${risks.length >= RISK_LIMIT ? " 이상" : ""}`;
 // 분석 건별 값(요청 시각 순). 작은 추이와 큰 추이가 같이 씀
 const series = (data: TuringMetricsResponse, id: string) => data.jobs.map((j) => j.job_cards?.find((c) => c.id === id)?.value ?? null);
 
-export default function Overview({ data, state, risks, risksError, onMore, metric, setMetric }: {
+export default function Overview({ data, state, metric, setMetric }: {
   data: TuringMetricsResponse | null;
   state: string | null;
-  risks: TuringRiskItem[] | null;
-  risksError: string | null;
-  onMore: () => void;
   metric: string;
   setMetric: (id: string) => void;
 }) {
@@ -91,30 +83,18 @@ export default function Overview({ data, state, risks, risksError, onMore, metri
             </div>
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="panel lg:col-span-2 h-[300px]"><Bar className="h-5 w-48" /></div>
-          <div className="panel h-[300px]"><Bar className="h-5 w-32" /></div>
-        </div>
+        <div className="mt-4 panel h-[300px]"><Bar className="h-5 w-48" /></div>
       </Skeleton>
     );
   }
 
   return (
     <>
-      <section data-status-line className="mt-5 panel !p-0 flex flex-wrap items-stretch divide-x divide-[var(--line)]">
-        <button type="button" data-status="risks" onClick={onMore} className="px-5 py-2.5 inline-flex items-center gap-3 hover:bg-[var(--bg-2)] transition rounded-l-xl">
-          <span className="text-[13px] text-[var(--ink-muted)]">검수 권장</span>
-          <span className={`inline-flex items-center gap-1 text-[15px] font-semibold tabular-nums ${risks?.length ? "text-[var(--bad)]" : "text-[var(--ink)]"}`}>
-            {risks ? riskCount(risks) : risksError ? "-" : <Bar className="h-4 w-12" />}
-            <ChevronRight size={14} className="text-[var(--ink-muted)]" aria-hidden="true" />
-          </span>
-        </button>
-        <div className="px-5 py-2.5 min-w-0 flex items-center gap-3">
-          <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">마지막 분석</span>
-          <span className="text-[15px] font-semibold text-[var(--ink)] tabular-nums truncate">
-            {last ? `${formatStamp(last.created_at)} · ${nameOf(last)} · ${last.applicants_done} / ${last.applicants_total}명` : "고른 기간에 분석이 없습니다"}
-          </span>
-        </div>
+      <section data-status-line className="mt-5 panel !px-5 !py-2.5 flex items-center gap-3">
+        <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">마지막 분석</span>
+        <span className="text-[15px] font-semibold text-[var(--ink)] tabular-nums truncate">
+          {last ? `${formatStamp(last.created_at)} · ${nameOf(last)} · ${last.applicants_done} / ${last.applicants_total}명` : "고른 기간에 분석이 없습니다"}
+        </span>
       </section>
 
       <section data-cards className="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -129,60 +109,24 @@ export default function Overview({ data, state, risks, risksError, onMore, metri
         ))}
       </section>
 
-      <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        <section data-trend data-metric={selected?.id} className="panel lg:col-span-2 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h2 className={SECTION_HEAD}><span className="mark" />분석 건별 추이</h2>
-            {charted.length > 0 && (
-              <select
-                aria-label="추이 지표"
-                value={selected?.id}
-                onChange={(e) => setMetric(e.target.value)}
-                className="h-9 px-3 text-[14px] border border-[var(--line-strong)] rounded-lg bg-[var(--paper)]"
-              >
-                {charted.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            )}
-          </div>
-          {selected ? <Trend data={data} card={selected} height={210} note="위 카드나 지표 목록으로 바꿉니다" /> : (
-            <div className="py-10 text-center text-[14px] text-[var(--ink-muted)]">고른 기간에 분석이 없습니다.</div>
+      <section data-trend data-metric={selected?.id} className="mt-4 panel min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <h2 className={SECTION_HEAD}><span className="mark" />분석 건별 추이</h2>
+          {charted.length > 0 && (
+            <select
+              aria-label="추이 지표"
+              value={selected?.id}
+              onChange={(e) => setMetric(e.target.value)}
+              className="h-9 px-3 text-[14px] border border-[var(--line-strong)] rounded-lg bg-[var(--paper)]"
+            >
+              {charted.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
           )}
-        </section>
-
-        <section data-risk-top className="panel min-w-0 flex flex-col">
-          <h2 className={`${SECTION_HEAD} mb-3`}><span className="mark" />검수 권장 분석</h2>
-          {risks === null ? (
-            risksError ? (
-              <div className="py-6 text-[14px] text-[var(--ink-muted)]">검수 권장 목록을 불러오지 못하였습니다.</div>
-            ) : (
-              <Skeleton label="검수 권장 목록을 불러오는 중입니다" className="space-y-4">
-                {[0, 1, 2, 3, 4].map((i) => <Bar key={i} className="h-9 w-full" />)}
-              </Skeleton>
-            )
-          ) : risks.length === 0 ? (
-            <div className="py-6 text-[14px] text-[var(--ink-muted)]">검수가 필요한 항목이 없습니다.</div>
-          ) : (
-            <ul className="flex-1">
-              {risks.slice(0, 5).map((item, idx) => (
-                <li key={`${item.job_id}-${item.applicant_id}-${item.risk_type ?? "x"}-${idx}`} className="border-b border-[var(--line)] last:border-b-0">
-                  <Link href={`/jobs/${item.job_id}`} className="flex items-center justify-between gap-3 py-2 hover:bg-[var(--bg-2)] transition">
-                    <div className="min-w-0 truncate tabular-nums" title={`수험번호 ${item.applicant_id} · ${nameOf(item)}`}>
-                      <span className="text-[14px] font-semibold text-[var(--ink)]">{item.applicant_id}</span>
-                      <span className="ml-2 text-[12.5px] text-[var(--ink-soft)]">{nameOf(item)}</span>
-                    </div>
-                    <span className="shrink-0 text-[13px] text-[var(--bad)] tabular-nums">{shortLabel(item)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {risks && risks.length > 0 && (
-            <button type="button" onClick={onMore} className="mt-2 self-end inline-flex items-center gap-1 text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)]">
-              전체 보기 {riskCount(risks)} <ChevronRight size={14} />
-            </button>
-          )}
-        </section>
-      </div>
+        </div>
+        {selected ? <Trend data={data} card={selected} height={210} note="위 카드나 지표 목록으로 바꿉니다" /> : (
+          <div className="py-10 text-center text-[14px] text-[var(--ink-muted)]">고른 기간에 분석이 없습니다.</div>
+        )}
+      </section>
     </>
   );
 }
@@ -315,193 +259,6 @@ export function AllMetrics({ data, state }: { data: TuringMetricsResponse | null
   );
 }
 
-// 검수 권장 유형. 지금 화면의 이름을 그대로 씀
-const kindOf = (item: TuringRiskItem) => {
-  switch (item.risk_type) {
-    case "llm_contradiction": return "내용 모순";
-    case "llm_unsupported": return "근거 없음";
-    case "nli_contradiction": return "자료와 불일치";
-    default: return "정합률";
-  }
-};
-const shortLabel = (item: TuringRiskItem) => (isFlag(item) ? kindOf(item) : `정합률 ${item.score != null ? `${item.score.toFixed(1)}%` : "-"}`);
-const missCount = (item: TuringRiskItem) => item.numeric_misses.length + item.entity_misses.length + (item.invalid_quotes?.length ?? 0);
-
-export function RiskList({ risks, risksError, onLog }: {
-  risks: TuringRiskItem[] | null;
-  risksError: string | null;
-  onLog: (job: string, applicant: string) => void;
-}) {
-  const [pickedKind, setPickedKind] = useState<string | null>(null);
-  const [at, setAt] = useState(0);
-  const kinds = [...new Set((risks ?? []).map(kindOf))];
-  // 새로고침·기간 변경으로 고른 유형이 사라지거나 목록이 줄면 있는 범위로 맞춤
-  const kind = pickedKind && (kinds as string[]).includes(pickedKind) ? pickedKind : null;
-  const shown = (risks ?? []).filter((r) => !kind || kindOf(r) === kind);
-  const i = Math.max(0, Math.min(at, shown.length - 1));
-  const cur = shown[i];
-  const pickKind = (k: string | null) => { setPickedKind(k); setAt(0); };
-  // 목록이 RISK_LIMIT 에서 잘렸으면 유형별 건수도 그 이상일 수 있음
-  const more = risks && risks.length >= RISK_LIMIT ? " 이상" : "";
-
-  if (risks === null) {
-    return risksError ? (
-      <div className="mt-8 py-10 px-4 text-[14px] text-[var(--ink-muted)]">검수 권장 목록을 불러오지 못하였습니다.</div>
-    ) : (
-      <Skeleton label="검수 권장 목록을 불러오는 중입니다" className="mt-8 grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-4">
-        <div className="space-y-2">{[0, 1, 2, 3, 4].map((i) => <Bar key={i} className="h-14 w-full" />)}</div>
-        <div className="panel h-[360px]"><Bar className="h-5 w-48" /></div>
-      </Skeleton>
-    );
-  }
-
-  return (
-    <section data-risk-list className="mt-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="inline-flex rounded-lg border border-[var(--line-strong)] overflow-hidden" role="group" aria-label="유형">
-          {[null, ...(kinds.length > 1 ? kinds : [])].map((k) => (
-            <button
-              key={k ?? "all"}
-              type="button"
-              aria-pressed={kind === k}
-              onClick={() => pickKind(k)}
-              className={`px-3.5 h-9 text-[14px] border-l border-[var(--line)] first:border-l-0 transition ${kind === k ? "bg-[var(--ink)] text-white font-semibold" : "bg-[var(--paper)] text-[var(--ink-2)] hover:bg-[var(--bg-2)]"}`}
-            >
-              {k ?? "전체"} <span className="tabular-nums">{k ? `${risks.filter((r) => kindOf(r) === k).length}건${more}` : riskCount(risks)}</span>
-            </button>
-          ))}
-        </div>
-        <span className="inline-flex items-center gap-2 text-[13px] text-[var(--ink-muted)]"><AlertTriangle size={14} /> 제출 자료와 일치하지 않을 가능성이 있는 항목</span>
-      </div>
-
-      {risks.length === 0 ? (
-        <div className="panel py-10 text-[14px] text-[var(--ink-muted)]">검수가 필요한 항목이 없습니다.</div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-4 items-start">
-          <ul className="bg-[var(--paper)] border border-[var(--line-strong)] rounded-xl overflow-hidden max-h-[720px] overflow-y-auto">
-            {shown.map((item, idx) => (
-              <li key={`${item.job_id}-${item.applicant_id}-${item.risk_type ?? "x"}-${idx}`} className="border-b border-[var(--line)] last:border-b-0">
-                <button
-                  type="button"
-                  data-risk-item
-                  aria-current={item === cur}
-                  onClick={() => setAt(idx)}
-                  className={`w-full text-left flex items-center justify-between gap-3 px-4 py-3 text-[var(--ink)] focus-visible:outline-offset-[-2px] transition ${item === cur ? "bg-[var(--bg-2)]" : "hover:bg-[var(--bg-2)]/60"}`}
-                >
-                  <div className="min-w-0">
-                    <div className="tabular-nums text-[14.5px] font-semibold truncate" title={`수험번호 ${item.applicant_id}`}>{item.applicant_id}</div>
-                    <div className="tabular-nums text-[12px] text-[var(--ink-soft)] truncate" title={nameOf(item)}>{nameOf(item)}</div>
-                  </div>
-                  <span className="shrink-0 text-[13px] font-semibold text-[var(--bad)] tabular-nums">{shortLabel(item)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {cur && (
-            <RiskDetail
-              item={cur}
-              prev={i > 0 ? () => setAt(i - 1) : undefined}
-              next={i < shown.length - 1 ? () => setAt(i + 1) : undefined}
-              onLog={() => onLog(cur.job_id, cur.applicant_id)}
-            />
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function RiskDetail({ item, prev, next, onLog }: { item: TuringRiskItem; prev?: () => void; next?: () => void; onLog: () => void }) {
-  const flag = isFlag(item);
-  const nli = item.nli_contradictions?.[0];
-  const nav = "h-9 w-10 inline-flex items-center justify-center rounded-lg border border-[var(--line-strong)] text-[var(--ink-2)] hover:bg-[var(--bg-2)] disabled:opacity-40 disabled:hover:bg-transparent";
-  return (
-    <section data-risk-detail className="panel min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-[20px] font-bold tabular-nums text-[var(--ink)]" title={`수험번호 ${item.applicant_id}`}>{item.applicant_id}</span>
-          <span className="text-[14px] text-[var(--ink-muted)] truncate" title={nameOf(item)}>{nameOf(item)}</span>
-          <span className="text-[13.5px] font-semibold text-[var(--bad)]">{flag ? flagLabel(item.risk_type) : shortLabel(item)}</span>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" aria-label="이전" onClick={prev} disabled={!prev} className={nav}><ChevronLeft size={16} /></button>
-          <button type="button" aria-label="다음" onClick={next} disabled={!next} className={nav}><ChevronRight size={16} /></button>
-        </div>
-      </div>
-
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)] rounded-xl border border-[var(--line)] divide-x divide-[var(--line)]">
-        {[
-          ["정합률", item.score != null ? `${item.score.toFixed(1)}%` : "-"],
-          ["원문에 없음", `${missCount(item)}개`],
-          ["검사 · 확인", item.checked != null ? `검사\u00a0${item.checked} ·\u00a0확인\u00a0${item.confirmed ?? 0}` : "-"],
-        ].map(([label, value]) => (
-          <div key={label} className="px-4 py-3">
-            <div className="text-[12.5px] text-[var(--ink-muted)]">{label}</div>
-            <div className="numeral text-[24px] leading-tight text-[var(--ink)]">{value}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-5 grid grid-cols-1 xl:grid-cols-2 gap-5">
-        <div className="min-w-0">
-          <div className="mb-2 text-[13.5px] font-semibold text-[var(--ink-2)]">AI 분석</div>
-          <p className="text-[14.5px] leading-[1.9] text-[var(--ink)] break-keep">
-            {flag && nli ? nli.generated : <Marked text={item.generated_excerpt} misses={[...item.numeric_misses, ...item.entity_misses]} />}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-xl border border-[var(--line)] p-4 text-[13.5px] leading-relaxed text-[var(--ink)] space-y-2">
-          {flag ? (
-            <>
-              <div><span className="font-semibold text-[var(--ink-2)]">실제 자료</span> {nli?.source || "-"}</div>
-              {item.reason && <div><span className="font-semibold text-[var(--ink-2)]">확인 사유</span> {item.reason}</div>}
-            </>
-          ) : (
-            <>
-              <div>{misses(item.numeric_misses, "숫자")}</div>
-              <div>{misses(item.entity_misses, "이름·기관")}</div>
-              {item.invalid_quotes?.map((q, i) => <div key={i}>원문에 없음 · {QUOTE_PLACE[q.where]}: {q.text}</div>)}
-              {!!item.empty_summaries?.length && <div>요약이 빈 문항 {item.empty_summaries.map((e) => e.question || e.question_id).join(", ")}</div>}
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-5 pt-4 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[12.5px] text-[var(--ink-muted)]">숫자·기관 이름·따옴표 글을 제출 자료와 글자로 대조합니다.</span>
-        <div className="flex gap-2">
-          <button type="button" onClick={onLog} className="btn-ghost inline-flex items-center gap-2"><Activity size={14} /> 이 건 로그</button>
-          <Link href={`/jobs/${item.job_id}/applicants/${encodeURIComponent(item.applicant_id)}`} className="btn-ghost inline-flex items-center gap-2">
-            <ExternalLink size={14} /> 분석 결과 열기
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// 제출 자료에 없는 숫자·이름에 점선 밑줄과 '원문에 없음' 을 붙임
-function Marked({ text, misses }: { text: string; misses: string[] }) {
-  const words = [...new Set(misses.filter(Boolean))].sort((a, b) => b.length - a.length);
-  if (!words.length) return <>{text}</>;
-  // 숫자로 시작·끝나는 말은 다른 숫자 속(2023 의 3 등)에서 잡히지 않게 앞뒤에 숫자가 없을 때만
-  const pat = (w: string) => {
-    const e = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return `${/^\d/.test(w) ? "(?<![\\d.])" : ""}${e}${/\d$/.test(w) ? "(?![\\d])" : ""}`;
-  };
-  const re = new RegExp(`(${words.map(pat).join("|")})`, "g");
-  return (
-    <>
-      {text.split(re).map((part, i) =>
-        i % 2 === 1 ? (
-          <span key={i} data-miss className="whitespace-nowrap font-semibold text-[var(--bad)] underline decoration-dashed decoration-[var(--bad)] underline-offset-4">
-            {part}<sup className="ml-0.5 text-[10.5px] font-semibold no-underline">원문에 없음</sup>
-          </span>
-        ) : part,
-      )}
-    </>
-  );
-}
-
 function MetricCard({ card, values, active, onPick }: { card: TuringCard; values: (number | null)[]; active?: boolean; onPick?: () => void }) {
   const den = denominator(card, card.denominator);
   // 원인·제외 건수 같은 덧붙임은 카드에 마우스를 올리면 보임(읽기 프로그램에는 글자로)
@@ -612,21 +369,4 @@ function Trend({ data, card, height, note }: { data: TuringMetricsResponse; card
       {caption && <div className="mt-2 text-[12.5px] text-[var(--ink-muted)]">{caption}</div>}
     </>
   );
-}
-
-function misses(items: string[], label: string) {
-  if (items.length === 0) return `${label} 모두 일치`;
-  return `자료에 없는 ${label} ${items.join(", ")}`;
-}
-
-function flagLabel(rt?: TuringRiskItem["risk_type"]) {
-  switch (rt) {
-    case "llm_contradiction": return "분석 내용 간 상호 모순";
-    case "llm_unsupported": return "제출 자료에 근거 없음";
-    default: return "제출 자료와 불일치 가능성";
-  }
-}
-
-function isFlag(item: TuringRiskItem) {
-  return item.risk_type === "nli_contradiction" || item.risk_type === "llm_contradiction" || item.risk_type === "llm_unsupported";
 }
