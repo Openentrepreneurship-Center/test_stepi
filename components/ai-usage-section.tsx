@@ -47,7 +47,7 @@ function StyleItems({ result, explanation }: { result: NonNullable<AiDetection["
         {compared && <div className="absolute -inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-[var(--ink)]" />}
       </div>
     </div>}
-    <p className="text-[15px] text-[var(--ink-muted)]">{share !== null && "긴 쪽이 점수에 준 영향이 더 큽니다. "}아래는 영향이 큰 항목이며, 항목의 막대는 옆에 적힌 수치 그대로입니다.</p>
+    <p className="text-[15px] text-[var(--ink-muted)]">항목의 막대는 옆에 적힌 수치를 나타냅니다.</p>
     <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
       {columns.map(({ raises, items }) => <div key={String(raises)}>
         <DirectionTag raises={raises} />
