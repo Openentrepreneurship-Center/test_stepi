@@ -7,15 +7,15 @@ import { useColFilter } from "./col-filter";
 import type { Ctx } from "./result-view";
 
 function AdvisorTag({ c }: { c: PrelimCommittee }) {
+  const tags = (c.reasons ?? []).filter((r) => r.startsWith("지원자 지도교수"));
+  if (!tags.length) return "-";
   return (
     <span className="srcpills">
-      {(c.reasons ?? [])
-        .filter((r) => r.startsWith("지원자 지도교수"))
-        .map((r) => (
-          <span className="pill srcpill src-prev" key={r}>
-            {r}
-          </span>
-        ))}
+      {tags.map((r) => (
+        <span className="pill srcpill src-prev" key={r}>
+          {r}
+        </span>
+      ))}
     </span>
   );
 }
@@ -107,7 +107,7 @@ function ComGroups({ list }: { list: PrelimCommittee[] }) {
           )}
           <td className="nm">{c.name}</td>
           <td>{c.org}</td>
-          <td>{title}</td>
+          <td>{title || "-"}</td>
           <td>
             <AdvisorTag c={c} />
           </td>
