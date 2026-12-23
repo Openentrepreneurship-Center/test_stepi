@@ -43,3 +43,14 @@ export function formatStamp(s: string): string {
   const date = `${m[1]}. ${m[2]}. ${m[3]}.`;
   return m[4] ? `${date} ${m[4]}:${m[5]}` : date;
 }
+
+/** 일자 글자를 YYYY-MM-DD 로. 20251020, 2025.10.20, 2025-10-20, 2025/10/20 을 받고 없는 날짜는 null (평가기준일 칸과 같은 규칙) */
+export function toIsoDate(text: string): string | null {
+  const t = text.trim();
+  const m = t.match(/^(\d{4})(\d{2})(\d{2})$/) ?? t.match(/^(\d{4})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})\s*\.?$/);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return dt.toISOString().slice(0, 10);
+}
