@@ -405,11 +405,6 @@ export default function TalentTypesSection({
   );
 }
 
-/**
- * 선정 구획과 「그 외」 정렬: 점수 내림차순
- *
- * 점수 없는 줄은 맨 뒤로 보내고, 그 안에서는 확인되지 않음을 판정 불가보다 앞에 둠
- */
 const squash = (s: string) => s.replace(/\s+/g, "");
 /** 분석 결과 질문이 근거로 든 인재상 문항. 인용에 유형 이름이 함께 있으면 그 유형의 문항을 먼저 고름 */
 function askedItem(axes: AxisResult[]): { no: number; itemId: string } | undefined {
@@ -422,6 +417,11 @@ function askedItem(axes: AxisResult[]): { no: number; itemId: string } | undefin
   return hits.find((h) => h.named) ?? hits[0];
 }
 
+/**
+ * 선정 구획과 「그 외」 정렬: 점수 내림차순
+ *
+ * 점수 없는 줄은 맨 뒤로 보내고, 그 안에서는 확인되지 않음을 판정 불가보다 앞에 둠
+ */
 function byScoreDesc(a: AxisResult, b: AxisResult): number {
   if (a.score === null || b.score === null) {
     return (

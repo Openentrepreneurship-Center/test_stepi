@@ -75,6 +75,8 @@ export default function DeptFitV2Section({
       } else if (Date.now() < until) {
         setTimeout(tick, POLL_MS);
         return;
+      } else {
+        setError("재계산이 끝나지 않았습니다. 잠시 후 새로고침해 주십시오.");
       }
       polling.current = null;
       setBusyKey(null);

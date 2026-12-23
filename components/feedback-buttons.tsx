@@ -323,7 +323,7 @@ function Buttons({
           </>
         )}
       </div>
-      {error && <p role="alert" className="text-[12.5px] leading-[1.6] text-[var(--bad)]">{error}</p>}
+      {error && <p role="alert" className={`${commentOnly ? "" : "max-w-[260px] text-balance text-right "}text-[12.5px] leading-[1.6] text-[var(--bad)]`}>{error}</p>}
       {/* 의견 칸: 부적절함을 누르거나 의견 단추로 펼침. 칸을 벗어나거나 닫으면 저장함 */}
       {commentOpen && (
         <div className={commentOnly ? "w-full" : "w-[min(420px,80vw)]"}>
