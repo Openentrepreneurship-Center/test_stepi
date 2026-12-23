@@ -341,7 +341,7 @@ function Buttons({
           />
           <div className="mt-2 flex items-center justify-end gap-2">
             <span className={`mr-auto text-[12.5px] tabular-nums ${draft.length >= MAX_COMMENT ? "text-[var(--bad)] font-bold" : "text-[var(--ink-muted)]"}`}>
-              {draft.length} / {MAX_COMMENT}자
+              {draft.length.toLocaleString()} / {MAX_COMMENT.toLocaleString()}자
             </span>
             <button
               type="button"
