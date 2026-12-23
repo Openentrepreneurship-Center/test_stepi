@@ -41,9 +41,13 @@ function loginRule() {
 // 기관 nginx 는 이 머리글을 실제 접속 주소 하나로 덮어씀
 const clientAddr = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
-function tooMany(seconds: number, addr: string, limit: number) {
+function logLimited(addr: string) {
   const at = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).replace(" ", "T") + "+09:00";
   console.warn(`rate_limited kind=login addr=${addr} at=${at}`);
+}
+
+function tooMany(seconds: number, addr: string, limit: number) {
+  logLimited(addr);
   // 풀리는 시각은 분 단위로 올려 보임
   const until = new Date(Math.ceil((Date.now() / 1000 + seconds) / 60) * 60_000)
     .toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -250,8 +254,10 @@ async function accountPost(
   if (rule) {
     failures.set(addr, rec);
     rec.at = rec.at.filter((t) => t > now - rule.window);
-    if (rec.at.length + rec.busy >= rule.limit)
+    if (rec.at.length + rec.busy >= rule.limit) {
+      logLimited(addr);
       return NextResponse.json({ error: TOO_FAST }, { status: 429, headers: { "Retry-After": "5" } });
+    }
   }
   let r: Response | null;
   let wrong = false;
