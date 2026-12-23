@@ -354,7 +354,9 @@ export default function UploadForm({ fromPrelim }: { fromPrelim: boolean }) {
     const upMsg = ups.fails.map((f) => `${f.label} 파일을 올리지 못하였습니다. ${failReason(f.reason)}`).join(" ");
     if (p.status === "rejected") setError(failText(p.reason, "사전스크리닝 실행에 실패하였습니다."));
     else if (upMsg) setError(upMsg);
-    if (j.status === "rejected") setJobError(failText(j.reason, "업로드에 실패하였습니다."));
+    // 둘 다 같은 까닭(연결 끊김 등)이면 앞 안내 하나만 보임
+    if (j.status === "rejected" && !(p.status === "rejected" && failReason(p.reason) === failReason(j.reason)))
+      setJobError(failText(j.reason, "업로드에 실패하였습니다."));
     if (p.status === "fulfilled" && j.status === "fulfilled" && !upMsg) {
       if (ticket) router.push(`/prelim/${encodeURIComponent(ticket)}${jobId ? `?job=${encodeURIComponent(jobId)}` : ""}`);
       else if (jobId) router.push(`/jobs/${encodeURIComponent(jobId)}`);

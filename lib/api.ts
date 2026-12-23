@@ -23,13 +23,7 @@ async function apiToken(minLeft = 60): Promise<string | null> {
   if (browserToken && browserToken.exp - minLeft > now) return browserToken.token;
   browserTokenReq ??= fetch("/api/api-token", { method: "POST", cache: "no-store" })
     .then(async (res) => {
-      if (res.status === 401 || res.redirected) {
-        // proxy.ts 가 붙인 자동 로그아웃 까닭을 이어 줌. 까닭을 모르면(쿠키가 없어짐) 로그인이 끊긴 것으로 알림
-        const reason = (res.redirected ? new URL(res.url).searchParams.get("reason") : (await res.json().catch(() => null))?.reason) || "session";
-        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}&reason=${encodeURIComponent(reason)}`);
-        throw new Error("로그인이 필요합니다.");
-      }
-      if (!res.ok) throw new Error("접속 확인에 실패하였습니다. 잠시 후 다시 시도해 주십시오.");
+      await checkLogin(res);
       const body = (await res.json()) as { token: string | null; ttl: number };
       browserToken = { token: body.token, exp: now + body.ttl };
       return browserToken.token;
@@ -38,6 +32,17 @@ async function apiToken(minLeft = 60): Promise<string | null> {
       browserTokenReq = null;
     });
   return browserTokenReq;
+}
+
+/** /api/api-token 답으로 로그인이 끝났으면 로그인 화면으로 보내고 throw. 엑셀 단추도 받기 전에 씀 */
+export async function checkLogin(res: Response): Promise<void> {
+  if (res.status === 401 || res.redirected) {
+    // proxy.ts 가 붙인 자동 로그아웃 까닭을 이어 줌. 까닭을 모르면(쿠키가 없어짐) 로그인이 끊긴 것으로 알림
+    const reason = (res.redirected ? new URL(res.url).searchParams.get("reason") : (await res.clone().json().catch(() => null))?.reason) || "session";
+    window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}&reason=${encodeURIComponent(reason)}`);
+    throw new Error("로그인이 필요합니다.");
+  }
+  if (!res.ok) throw new Error("접속 확인에 실패하였습니다. 잠시 후 다시 시도해 주십시오.");
 }
 
 /** 서버 컴포넌트에서 지금 로그인한 계정과 리뷰어 여부(ACCT-002). 출력·바꾸기 부품과 정량정보를 그리지 않을 때 씀 */

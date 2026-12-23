@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
-import { api, asError, isNotFound, type FailedApplicant, type FailureGroup } from "@/lib/api";
+import { api, ApiError, asError, isNotFound, type FailedApplicant, type FailureGroup } from "@/lib/api";
 import { formatStamp } from "@/lib/format-date";
 import PageHeader from "@/components/page-header";
 import TabTitle from "@/components/tab-title";
@@ -12,6 +13,8 @@ export default async function FailuresPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const [failuresRes, status] = await Promise.all([api.getFailures(id).catch(asError), api.getStatus(id).catch(() => null)]);
 
+  // 삭제 항목에 있는 분석은 분석 보고의 안내로 모음
+  if (failuresRes instanceof ApiError && failuresRes.status === 410) redirect(`/jobs/${id}`);
   if (failuresRes instanceof Error) {
     return (
       <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto">

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDown, ChevronDown, ChevronsDown, ChevronsUp, ChevronUp, TableProperties } from "lucide-react";
-import type { PrelimUploadKind } from "@/lib/api";
+import { checkLogin, failText, type PrelimUploadKind } from "@/lib/api";
 
 /** 하단 상세표 접기. 처음엔 접힘, 요약에서 특정 지원자로 이동해 왔으면 펼침 */
 export function Fold({ title, hint, tools, open = false, children }: { title: string; hint?: ReactNode; tools?: ReactNode; open?: boolean; children: ReactNode }) {
@@ -56,7 +56,8 @@ function XIcon({ cap }: { cap: boolean }) {
   );
 }
 
-/** 표별 엑셀 버튼. 서버가 attachment 로 내려주므로 링크로 엶 */
+/** 표별 엑셀 버튼. 서버가 attachment 로 내려주므로 링크로 엶.
+ * 세션이 서버에서 끝났으면 링크가 엑셀 대신 로그인 화면을 받으므로 먼저 확인함(토큰 받기 길과 같음) */
 export function XBtn({ href, cap, title }: { href: string; cap?: string; title: string }) {
   return (
     <button
@@ -64,7 +65,13 @@ export function XBtn({ href, cap, title }: { href: string; cap?: string; title: 
       type="button"
       title={title}
       aria-label={title}
-      onClick={() => {
+      onClick={async () => {
+        try {
+          await checkLogin(await fetch("/api/api-token", { method: "POST", cache: "no-store" }));
+        } catch (e) {
+          if (!(e instanceof Error && e.message === "로그인이 필요합니다.")) alert(failText(e, "엑셀 다운로드에 실패하였습니다."));
+          return;
+        }
         const a = document.createElement("a");
         a.href = href;
         a.download = "";

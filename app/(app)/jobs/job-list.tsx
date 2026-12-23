@@ -39,7 +39,7 @@ function formatEta(value: string, startedAt?: string | null) {
 
 export const nameOf = (j: { request_id?: string | null }) => (j.request_id || "").replace(/^excel:/, "") || "분석명 없음";
 
-export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]; reviewer?: boolean }) {
+export default function JobList({ jobs, reviewer = false, total }: { jobs: JobSummary[]; reviewer?: boolean; total?: number }) {
   const [filter, setFilter] = useState<JobStatus | "all">("all");
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
@@ -141,6 +141,11 @@ export default function JobList({ jobs, reviewer = false }: { jobs: JobSummary[]
         })}
       </div>
       {pager}
+      {total != null && total > jobs.length && (
+        <p className="mt-3 text-[13.5px] text-[var(--ink-muted)]" role="status">
+          최근 {jobs.length}건만 표시합니다(전체 {total}건). 이전 분석은 분석 보고 주소로 열 수 있습니다.
+        </p>
+      )}
     </section>
   );
 }

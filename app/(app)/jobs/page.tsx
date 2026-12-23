@@ -53,7 +53,7 @@ export default async function DashboardPage() {
           )}
         </div>
       ) : (
-        <JobList jobs={jobs} reviewer={reviewer} />
+        <JobList jobs={jobs} reviewer={reviewer} total={list.total} />
       )}
     </div>
   );

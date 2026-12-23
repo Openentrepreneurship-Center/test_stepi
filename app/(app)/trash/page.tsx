@@ -59,6 +59,11 @@ export default async function TrashPage() {
             })}
           </div>
         )}
+        {list && list.total > jobs.length && (
+          <p className="mt-3 text-[13.5px] text-[var(--ink-muted)]" role="status">
+            최근 {jobs.length}건만 표시합니다(전체 {list.total}건).
+          </p>
+        )}
       </section>
     </div>
   );

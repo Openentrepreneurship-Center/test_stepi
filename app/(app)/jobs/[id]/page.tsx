@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowUpRight, Download, LayoutDashboard } from "lucide-react";
-import { api, asError, failedLabel, isNotFound, showFailureNotice, viewerIsReviewer, type JobFailuresResponse } from "@/lib/api";
+import { api, ApiError, asError, failedLabel, isNotFound, showFailureNotice, viewerIsReviewer, type JobFailuresResponse } from "@/lib/api";
 import ApplicantDeleteButton from "@/components/applicant-delete-button";
 import ApplicantPdfButton from "@/components/applicant-pdf-button";
 import BulkPdfButton from "@/components/bulk-pdf-button";
@@ -14,6 +15,12 @@ import TalentAiJudgePanel from "@/components/talent-ai-judge-panel";
 import { formatStamp } from "@/lib/format-date";
 
 export const dynamic = "force-dynamic";
+
+// 중단한 뒤 처리 중이던 지원자가 끝나는 동안 다시 읽음. 확인 창의 "최대 2분"과 같음
+const CANCEL_SETTLE_MS = 2 * 60_000;
+// 시각은 시간대 없는 한국 시각으로 옴. 끝난 지원자가 저장될 때마다 updated_at 이 바뀜
+const settlingAfterCancel = (s: { status: string; updated_at: string }) =>
+  s.status === "cancelled" && Date.now() - Date.parse(`${s.updated_at}+09:00`) < CANCEL_SETTLE_MS;
 
 export default async function JobDetailPage({
   params,
@@ -29,6 +36,8 @@ export default async function JobDetailPage({
   const reviewer = await viewerIsReviewer();
   const statusRes = await api.getStatus(id).catch(asError);
   const status = statusRes instanceof Error ? null : statusRes;
+  // 리뷰어가 지정되지 않았거나 기한이 지난 분석을 열면 새로고침해도 열리지 않으니 분석 현황에서 까닭을 알림
+  if (reviewer && statusRes instanceof ApiError && statusRes.status === 403) redirect("/jobs?denied=1");
   // 진행 중(running/pending)이어도 그때까지 끝난 지원자 부분 결과를 같이 가져옴
   const resultRes =
     status && (status.progress.done > 0 || status.status === "done" || status.status === "failed")
@@ -60,6 +69,24 @@ export default async function JobDetailPage({
     ]),
   );
 
+  // 삭제 항목에 있는 분석은 410 과 한글 안내(detail)로 옴
+  const gone = statusRes instanceof ApiError && statusRes.status === 410 ? statusRes.reason : null;
+  if (gone) {
+    return (
+      <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto">
+        <PageHeader back={{ href: "/jobs", label: "분석 목록" }} eyebrow="지원자 분석" title="분석 보고" />
+        <div className="mt-10 panel text-center py-16">
+          <p className="text-[14px] text-[var(--ink-muted)]">{gone}</p>
+          {!reviewer && (
+            <Link href="/trash" className="btn-primary inline-block mt-6">
+              삭제 항목으로 이동
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (!status) {
     return (
       <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto">
@@ -84,6 +111,7 @@ export default async function JobDetailPage({
 
   const jobName = (status.request_id || "").replace(/^excel:/, "");
   const isRunning = status.status === "running" || status.status === "pending";
+  const settling = settlingAfterCancel(status);
   const pct = status.progress.total ? (status.progress.done / status.progress.total) * 100 : 5;
   // CSV·전체 PDF 는 끝난 분석에서만 서버가 내줌(그 밖에는 409)
   const exportBlocked =
@@ -96,7 +124,7 @@ export default async function JobDetailPage({
   return (
     <div className="px-6 lg:px-10 py-9 max-w-[1480px] mx-auto fade-up">
       <TabTitle name={status.request_id} />
-      {isRunning && <JobAutoRefresh />}
+      {(isRunning || settling) && <JobAutoRefresh />}
 
       <PageHeader
         back={{ href: "/jobs", label: "분석 목록" }}
