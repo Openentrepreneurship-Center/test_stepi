@@ -508,7 +508,7 @@ function MetricCard({ card, values, active, onPick }: { card: TuringCard; values
   const title = detailLine(card) ?? undefined;
   const body = (
     <>
-      <div className="text-[13.5px] font-semibold text-[var(--ink-2)] leading-snug min-h-[36px]">
+      <div className="text-[13.5px] font-semibold text-[var(--ink-2)] leading-snug min-h-[36px] lg:max-2xl:min-h-[55px]">
         {card.name}
         <span className="block mt-0.5 break-keep text-[11px] font-normal text-[var(--ink-soft)]">{goodWay(card.id)}</span>
       </div>
