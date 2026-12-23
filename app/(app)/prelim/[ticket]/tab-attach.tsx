@@ -14,7 +14,7 @@ import {
   useAttachUpload,
   type ZipHandle,
 } from "../attach-upload";
-import { Fold, XBtn, shownNo, tabsH } from "./parts";
+import { Fold, XBtn, shownNo, stickyH } from "./parts";
 import type { Ctx } from "./result-view";
 import { useColFilter } from "./col-filter";
 
@@ -578,9 +578,9 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
         return next;
       }),
     );
-    // 지원자 줄(수험번호·성명)이 위에 붙는 탭 줄에 가리지 않게 그 높이만큼 덜 올림
+    // 지원자 줄(수험번호·성명)이 위에 붙는 것에 가리지 않게 그 높이만큼 덜 올림
     const row = document.querySelector(`tr[data-no="${CSS.escape(to)}"]`);
-    if (row) scrollTo({ top: row.getBoundingClientRect().top + scrollY - tabsH(), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (row) scrollTo({ top: row.getBoundingClientRect().top + scrollY - stickyH(), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   if (focusNo !== seenFocus) {
     setSeenFocus(focusNo);
@@ -631,7 +631,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
               <thead>
                 <tr>
                   <th>파일</th>
-                  <th style={{ width: 300 }}>사유</th>
+                  <th style={{ width: 200 }}>사유</th>
                   <th style={{ width: 180 }}>원본 확인</th>
                   <th style={{ width: 290 }}>판정 내용</th>
                 </tr>
@@ -727,7 +727,7 @@ export default function AttachTab({ ctx }: { ctx: Ctx }) {
                         <span className="hint">·&nbsp;위배&nbsp;후보&nbsp;{p.items.length}건</span>
                       </td>
                       <td>
-                        <Kinds xs={p.items.map((a) => a.cat)} w={160} />
+                        <Kinds xs={p.items.map((a) => a.cat)} w={150} />
                       </td>
                       <td>
                         <Kinds xs={p.items.map((a) => a.lang)} w={120} />
