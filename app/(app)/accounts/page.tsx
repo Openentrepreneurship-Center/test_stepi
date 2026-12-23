@@ -328,7 +328,7 @@ export default function AccountsPage() {
                             type="button"
                             className="inline-flex min-w-0 items-center py-0.5 pl-2 pr-1 text-left disabled:opacity-50"
                             disabled={busy}
-                            title={u?.expired ? `${name} · ${ymd(u.date)}까지` : text}
+                            title={`${u?.expired ? `${name} · ${ymd(u.date)}까지` : text} 기한 바꾸기`}
                             aria-label={`${text} 기한 바꾸기`}
                             onClick={() => {
                               setPick({ ...pick, [a.username]: id });
@@ -340,7 +340,7 @@ export default function AccountsPage() {
                           </button>
                           <button
                             type="button"
-                            className="flex-none py-0.5 pl-0.5 pr-1.5 disabled:opacity-50"
+                            className="flex-none py-0.5 px-1.5 disabled:opacity-50"
                             disabled={busy}
                             title={`${jobLabel(id)} 지정 빼기`}
                             aria-label={`${jobLabel(id)} 지정 빼기`}
@@ -354,12 +354,28 @@ export default function AccountsPage() {
                         </span>
                       );
                     })}
-                    <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+                    {/* form: 덜 넣은 날짜가 빈 값(기한 없음)으로 저장되지 않게 브라우저가 보내기 전에 막음 */}
+                    <form
+                      className="ml-auto flex flex-wrap items-center justify-end gap-1.5"
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        // 날짜를 비우면 기한 없음
+                        const body = { expires_on: until[a.username] || null };
+                        if (await send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(pick[a.username])}`, body)) {
+                          setPick({ ...pick, [a.username]: "" });
+                          setUntil({ ...until, [a.username]: "" });
+                        }
+                      }}
+                    >
                       <select
                         className="h-8 w-[220px] max-w-full rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
                         aria-label={`${a.username} 에게 지정할 분석`}
                         value={pick[a.username] ?? ""}
-                        onChange={(e) => setPick({ ...pick, [a.username]: e.target.value })}
+                        onChange={(e) => {
+                          // 이름표에서 불러온 기한을 다른 분석에 넘기지 않음
+                          if ((a.jobs ?? []).includes(pick[a.username])) setUntil({ ...until, [a.username]: "" });
+                          setPick({ ...pick, [a.username]: e.target.value });
+                        }}
                       >
                         <option value="">분석 선택</option>
                         {/* 이름표에서 고른 지정 건은 목록 밖이거나 삭제된 분석이어도 항목으로 둠 */}
@@ -370,29 +386,24 @@ export default function AccountsPage() {
                           <option key={j.job_id} value={j.job_id}>{nameOf(j)}</option>
                         ))}
                       </select>
-                      <input
-                        type="date"
-                        className="h-8 rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
-                        aria-label="접속 권한 기한"
-                        min={today}
-                        value={until[a.username] ?? ""}
-                        onChange={(e) => setUntil({ ...until, [a.username]: e.target.value })}
-                      />
+                      <label className="inline-flex items-center gap-1.5 text-[var(--ink-muted)]" title="비워 두면 기한 없이 지정합니다.">
+                        접속 권한 기한
+                        <input
+                          type="date"
+                          className="h-8 rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
+                          min={today}
+                          value={until[a.username] ?? ""}
+                          onChange={(e) => setUntil({ ...until, [a.username]: e.target.value })}
+                        />
+                      </label>
                       <button
+                        type="submit"
                         className="inline-flex h-8 items-center whitespace-nowrap rounded-[2px] border border-[var(--primary)] bg-[var(--primary)] px-2.5 text-[13.5px] font-semibold text-white hover:bg-[var(--p-800)] disabled:opacity-50 disabled:cursor-not-allowed"
                         disabled={busy || !pick[a.username]}
-                        onClick={async () => {
-                          // 날짜를 비우면 기한 없음
-                          const body = { expires_on: until[a.username] || null };
-                          if (await send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(pick[a.username])}`, body)) {
-                            setPick({ ...pick, [a.username]: "" });
-                            setUntil({ ...until, [a.username]: "" });
-                          }
-                        }}
                       >
                         {(a.jobs ?? []).includes(pick[a.username]) ? "기한 바꾸기" : "지정"}
                       </button>
-                    </span>
+                    </form>
                   </div>
                 )}
                 {resetFor === a.username && (
