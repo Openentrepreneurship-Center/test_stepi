@@ -224,7 +224,7 @@ export default async function JobDetailPage({
                     <Download size={13} /> CSV
                   </a>
                 )}
-                <BulkPdfButton jobId={id} />
+                <BulkPdfButton jobId={id} blocked={exportBlocked} />
               </div>
             )}
           </div>
