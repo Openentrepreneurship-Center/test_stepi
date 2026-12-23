@@ -17,11 +17,16 @@ type Account = {
   otp?: boolean;
   role?: "admin" | "reviewer";
   jobs?: string[];
+  // 기한이 있는 지정만(CHG-006). expired 는 서버가 한국 시각으로 셈
+  job_until?: Record<string, { date: string; expired: boolean }>;
 };
 
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
+
+// 비밀번호 바꾼 날과 같은 꼴(2026. 01. 05.)
+const ymd = (d: string) => `${d.replaceAll("-", ". ")}.`;
 
 const ITEM = "flex w-full items-center gap-2 px-3.5 py-2 text-[14px] hover:bg-[var(--bg-2)] disabled:opacity-50";
 
@@ -36,6 +41,8 @@ export default function AccountsPage() {
   // 리뷰어에게 지정할 분석 건 목록(ACCT-002). 삭제된 건은 목록에 없음
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [pick, setPick] = useState<Record<string, string>>({});
+  const [until, setUntil] = useState<Record<string, string>>({});
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
   // 목록 200건 밖이거나 삭제된 분석은 확인 창과 title 에 번호로 보임
   const jobLabel = (id: string) => {
     const j = jobs.find((x) => x.job_id === id);
@@ -310,43 +317,82 @@ export default function AccountsPage() {
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[13.5px]">
                     <span className="w-[5.5rem] flex-none text-[var(--ink-muted)]">지정한 분석</span>
                     {(a.jobs ?? []).length === 0 && <span className="text-[var(--ink-soft)]">없음</span>}
-                    {(a.jobs ?? []).map((id) => (
-                      <button
-                        key={id}
-                        className="inline-flex items-center gap-1 max-w-[260px] rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] py-0.5 pl-2 pr-1.5 text-[13px] leading-[1.5] text-[var(--ink)] hover:border-[var(--primary)] disabled:opacity-50"
-                        disabled={busy}
-                        title={`${jobLabel(id)} 지정 빼기`}
-                        onClick={() =>
-                          window.confirm(`${a.username} 에게서 ${jobLabel(id)} 지정을 뺍니다.`) &&
-                          send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(id)}`, undefined, "DELETE")
-                        }
+                    {(a.jobs ?? []).map((id) => {
+                      const u = a.job_until?.[id];
+                      const name = jobs.some((j) => j.job_id === id) ? jobLabel(id) : "목록에 없는 분석";
+                      const tail = u ? (u.expired ? " · 기한 지남" : ` · ${ymd(u.date)}까지`) : "";
+                      const text = name + tail;
+                      return (
+                        <span key={id} className="inline-flex items-center max-w-[320px] rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] text-[13px] leading-[1.5] text-[var(--ink)] hover:border-[var(--primary)]">
+                          <button
+                            type="button"
+                            className="inline-flex min-w-0 items-center py-0.5 pl-2 pr-1 text-left disabled:opacity-50"
+                            disabled={busy}
+                            title={u?.expired ? `${name} · ${ymd(u.date)}까지` : text}
+                            aria-label={`${text} 기한 바꾸기`}
+                            onClick={() => {
+                              setPick({ ...pick, [a.username]: id });
+                              setUntil({ ...until, [a.username]: u?.date ?? "" });
+                            }}
+                          >
+                            <span className="truncate">{name}</span>
+                            {u && <span className={`flex-none whitespace-pre ${u.expired ? "text-[var(--bad)]" : ""}`}>{tail}</span>}
+                          </button>
+                          <button
+                            type="button"
+                            className="flex-none py-0.5 pl-0.5 pr-1.5 disabled:opacity-50"
+                            disabled={busy}
+                            title={`${jobLabel(id)} 지정 빼기`}
+                            aria-label={`${jobLabel(id)} 지정 빼기`}
+                            onClick={() =>
+                              window.confirm(`${a.username} 에게서 ${jobLabel(id)} 지정을 뺍니다.`) &&
+                              send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(id)}`, undefined, "DELETE")
+                            }
+                          >
+                            <X size={13} aria-hidden="true" />
+                          </button>
+                        </span>
+                      );
+                    })}
+                    <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+                      <select
+                        className="h-8 w-[220px] max-w-full rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
+                        aria-label={`${a.username} 에게 지정할 분석`}
+                        value={pick[a.username] ?? ""}
+                        onChange={(e) => setPick({ ...pick, [a.username]: e.target.value })}
                       >
-                        <span className="truncate">{jobs.some((j) => j.job_id === id) ? jobLabel(id) : "목록에 없는 분석"}</span>
-                        <X size={13} aria-hidden="true" className="shrink-0" />
+                        <option value="">분석 선택</option>
+                        {/* 이름표에서 고른 지정 건은 목록 밖이거나 삭제된 분석이어도 항목으로 둠 */}
+                        {pick[a.username] && !jobs.some((j) => j.job_id === pick[a.username]) && (
+                          <option value={pick[a.username]}>목록에 없는 분석</option>
+                        )}
+                        {jobs.filter((j) => !(a.jobs ?? []).includes(j.job_id) || j.job_id === pick[a.username]).map((j) => (
+                          <option key={j.job_id} value={j.job_id}>{nameOf(j)}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="date"
+                        className="h-8 rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
+                        aria-label="접속 권한 기한"
+                        min={today}
+                        value={until[a.username] ?? ""}
+                        onChange={(e) => setUntil({ ...until, [a.username]: e.target.value })}
+                      />
+                      <button
+                        className="inline-flex h-8 items-center whitespace-nowrap rounded-[2px] border border-[var(--primary)] bg-[var(--primary)] px-2.5 text-[13.5px] font-semibold text-white hover:bg-[var(--p-800)] disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={busy || !pick[a.username]}
+                        onClick={async () => {
+                          // 날짜를 비우면 기한 없음
+                          const body = { expires_on: until[a.username] || null };
+                          if (await send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(pick[a.username])}`, body)) {
+                            setPick({ ...pick, [a.username]: "" });
+                            setUntil({ ...until, [a.username]: "" });
+                          }
+                        }}
+                      >
+                        {(a.jobs ?? []).includes(pick[a.username]) ? "기한 바꾸기" : "지정"}
                       </button>
-                    ))}
-                    <select
-                      className="ml-auto h-8 w-[220px] max-w-full rounded-[2px] border border-[var(--line-strong)] bg-[var(--paper)] px-2 text-[13.5px] text-[var(--ink)]"
-                      aria-label={`${a.username} 에게 지정할 분석`}
-                      value={pick[a.username] ?? ""}
-                      onChange={(e) => setPick({ ...pick, [a.username]: e.target.value })}
-                    >
-                      <option value="">분석 선택</option>
-                      {jobs.filter((j) => !(a.jobs ?? []).includes(j.job_id)).map((j) => (
-                        <option key={j.job_id} value={j.job_id}>{nameOf(j)}</option>
-                      ))}
-                    </select>
-                    <button
-                      className="inline-flex h-8 items-center whitespace-nowrap rounded-[2px] border border-[var(--primary)] bg-[var(--primary)] px-2.5 text-[13.5px] font-semibold text-white hover:bg-[var(--p-800)] disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={busy || !pick[a.username]}
-                      onClick={async () => {
-                        if (await send(`/accounts/${encodeURIComponent(a.username)}/jobs/${encodeURIComponent(pick[a.username])}`)) {
-                          setPick({ ...pick, [a.username]: "" });
-                        }
-                      }}
-                    >
-                      지정
-                    </button>
+                    </span>
                   </div>
                 )}
                 {resetFor === a.username && (
