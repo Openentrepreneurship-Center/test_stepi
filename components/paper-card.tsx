@@ -56,7 +56,7 @@ export default function PaperCard({
             </span>
           </div>
           <h3 className="serif text-[18px] leading-[1.35] truncate">
-            {file.claimed_title || detail?.title || file.title || "(제목 추출 중)"}
+            {file.claimed_title || detail?.title || file.title || (file.status.endsWith("_fail") ? "(제목 추출 실패)" : "(제목 추출 중)")}
           </h3>
           {(file.claimed_journal || file.claimed_year || detail?.journal || detail?.year) && (
             <p className="mt-1 text-[12px] text-[var(--ink-muted)]">
