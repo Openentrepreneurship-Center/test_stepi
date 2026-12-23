@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Polygon,
+  type PolygonProps,
   Radar,
   RadarChart,
   PolarGrid,
@@ -29,6 +31,23 @@ interface Props {
   tooltip?: boolean;
 }
 
+type Point = { x: number; y: number; value?: number | null };
+
+/** recharts 3 은 빈 값을 가운데(0점 자리)로 이으므로 그 꼭짓점의 좌표를 비워 선을 끊음. 이웃이 없는 값도 보이게 점을 찍음 */
+function openPolygon({ points, ...rest }: Omit<PolygonProps, "points"> & { points: Point[] }) {
+  const n = points.length;
+  if (points.every((p) => p.value != null)) return <Polygon {...rest} points={points} />;
+  // 빈 꼭짓점 바로 다음 점부터 그려야 Polygon 이 끝과 처음을 잇지 않음
+  const start = Math.max(0, points.findIndex((p, i) => p.value != null && points[(i + n - 1) % n].value == null));
+  const cut = points.map((_, i) => points[(start + i) % n]).map((p) => (p.value == null ? { ...p, x: NaN, y: NaN } : p));
+  return (
+    <g>
+      <Polygon {...rest} points={cut} />
+      {cut.map((p, i) => p.value != null && <circle key={i} cx={p.x} cy={p.y} r={3} fill={rest.stroke} />)}
+    </g>
+  );
+}
+
 export default function RadarCard({
   data,
   color = "#373282",
@@ -50,7 +69,7 @@ export default function RadarCard({
     <div className="print-figure w-full" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         {/* Tab 으로 닿는 그림이라 축 이름과 값을 그림 이름으로 줌 */}
-        <RadarChart data={merged} outerRadius="65%" title={data.map((d) => `${d.axis} ${d.value ?? "-"}`).join(", ")}>
+        <RadarChart data={merged} outerRadius="65%" title={data.map((d) => `${d.axis} ${d.value?.toFixed(1) ?? "-"}`).join(", ")}>
           <PolarGrid stroke="var(--line)" />
           <PolarAngleAxis dataKey="axis" tick={{ fill: "var(--ink)", fontSize: labelSize, fontWeight: 600 }} />
           <PolarRadiusAxis domain={[0, max]} tick={false} axisLine={false} />
@@ -65,6 +84,7 @@ export default function RadarCard({
               fill="var(--ink-soft)"
               fillOpacity={0.1}
               isAnimationActive={false}
+              shape={openPolygon}
             />
           )}
           <Radar
@@ -75,6 +95,7 @@ export default function RadarCard({
             fill={color}
             fillOpacity={0.22}
             isAnimationActive
+            shape={openPolygon}
           />
           {hasBaseline && (
             <Legend
