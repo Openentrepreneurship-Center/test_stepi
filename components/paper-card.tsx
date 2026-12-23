@@ -51,11 +51,11 @@ export default function PaperCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
             <FileText size={13} className="text-[var(--ink-muted)] shrink-0" />
-            <span className="text-[12px] text-[var(--ink-muted)] truncate">
+            <span className="text-[12px] text-[var(--ink-muted)] truncate" title={file.original_filename ?? undefined}>
               {file.original_filename}
             </span>
           </div>
-          <h3 className="serif text-[18px] leading-[1.35] truncate">
+          <h3 className="serif text-[18px] leading-[1.35] break-keep break-words">
             {file.claimed_title || detail?.title || file.title || (file.status.endsWith("_fail") ? "(제목 추출 실패)" : "(제목 추출 중)")}
           </h3>
           {(file.claimed_journal || file.claimed_year || detail?.journal || detail?.year) && (
@@ -118,7 +118,7 @@ export default function PaperCard({
 
       {isMetaOnly ? (
         <div className="px-5 py-6 text-[13px] text-[var(--ink-muted)]">
-          지원정보 엑셀에서 가져온 학술지 게재 이력입니다. PDF를 업로드하면 본문 분석(문제·해결·결과 등)이 자동으로 진행됩니다.
+          지원정보 엑셀에서 가져온 학술지 게재 이력입니다. <span data-print-hide>PDF를 업로드하면 본문 분석(문제·해결·결과 등)이 자동으로 진행됩니다.</span>
         </div>
       ) : !isAnalyzed ? (
         <div className="px-5 py-8 text-[13px] text-[var(--ink-muted)] text-center">

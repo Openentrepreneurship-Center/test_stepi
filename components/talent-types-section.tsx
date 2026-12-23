@@ -20,6 +20,7 @@ import { takeTalentAsk } from "@/lib/show-source";
 import RadarCard from "@/components/radar-card";
 import TalentEvidenceDrawer from "@/components/talent-evidence-drawer";
 import { Bar, Skeleton } from "@/components/page-skeleton";
+import { formatStamp } from "@/lib/format-date";
 
 /**
  * 인재상 유형 도달도: 1안과 2안을 한 화면에 위아래로 쌓음
@@ -257,7 +258,7 @@ export default function TalentTypesSection({
   return (
     // 자기소개서 탭과 같은 간격으로 카드를 쌓음
     <div className="print-flow print-sections flex flex-col gap-5">
-      <p className="text-sm text-[var(--ink-muted)]">추가 요청·미확정 기준은 점수에서 제외됩니다. {evaluation.reference_date ? `기준일: ${evaluation.reference_date}` : "기준일 미지정으로 최근 연도·기간 판정을 보류합니다."}</p>
+      <p className="text-sm text-[var(--ink-muted)]">추가 요청·미확정 기준은 점수에서 제외됩니다. {evaluation.reference_date ? `기준일: ${formatStamp(evaluation.reference_date)}` : "기준일 미지정으로 최근 연도·기간 판정을 보류합니다."}</p>
       <style>{`
         @keyframes stepi-talent-grow {
           from {transform: scaleX(0);}
@@ -274,8 +275,10 @@ export default function TalentTypesSection({
         count={status === "loading" ? "" : status === "error" ? "불러오기 실패" : isDefault ? "기본 예시" : `${sets.length}세트`}
         desc={
           <>
-            {status === "ready" && isDefault ? "저장된 인재상 세트가 없어 기본 예시를 표시합니다." : "이번 분석에 적용된 인재상입니다."} 왼쪽 메뉴의{" "}
-            <b className="font-bold text-[var(--ink)]">인재상 선택</b>에서 변경할 수 있습니다.
+            {status === "ready" && isDefault ? "저장된 인재상 세트가 없어 기본 예시를 표시합니다." : "이번 분석에 적용된 인재상입니다."}{" "}
+            <span data-print-hide>
+              왼쪽 메뉴의 <b className="font-bold text-[var(--ink)]">인재상 선택</b>에서 변경할 수 있습니다.
+            </span>
           </>
         }
       >
@@ -335,7 +338,7 @@ export default function TalentTypesSection({
             {evaluation.axes.some((axis) => axis.peer_count != null)
               ? "인재상별로 모든 문항의 판정이 끝난 지원자가 5명 이상이면 충족한 문항 수와 순위를 함께 반영하고, 5명 미만이면 충족한 문항 수만 반영합니다. 판정이 끝나지 않은 유형은 판정 불가로, 충족한 문항이 없는 유형은 확인되지 않음으로 표시합니다."
               : "인재상마다 판정 가능한 문항 중 충족한 수로 점수를 냅니다. 미확정 기준과 자료 부족은 판정 불가로 표시합니다."}{" "}
-            <b className="font-bold text-[var(--ink)]">항목을 선택하면 판정 결과와 근거를 확인할 수 있습니다.</b>
+            <b data-print-hide className="font-bold text-[var(--ink)]">항목을 선택하면 판정 결과와 근거를 확인할 수 있습니다.</b>
           </>
         }
         action={
@@ -649,7 +652,7 @@ function ScoreText({
         {formatAxisScore(axis)}
         {axis.score !== null && (
           <span className={`ml-0.5 ${small ? "text-[10px]" : "text-[12.5px]"} font-normal text-[var(--ink-soft)]`}>
-            / {TALENT_SCORE_DISPLAY_MAX}
+            / {TALENT_SCORE_DISPLAY_MAX}점
           </span>
         )}
       </span>

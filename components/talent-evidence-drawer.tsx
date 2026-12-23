@@ -154,7 +154,7 @@ export default function TalentEvidenceDrawer({
                     {formatAxisScore(axis)}
                     {axis.score !== null && (
                       <span className="ml-1 text-[14.5px] text-[var(--ink-soft)]">
-                        / {TALENT_SCORE_DISPLAY_MAX}
+                        / {TALENT_SCORE_DISPLAY_MAX}점
                       </span>
                     )}
                   </div>
