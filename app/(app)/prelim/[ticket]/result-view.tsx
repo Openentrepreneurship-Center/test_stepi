@@ -20,7 +20,7 @@ import {
 import "../prelim.css";
 import { isPaused, useAttachUpload } from "../attach-upload";
 import { formatStamp } from "@/lib/format-date";
-import { DOT, STAGES, ScrollJump } from "./parts";
+import { DOT, STAGES, ScrollJump, tabsH } from "./parts";
 import SummaryTab from "./tab-summary";
 import EssayTab from "./tab-essay";
 import AttachTab, { AttachResume } from "./tab-attach";
@@ -545,7 +545,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
             className="rulebox"
             role="status"
             aria-live="polite"
-            style={up?.error && !paused ? { borderLeftColor: "var(--red)", color: "var(--red-text)" } : undefined}
+            style={up?.error && !paused ? { borderColor: "var(--red)", color: "var(--red-text)" } : undefined}
           >
             {attachLine}
           </div>
@@ -555,7 +555,7 @@ export default function ResultView({ ticket }: { ticket: string }) {
           <div
             className="rulebox"
             role="alert"
-            style={{ borderLeftColor: "var(--red)", color: "var(--red-text)" }}
+            style={{ position: "sticky", top: tabsH(), zIndex: 4, borderColor: "var(--red)", color: "var(--red-text)" }}
           >
             {notice}
           </div>

@@ -118,8 +118,11 @@ export function UpBtn({
   );
 }
 
-/** 위에 붙는 탭 줄이 가리는 높이. 스크롤로 옮길 때 빼야 가리는 줄이 없음 */
-export const tabsH = () => (document.querySelector(".prelim .tabs") as HTMLElement | null)?.offsetHeight ?? 0;
+const heightOf = (q: string) => document.querySelector<HTMLElement>(q)?.offsetHeight ?? 0;
+/** 위에 붙는 탭 줄의 높이. 저장 실패 안내가 그 아래에 붙음 */
+export const tabsH = () => heightOf(".prelim .tabs");
+/** 탭 줄과 떠 있는 저장 실패 안내가 가리는 높이. 스크롤로 옮길 때 빼야 가리는 줄이 없음 */
+export const stickyH = () => tabsH() + heightOf(".prelim.result > [role=alert]");
 
 /** 지금 탭의 '지원자별 상세 내역' 구역(접는 구역이거나 일반 구역) */
 const detailPanel = () =>
@@ -134,7 +137,7 @@ export function Undecided({ no }: { no: string }) {
     if (!el) return;
     if (el instanceof HTMLDetailsElement) el.open = true;
     const card = el.querySelector(`[data-no="${CSS.escape(no)}"]`) ?? el;
-    scrollTo({ top: card.getBoundingClientRect().top + scrollY - tabsH() - 8 });
+    scrollTo({ top: card.getBoundingClientRect().top + scrollY - stickyH() - 8 });
   };
   return (
     <button type="button" className="undec" onClick={open}>
@@ -169,12 +172,12 @@ export function ScrollJump() {
   // 맨 위·맨 아래·상세 내역은 바로 옮김(12/7 기관 요청: 부드러운 스크롤이 느림), 한 화면씩은 부드럽게
   const go = (top: number, now?: boolean) =>
     scrollTo({ top, behavior: now || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  const page = () => (innerHeight - tabsH()) * 0.9;
+  const page = () => (innerHeight - stickyH()) * 0.9;
   const toDetail = () => {
     const el = detailPanel();
     if (!el) return;
     if (el instanceof HTMLDetailsElement) el.open = true;
-    go(el.getBoundingClientRect().top + scrollY - tabsH(), true);
+    go(el.getBoundingClientRect().top + scrollY - stickyH(), true);
   };
   // 끝에서도 disabled 로 하지 않음: 누른 버튼이 꺼지면 키보드 포커스가 사라짐
   const btn = (label: string, off: boolean, top: () => number, icon: ReactNode, now?: boolean) => (

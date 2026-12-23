@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { DOT, XBtn, shownNo } from "./parts";
+import { DOT, XBtn, shownNo, stickyH } from "./parts";
 import type { Ctx, TabKey } from "./result-view";
 import { PrefText } from "./tab-preference";
 
@@ -63,7 +63,10 @@ export default function SummaryTab({ ctx }: { ctx: Ctx }) {
             <button
               type="button"
               title="사전스크리닝 검토 해당 지원자로 이동"
-              onClick={() => document.getElementById("matrix")?.scrollIntoView({ block: "start", behavior: "smooth" })}
+              onClick={() => {
+                const el = document.getElementById("matrix");
+                if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - stickyH(), behavior: "smooth" });
+              }}
             >
               {s.people_matrix.length}명
             </button>

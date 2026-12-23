@@ -197,7 +197,7 @@ export default function PrefTab({ ctx }: { ctx: Ctx }) {
   return (
     <>
       {pref.missing_cols.length > 0 && (
-        <div className="rulebox" role="status" style={{ borderLeftColor: "var(--orange)" }}>
+        <div className="rulebox" role="status" style={{ borderColor: "var(--orange)" }}>
           <b>못 읽은 열</b> · 지원정보 엑셀에 {pref.missing_cols.map((c) => `'${c}'`).join(", ")} 열이 없습니다. 나머지 열로 대상자를 선택하였습니다.
         </div>
       )}
