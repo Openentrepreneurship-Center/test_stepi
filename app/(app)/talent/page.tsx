@@ -145,7 +145,7 @@ export default function TalentCriteriaPage() {
       ) : !data ? (
         // 화면 머리 아래는 버튼·표 머리글까지 막대로 둠
         <Skeleton label="인재상 기준을 불러오는 중입니다" className="mt-8 flex gap-6 items-start">
-          <div className="w-[186px] shrink-0 flex flex-col gap-3">
+          <div className="w-[196px] shrink-0 flex flex-col gap-3">
             <Bar className="h-10 w-full" />
             <div className="space-y-0.5 px-0.5 py-1.5 rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)]">
               {Array.from({ length: 12 }).map((_, i) => (
@@ -178,7 +178,7 @@ export default function TalentCriteriaPage() {
       ) : (
         <div className="mt-8 flex gap-6 items-start">
           {/* 목록만 따로 스크롤(스크롤바는 올렸을 때만), 화면을 내려도 따라옴. 유형 추가는 목록 위 버튼 */}
-          <div className="w-[186px] shrink-0 md:sticky md:top-6 flex flex-col gap-3 max-h-[calc(100vh-48px)]">
+          <div className="w-[196px] shrink-0 md:sticky md:top-6 flex flex-col gap-3 max-h-[calc(100vh-48px)]">
             <button type="button" className="btn-ghost shrink-0 flex items-center justify-center gap-1.5" onClick={() => openAxis(null)}>
               <Plus size={16} aria-hidden="true" /> 유형 추가
             </button>
