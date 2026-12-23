@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import type { AiDetection } from "@/lib/api";
-import type { AiDetectionCharExplanation, AiDetectionStyleExplanation } from "@/lib/ai-detection";
+import { raisedShare, type AiDetectionCharExplanation, type AiDetectionStyleExplanation } from "@/lib/ai-detection";
 import { aiAnalysisTime, aiDetectionStatus, aiUsageHeadline } from "@/lib/ai-usage";
 
 function PatternExcerpt({ item }: { item: AiDetectionCharExplanation["items"][number] }) {
@@ -12,10 +12,12 @@ function PatternExcerpt({ item }: { item: AiDetectionCharExplanation["items"][nu
   </blockquote>;
 }
 
+const inChars = (feature: string) => feature.startsWith("sent_mean") || feature.startsWith("sent_std");
+
 /** 특징 종류에 맞춘 값 표시. 비율은 %, 문장 길이는 글자 수 */
 function styleValue(feature: string, v: number | null): string {
   if (v === null) return "해당 자리 없음";
-  if (feature.startsWith("sent_mean") || feature.startsWith("sent_std")) return `${v.toFixed(1)}자`;
+  if (inChars(feature)) return `${v.toFixed(1)}자`;
   if (feature.startsWith("sent_cv") || feature.startsWith("mattr50")) return v.toFixed(2);
   return `${(v * 100).toFixed(2)}%`;
 }
@@ -26,11 +28,26 @@ function DirectionTag({ raises }: { raises: boolean }) {
   </span>;
 }
 
-function StyleItems({ explanation }: { explanation: AiDetectionStyleExplanation }) {
+function StyleItems({ result, explanation }: { result: NonNullable<AiDetection["last_success"]>; explanation: AiDetectionStyleExplanation }) {
   if (!explanation.items.length) return <p>표시할 수 있는 항목이 없습니다.</p>;
   const columns = [true, false].map((raises) => ({ raises, items: explanation.items.filter((i) => (i.direction === "raises") === raises) }));
-  const top = Math.max(...explanation.items.map((i) => Math.abs(i.contribution)));
+  const share = raisedShare(explanation, result.calibration_version);
+  const compared = result.threshold_applied !== false;
   return <>
+    {share !== null && <div>
+      <div className="grid grid-cols-3 text-[15px]">
+        <span className="font-bold text-[var(--bad)]">점수를 높인 쪽</span>
+        <span className="text-center text-[var(--ink-muted)]">{compared && `기준 ${result.threshold_score.toFixed(1)}점`}</span>
+        <span className="text-right font-bold text-[var(--good)]">점수를 낮춘 쪽</span>
+      </div>
+      <div role="img" aria-label={`점수를 높인 쪽 ${Math.round(share)}%, 점수를 낮춘 쪽 ${100 - Math.round(share)}%`} className="relative mt-1.5">
+        <div className="flex h-3.5 overflow-hidden rounded-full bg-[var(--good)]">
+          <div className="bg-[var(--bad)]" style={{ width: `${share}%` }} />
+        </div>
+        {compared && <div className="absolute -inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-[var(--ink)]" />}
+      </div>
+    </div>}
+    <p className="text-[15px] text-[var(--ink-muted)]">{share !== null && "긴 쪽이 점수에 준 영향이 더 큽니다. "}아래는 영향이 큰 항목이며, 항목의 막대는 옆에 적힌 수치 그대로입니다.</p>
     <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
       {columns.map(({ raises, items }) => <div key={String(raises)}>
         <DirectionTag raises={raises} />
@@ -39,8 +56,8 @@ function StyleItems({ explanation }: { explanation: AiDetectionStyleExplanation 
             const [name, scope] = item.label.split(" · ");
             // 같은 항목의 평균과 가장 낮은 값이 같이 뽑히면 이름만으로 구별이 안 돼 구분 말을 남김
             const twin = items.some((o) => o !== item && o.label.split(" · ")[0] === name);
-            // 막대 길이 = 표시한 항목 중 가장 큰 영향 대비 이 항목의 영향
-            const fill = top > 0 ? Math.abs(item.contribution) / top * 100 : null;
+            // 막대 길이 = 옆에 적힌 수치 그대로. 0 이면 막대가 없고 100(%, 자)부터 가득 참
+            const fill = item.value === null ? null : Math.min(100, inChars(item.feature) ? item.value : item.value * 100);
             return <li key={item.feature} className="break-inside-avoid py-3">
               <div className="flex items-baseline gap-2.5">
                 <span className="font-semibold">{name}</span>
@@ -100,7 +117,7 @@ export default function AiUsageSection({ detection }: { detection?: AiDetection 
 
       <section aria-label={isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"} className="space-y-3">
         <h3 className="text-[17px] font-bold">{isChar ? "점수에 영향을 준 표현" : "점수에 영향을 준 문체 항목"}</h3>
-        {explanation?.version === "style-contribution-v1" ? <StyleItems explanation={explanation} />
+        {explanation?.version === "style-contribution-v1" ? <StyleItems result={result!} explanation={explanation} />
           : explanation ? <CharItems explanation={explanation} />
           : <p>{result ? "이전 분석 결과에는 근거가 저장되어 있지 않습니다. ‘AI 재검토’를 누르면 함께 저장됩니다." : "AI 검토를 실행하면 점수와 문체 항목이 표시됩니다."}</p>}
       </section>
